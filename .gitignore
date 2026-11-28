@@ -4,6 +4,13 @@ venv/
 env/
 ENV/
 
+# Node.js / Mobile dependencies
+node_modules/
+mobile/node_modules/
+mobile/.expo/
+mobile/android/
+mobile/ios/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

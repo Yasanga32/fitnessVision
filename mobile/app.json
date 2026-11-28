@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "fitnessVision",
+    "slug": "fitness-vision",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.fitnessvision.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "$(PRODUCT_NAME) needs access to your Camera to preview video and track workout movements."
+      }
+    },
+    "android": {
+      "package": "com.fitnessvision.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#121212",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "plugins": [
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermissionText": "$(PRODUCT_NAME) needs access to your Camera to preview video and track workout movements.",
+          "enableMicrophonePermission": false
+        }
+      ]
+    ]
+  }
+}
