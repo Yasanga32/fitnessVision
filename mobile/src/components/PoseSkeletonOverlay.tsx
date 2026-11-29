@@ -2,19 +2,9 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Line, Circle } from 'react-native-svg';
 import { POSE_CONNECTIONS } from '../constants/poseConnections';
+import type { Landmark, Dims } from '../types/pose';
 
-export interface Landmark {
-  x: number;
-  y: number;
-  z: number;
-  visibility?: number;
-  presence?: number;
-}
-
-export interface Dims {
-  width: number;
-  height: number;
-}
+export type { Landmark, Dims };
 
 interface PoseSkeletonOverlayProps {
   landmarks: Landmark[] | null;

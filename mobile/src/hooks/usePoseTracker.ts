@@ -8,7 +8,7 @@ import {
   type DetectionError,
   type PoseDetectionResultBundle,
 } from 'react-native-mediapipe-posedetection';
-import { Landmark, Dims } from '../components/PoseSkeletonOverlay';
+import type { Landmark, Dims } from '../types/pose';
 
 export interface UsePoseTrackerOptions {
   modelName?: string;

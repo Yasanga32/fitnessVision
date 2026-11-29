@@ -17,7 +17,11 @@ import {
   CameraPosition,
 } from 'react-native-vision-camera';
 import { usePoseTracker } from './src/hooks/usePoseTracker';
+import { useJointAngles } from './src/hooks/useJointAngles';
+import { useSquatTracker } from './src/hooks/useSquatTracker';
 import { PoseSkeletonOverlay, Dims } from './src/components/PoseSkeletonOverlay';
+import { PoseAngleLabelsOverlay } from './src/components/PoseAngleLabelsOverlay';
+import { SquatDashboardOverlay } from './src/components/SquatDashboardOverlay';
 
 export default function App() {
   const { hasPermission, requestPermission } = useCameraPermission();
@@ -47,6 +51,21 @@ export default function App() {
     minTrackingConfidence: 0.5,
   });
 
+  // Calculate and smooth left/right elbow, knee, and hip angles
+  const { measurements, resetSmoother } = useJointAngles(landmarks, frameDimensions, {
+    alpha: 0.45,
+    minVisibility: 0.5,
+    minPresence: 0.5,
+  });
+
+  // Detect squat movement stages and count completed repetitions
+  const {
+    stageResult,
+    counterResult,
+    resetReps,
+    resetAll: resetSquatTracker,
+  } = useSquatTracker(measurements);
+
   // Sync camera device updates with MediaPipe frame processor
   useEffect(() => {
     cameraDeviceChangeHandler(device);
@@ -59,10 +78,12 @@ export default function App() {
       setIsActive(active);
       if (!active) {
         resetPose();
+        resetSmoother();
+        resetSquatTracker();
       }
     });
     return () => subscription.remove();
-  }, [resetPose]);
+  }, [resetPose, resetSmoother, resetSquatTracker]);
 
   // Request camera permission on mount if not yet granted
   useEffect(() => {
@@ -71,11 +92,13 @@ export default function App() {
     }
   }, [hasPermission, requestPermission]);
 
-  // Switch between front and back camera and reset existing pose tracking
+  // Switch between front and back camera and reset tracking, smoothing, and squat progress
   const toggleCameraPosition = useCallback(() => {
     resetPose();
+    resetSmoother();
+    resetSquatTracker();
     setCameraPosition((prev) => (prev === 'front' ? 'back' : 'front'));
-  }, [resetPose]);
+  }, [resetPose, resetSmoother, resetSquatTracker]);
 
   // Capture preview layout dimensions for coordinate transformation
   const handleLayout = useCallback(
@@ -86,6 +109,8 @@ export default function App() {
     },
     [cameraViewLayoutChangeHandler]
   );
+
+  const activeAnglesCount = measurements.filter((m) => m.smoothedAngle !== null).length;
 
   // 1. Permission Denied / Not Granted State
   if (!hasPermission) {
@@ -144,7 +169,7 @@ export default function App() {
     );
   }
 
-  // 3. Active Camera Preview + On-Device MediaPipe Pose Tracking State
+  // 3. Active Camera Preview + On-Device MediaPipe Pose Tracking, Angles & Squat Counter
   return (
     <View style={styles.container} onLayout={handleLayout}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
@@ -168,13 +193,21 @@ export default function App() {
         minPresence={0.5}
       />
 
+      {/* Real-Time 2D Joint Angles Overlay */}
+      <PoseAngleLabelsOverlay
+        measurements={measurements}
+        viewDimensions={viewDimensions}
+        frameDimensions={frameDimensions}
+        isMirrored={cameraPosition === 'front'}
+      />
+
       {/* Floating HUD & Controls Overlay */}
       <SafeAreaView style={styles.overlayContainer} pointerEvents="box-none">
         {/* Top Header */}
         <View style={styles.header}>
           <View>
             <Text style={styles.headerTitle}>fitnessVision</Text>
-            <Text style={styles.headerSubtitle}>On-Device Pose Estimation</Text>
+            <Text style={styles.headerSubtitle}>Squat Rep Counter &amp; Pose Analysis</Text>
           </View>
           <View style={styles.badge}>
             <View style={styles.activeDot} />
@@ -183,6 +216,13 @@ export default function App() {
             </Text>
           </View>
         </View>
+
+        {/* Squat Stage & Repetition Counter Dashboard */}
+        <SquatDashboardOverlay
+          stageResult={stageResult}
+          counterResult={counterResult}
+          onResetReps={resetReps}
+        />
 
         {/* Live Performance & Tracking HUD */}
         <View style={styles.hudCard} pointerEvents="none">
@@ -195,7 +235,9 @@ export default function App() {
               ]}
             />
             <Text style={styles.statusText}>
-              {isTracking ? 'POSE TRACKING ACTIVE' : 'SEARCHING FOR PERSON...'}
+              {isTracking
+                ? `TRACKING (${activeAnglesCount}/6 ANGLES)`
+                : 'SEARCHING FOR PERSON...'}
             </Text>
           </View>
 
@@ -220,9 +262,9 @@ export default function App() {
             <View style={styles.metricDivider} />
 
             <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>LANDMARKS</Text>
+              <Text style={styles.metricLabel}>ANGLES</Text>
               <Text style={styles.metricValue}>
-                {isTracking ? '33 pts' : '0 pts'}
+                {isTracking ? `${activeAnglesCount} active` : '0 active'}
               </Text>
             </View>
           </View>

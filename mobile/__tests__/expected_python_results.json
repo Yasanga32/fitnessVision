@@ -1,0 +1,1000 @@
+{
+  "frame_width": 720,
+  "frame_height": 1280,
+  "scenarios": {
+    "standing": {
+      "landmarks": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.6,
+          "y": 0.25,
+          "z": 0.0,
+          "visibility": 0.98,
+          "presence": 0.95
+        },
+        {
+          "x": 0.4,
+          "y": 0.25,
+          "z": 0.0,
+          "visibility": 0.98,
+          "presence": 0.95
+        },
+        {
+          "x": 0.65,
+          "y": 0.38,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.35,
+          "y": 0.38,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.66,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 0.95
+        },
+        {
+          "x": 0.34,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.58,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.97,
+          "presence": 0.95
+        },
+        {
+          "x": 0.42,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.97,
+          "presence": 0.95
+        },
+        {
+          "x": 0.57,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.96,
+          "presence": 0.95
+        },
+        {
+          "x": 0.43,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.96,
+          "presence": 0.95
+        },
+        {
+          "x": 0.57,
+          "y": 0.92,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.43,
+          "y": 0.92,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        }
+      ],
+      "joints": {
+        "L-Elb": {
+          "has_data": true,
+          "raw_angle": 170.09324410033585,
+          "vertex_px": [
+            468,
+            486
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 144.0,
+          "vertex_dist_px": 216.0,
+          "upper_seg_px": 170.2497,
+          "lower_seg_px": 179.3446
+        },
+        "R-Elb": {
+          "has_data": true,
+          "raw_angle": 170.09324410033582,
+          "vertex_px": [
+            251,
+            486
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 144.0,
+          "vertex_dist_px": 216.0,
+          "upper_seg_px": 170.2497,
+          "lower_seg_px": 179.3446
+        },
+        "L-Hip": {
+          "has_data": true,
+          "raw_angle": 178.88805797493688,
+          "vertex_px": [
+            417,
+            640
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 144.0,
+          "vertex_dist_px": 115.2,
+          "upper_seg_px": 320.3238,
+          "lower_seg_px": 281.692
+        },
+        "R-Hip": {
+          "has_data": true,
+          "raw_angle": 178.88805797493723,
+          "vertex_px": [
+            302,
+            640
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 144.0,
+          "vertex_dist_px": 115.2,
+          "upper_seg_px": 320.3238,
+          "lower_seg_px": 281.692
+        },
+        "L-Knee": {
+          "has_data": true,
+          "raw_angle": 178.5353701947948,
+          "vertex_px": [
+            410,
+            921
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 115.2,
+          "vertex_dist_px": 100.8,
+          "upper_seg_px": 281.692,
+          "lower_seg_px": 256.0
+        },
+        "R-Knee": {
+          "has_data": true,
+          "raw_angle": 178.5353701947948,
+          "vertex_px": [
+            309,
+            921
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 115.2,
+          "vertex_dist_px": 100.8,
+          "upper_seg_px": 281.692,
+          "lower_seg_px": 256.0
+        }
+      }
+    },
+    "squat_bottom": {
+      "landmarks": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.62,
+          "y": 0.42,
+          "z": 0.0,
+          "visibility": 0.96,
+          "presence": 0.95
+        },
+        {
+          "x": 0.38,
+          "y": 0.42,
+          "z": 0.0,
+          "visibility": 0.96,
+          "presence": 0.95
+        },
+        {
+          "x": 0.65,
+          "y": 0.48,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.35,
+          "y": 0.48,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.55,
+          "y": 0.46,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.45,
+          "y": 0.46,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.59,
+          "y": 0.62,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.41,
+          "y": 0.62,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.66,
+          "y": 0.63,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.34,
+          "y": 0.63,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.6,
+          "y": 0.88,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.4,
+          "y": 0.88,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        }
+      ],
+      "joints": {
+        "L-Elb": {
+          "has_data": true,
+          "raw_angle": 54.71823634057409,
+          "vertex_px": [
+            468,
+            614
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 172.8,
+          "vertex_dist_px": 216.0,
+          "upper_seg_px": 79.7797,
+          "lower_seg_px": 76.4157
+        },
+        "R-Elb": {
+          "has_data": true,
+          "raw_angle": 54.718236340574094,
+          "vertex_px": [
+            251,
+            614
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 172.8,
+          "vertex_dist_px": 216.0,
+          "upper_seg_px": 79.7797,
+          "lower_seg_px": 76.4157
+        },
+        "L-Hip": {
+          "has_data": true,
+          "raw_angle": 99.42712464133834,
+          "vertex_px": [
+            424,
+            793
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 172.8,
+          "vertex_dist_px": 129.6,
+          "upper_seg_px": 256.9096,
+          "lower_seg_px": 52.0
+        },
+        "R-Hip": {
+          "has_data": true,
+          "raw_angle": 99.4271246413384,
+          "vertex_px": [
+            295,
+            793
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 172.8,
+          "vertex_dist_px": 129.6,
+          "upper_seg_px": 256.9096,
+          "lower_seg_px": 52.0
+        },
+        "L-Knee": {
+          "has_data": true,
+          "raw_angle": 96.56158492790065,
+          "vertex_px": [
+            475,
+            806
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 129.6,
+          "vertex_dist_px": 230.4,
+          "upper_seg_px": 52.0,
+          "lower_seg_px": 322.9028
+        },
+        "R-Knee": {
+          "has_data": true,
+          "raw_angle": 96.56158492790068,
+          "vertex_px": [
+            244,
+            806
+          ],
+          "is_reliable": true,
+          "reasons": [],
+          "proximal_dist_px": 129.6,
+          "vertex_dist_px": 230.4,
+          "upper_seg_px": 52.0,
+          "lower_seg_px": 322.9028
+        }
+      }
+    },
+    "side_view_occluded": {
+      "landmarks": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.25,
+          "z": 0.18,
+          "visibility": 0.42,
+          "presence": 0.95
+        },
+        {
+          "x": 0.48,
+          "y": 0.25,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.47,
+          "y": 0.38,
+          "z": 0.15,
+          "visibility": 0.35,
+          "presence": 0.95
+        },
+        {
+          "x": 0.46,
+          "y": 0.38,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 0.95
+        },
+        {
+          "x": 0.49,
+          "y": 0.52,
+          "z": 0.15,
+          "visibility": 0.3,
+          "presence": 0.95
+        },
+        {
+          "x": 0.48,
+          "y": 0.52,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.16,
+          "visibility": 0.45,
+          "presence": 0.95
+        },
+        {
+          "x": 0.48,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.48,
+          "y": 0.72,
+          "z": 0.14,
+          "visibility": 0.4,
+          "presence": 0.95
+        },
+        {
+          "x": 0.47,
+          "y": 0.72,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.49,
+          "y": 0.92,
+          "z": 0.14,
+          "visibility": 0.38,
+          "presence": 0.95
+        },
+        {
+          "x": 0.48,
+          "y": 0.92,
+          "z": 0.0,
+          "visibility": 0.94,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "z": 0.0,
+          "visibility": 0.95,
+          "presence": 0.95
+        }
+      ],
+      "joints": {
+        "L-Elb": {
+          "has_data": false,
+          "raw_angle": null,
+          "vertex_px": null,
+          "is_reliable": false,
+          "reasons": [
+            "L/R overlap",
+            "far-side occluded",
+            "low visibility"
+          ],
+          "proximal_dist_px": 14.4,
+          "vertex_dist_px": 7.2,
+          "upper_seg_px": 167.7961,
+          "lower_seg_px": 179.7776
+        },
+        "R-Elb": {
+          "has_data": true,
+          "raw_angle": 170.45978012162942,
+          "vertex_px": [
+            331,
+            486
+          ],
+          "is_reliable": false,
+          "reasons": [
+            "L/R overlap"
+          ],
+          "proximal_dist_px": 14.4,
+          "vertex_dist_px": 7.2,
+          "upper_seg_px": 167.0219,
+          "lower_seg_px": 179.7776
+        },
+        "L-Hip": {
+          "has_data": false,
+          "raw_angle": null,
+          "vertex_px": null,
+          "is_reliable": false,
+          "reasons": [
+            "L/R overlap",
+            "far-side occluded",
+            "low visibility"
+          ],
+          "proximal_dist_px": 14.4,
+          "vertex_dist_px": 14.4,
+          "upper_seg_px": 320.0,
+          "lower_seg_px": 281.9679
+        },
+        "R-Hip": {
+          "has_data": true,
+          "raw_angle": 178.5353701947948,
+          "vertex_px": [
+            345,
+            640
+          ],
+          "is_reliable": false,
+          "reasons": [
+            "L/R overlap"
+          ],
+          "proximal_dist_px": 14.4,
+          "vertex_dist_px": 14.4,
+          "upper_seg_px": 320.0,
+          "lower_seg_px": 281.692
+        },
+        "L-Knee": {
+          "has_data": false,
+          "raw_angle": null,
+          "vertex_px": null,
+          "is_reliable": false,
+          "reasons": [
+            "L/R overlap",
+            "far-side occluded",
+            "low visibility"
+          ],
+          "proximal_dist_px": 14.4,
+          "vertex_dist_px": 7.2,
+          "upper_seg_px": 281.9679,
+          "lower_seg_px": 256.1012
+        },
+        "R-Knee": {
+          "has_data": true,
+          "raw_angle": 176.924351086853,
+          "vertex_px": [
+            338,
+            921
+          ],
+          "is_reliable": false,
+          "reasons": [
+            "L/R overlap"
+          ],
+          "proximal_dist_px": 14.4,
+          "vertex_dist_px": 7.2,
+          "upper_seg_px": 281.692,
+          "lower_seg_px": 256.1012
+        }
+      }
+    }
+  },
+  "smoothing_sequence": [
+    {
+      "raw": 174.5,
+      "smoothed": 174.5
+    },
+    {
+      "raw": 152.0,
+      "smoothed": 164.375
+    },
+    {
+      "raw": 125.3,
+      "smoothed": 146.79125
+    },
+    {
+      "raw": 98.7,
+      "smoothed": 125.150188
+    },
+    {
+      "raw": 82.1,
+      "smoothed": 105.777603
+    }
+  ]
+}
