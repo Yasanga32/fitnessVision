@@ -4,6 +4,7 @@
     "slug": "fitness-vision",
     "version": "1.0.0",
     "orientation": "portrait",
+    "newArchEnabled": true,
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
@@ -29,6 +30,14 @@
         {
           "cameraPermissionText": "$(PRODUCT_NAME) needs access to your Camera to preview video and track workout movements.",
           "enableMicrophonePermission": false
+        }
+      ],
+      [
+        "react-native-mediapipe-posedetection",
+        {
+          "assetsPaths": [
+            "./assets/models/"
+          ]
         }
       ]
     ]

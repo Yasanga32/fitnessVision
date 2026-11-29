@@ -8,6 +8,7 @@ import {
   StatusBar,
   AppState,
   AppStateStatus,
+  LayoutChangeEvent,
 } from 'react-native';
 import {
   Camera,
@@ -15,34 +16,76 @@ import {
   useCameraPermission,
   CameraPosition,
 } from 'react-native-vision-camera';
+import { usePoseTracker } from './src/hooks/usePoseTracker';
+import { PoseSkeletonOverlay, Dims } from './src/components/PoseSkeletonOverlay';
 
 export default function App() {
   const { hasPermission, requestPermission } = useCameraPermission();
   const [cameraPosition, setCameraPosition] = useState<CameraPosition>('front');
   const [isActive, setIsActive] = useState<boolean>(true);
+  const [viewDimensions, setViewDimensions] = useState<Dims>({ width: 0, height: 0 });
 
-  // Select camera device based on selected position ('front' | 'back')
+  // Select camera device based on active position ('front' | 'back')
   const device = useCameraDevice(cameraPosition);
 
-  // Pause camera preview when app moves to background
+  // Initialize on-device MediaPipe Pose Detection Hook
+  const {
+    landmarks,
+    frameDimensions,
+    inferenceTimeMs,
+    poseFps,
+    isTracking,
+    error: poseError,
+    frameProcessor,
+    cameraViewLayoutChangeHandler,
+    cameraDeviceChangeHandler,
+    resetPose,
+  } = usePoseTracker({
+    modelName: 'pose_landmarker_lite.task',
+    minDetectionConfidence: 0.5,
+    minPresenceConfidence: 0.5,
+    minTrackingConfidence: 0.5,
+  });
+
+  // Sync camera device updates with MediaPipe frame processor
+  useEffect(() => {
+    cameraDeviceChangeHandler(device);
+  }, [device, cameraDeviceChangeHandler]);
+
+  // Pause camera preview and reset pose tracking when app is backgrounded
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (status: AppStateStatus) => {
-      setIsActive(status === 'active');
+      const active = status === 'active';
+      setIsActive(active);
+      if (!active) {
+        resetPose();
+      }
     });
     return () => subscription.remove();
-  }, []);
+  }, [resetPose]);
 
-  // Request camera permission on mount if not granted yet
+  // Request camera permission on mount if not yet granted
   useEffect(() => {
     if (!hasPermission) {
       requestPermission();
     }
   }, [hasPermission, requestPermission]);
 
-  // Switch between front and back camera
+  // Switch between front and back camera and reset existing pose tracking
   const toggleCameraPosition = useCallback(() => {
+    resetPose();
     setCameraPosition((prev) => (prev === 'front' ? 'back' : 'front'));
-  }, []);
+  }, [resetPose]);
+
+  // Capture preview layout dimensions for coordinate transformation
+  const handleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const { width, height } = event.nativeEvent.layout;
+      setViewDimensions({ width, height });
+      cameraViewLayoutChangeHandler(event);
+    },
+    [cameraViewLayoutChangeHandler]
+  );
 
   // 1. Permission Denied / Not Granted State
   if (!hasPermission) {
@@ -101,29 +144,92 @@ export default function App() {
     );
   }
 
-  // 3. Active Camera Preview State
+  // 3. Active Camera Preview + On-Device MediaPipe Pose Tracking State
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={handleLayout}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      {/* Fullscreen Camera Preview */}
+      {/* Fullscreen Camera Preview with Frame Processor */}
       <Camera
         style={StyleSheet.absoluteFill}
         device={device}
         isActive={isActive}
+        frameProcessor={frameProcessor}
+        resizeMode="cover"
+      />
+
+      {/* Real-Time MediaPipe Skeleton SVG Overlay */}
+      <PoseSkeletonOverlay
+        landmarks={landmarks}
+        viewDimensions={viewDimensions}
+        frameDimensions={frameDimensions}
+        isMirrored={cameraPosition === 'front'}
+        minVisibility={0.5}
+        minPresence={0.5}
       />
 
       {/* Floating HUD & Controls Overlay */}
       <SafeAreaView style={styles.overlayContainer} pointerEvents="box-none">
         {/* Top Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>fitnessVision</Text>
+          <View>
+            <Text style={styles.headerTitle}>fitnessVision</Text>
+            <Text style={styles.headerSubtitle}>On-Device Pose Estimation</Text>
+          </View>
           <View style={styles.badge}>
             <View style={styles.activeDot} />
             <Text style={styles.badgeText}>
               {cameraPosition.toUpperCase()} CAMERA
             </Text>
           </View>
+        </View>
+
+        {/* Live Performance & Tracking HUD */}
+        <View style={styles.hudCard} pointerEvents="none">
+          {/* Tracking Status Indicator */}
+          <View style={styles.statusRow}>
+            <View
+              style={[
+                styles.statusIndicator,
+                isTracking ? styles.statusTracking : styles.statusSearching,
+              ]}
+            />
+            <Text style={styles.statusText}>
+              {isTracking ? 'POSE TRACKING ACTIVE' : 'SEARCHING FOR PERSON...'}
+            </Text>
+          </View>
+
+          {/* Performance Metrics: Pose Inference Latency & FPS */}
+          <View style={styles.metricsRow}>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricLabel}>POSE FPS</Text>
+              <Text style={styles.metricValue}>
+                {poseFps > 0 ? `${poseFps} fps` : '--'}
+              </Text>
+            </View>
+
+            <View style={styles.metricDivider} />
+
+            <View style={styles.metricItem}>
+              <Text style={styles.metricLabel}>LATENCY</Text>
+              <Text style={styles.metricValue}>
+                {inferenceTimeMs > 0 ? `${inferenceTimeMs} ms` : '--'}
+              </Text>
+            </View>
+
+            <View style={styles.metricDivider} />
+
+            <View style={styles.metricItem}>
+              <Text style={styles.metricLabel}>LANDMARKS</Text>
+              <Text style={styles.metricValue}>
+                {isTracking ? '33 pts' : '0 pts'}
+              </Text>
+            </View>
+          </View>
+
+          {poseError ? (
+            <Text style={styles.errorText}>⚠️ {poseError}</Text>
+          ) : null}
         </View>
 
         {/* Bottom Switch Button */}
@@ -159,12 +265,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'rgba(18, 18, 18, 0.75)',
+    backgroundColor: 'rgba(18, 18, 18, 0.82)',
     paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   headerTitle: {
     fontSize: 18,
@@ -172,11 +278,16 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: 0.5,
   },
+  headerSubtitle: {
+    fontSize: 11,
+    color: '#A0A0A0',
+    marginTop: 2,
+  },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    paddingVertical: 4,
+    paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 8,
   },
@@ -188,10 +299,79 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
     color: '#00E676',
     letterSpacing: 0.5,
+  },
+  hudCard: {
+    backgroundColor: 'rgba(18, 18, 18, 0.85)',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 380,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  statusIndicator: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    marginRight: 8,
+  },
+  statusTracking: {
+    backgroundColor: '#00E676',
+  },
+  statusSearching: {
+    backgroundColor: '#FFB300',
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#E0E0E0',
+    letterSpacing: 0.6,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  metricItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  metricLabel: {
+    fontSize: 10,
+    color: '#9E9E9E',
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  metricValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#00E5FF',
+    fontVariant: ['tabular-nums'],
+  },
+  metricDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  errorText: {
+    fontSize: 11,
+    color: '#FF5252',
+    marginTop: 6,
+    textAlign: 'center',
   },
   bottomControls: {
     alignItems: 'center',
@@ -200,20 +380,21 @@ const styles = StyleSheet.create({
   switchButton: {
     backgroundColor: 'rgba(18, 18, 18, 0.85)',
     paddingVertical: 14,
-    paddingHorizontal: 24,
+    paddingHorizontal: 28,
     borderRadius: 30,
     borderWidth: 1.5,
-    borderColor: '#00E676',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 6,
+    borderColor: '#00E5FF',
+    elevation: 4,
+    shadowColor: '#00E5FF',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
   },
   switchButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
+    letterSpacing: 0.3,
   },
   fallbackContainer: {
     flex: 1,
@@ -223,14 +404,14 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   fallbackCard: {
-    width: '100%',
-    maxWidth: 380,
     backgroundColor: '#1E1E1E',
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
+    maxWidth: 400,
+    width: '100%',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: '#2E2E2E',
   },
   fallbackIcon: {
     fontSize: 48,
@@ -253,8 +434,8 @@ const styles = StyleSheet.create({
   actionButton: {
     backgroundColor: '#00E676',
     paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 10,
+    paddingHorizontal: 28,
+    borderRadius: 24,
     width: '100%',
     alignItems: 'center',
     marginBottom: 16,
@@ -265,24 +446,24 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   secondaryButton: {
-    backgroundColor: 'transparent',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#00E676',
+    backgroundColor: '#2E2E2E',
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    borderRadius: 24,
     width: '100%',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#3E3E3E',
   },
   secondaryButtonText: {
-    color: '#00E676',
-    fontSize: 14,
+    color: '#FFFFFF',
+    fontSize: 15,
     fontWeight: '600',
   },
   hintText: {
     fontSize: 12,
-    color: '#757575',
+    color: '#707070',
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 16,
   },
 });
