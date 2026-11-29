@@ -39,6 +39,10 @@ class TorsoInclinationResult:
     source: str  # "both", "left", "right", or "none"
     shoulder_px: Optional[Tuple[int, int]]
     hip_px: Optional[Tuple[int, int]]
+    ratio: Optional[float] = None
+    shoulder_width_px: Optional[float] = None
+    torso_length_px: Optional[float] = None
+    confidences: Optional[dict] = None
 
 
 @dataclass
@@ -177,7 +181,9 @@ def measure_torso_inclination(
         camera_view = CameraView.SIDE
         shoulder_px = to_px(l_sh)
         hip_px = to_px(l_hip)
+        shoulder_w = None
         torso_l = math.hypot(shoulder_px[0] - hip_px[0], shoulder_px[1] - hip_px[1])
+        ratio = None
         if torso_l < frame_width * cfg.min_torso_length_ratio:
             reasons.append("foreshortened")
     else:
@@ -185,7 +191,9 @@ def measure_torso_inclination(
         camera_view = CameraView.SIDE
         shoulder_px = to_px(r_sh)
         hip_px = to_px(r_hip)
+        shoulder_w = None
         torso_l = math.hypot(shoulder_px[0] - hip_px[0], shoulder_px[1] - hip_px[1])
+        ratio = None
         if torso_l < frame_width * cfg.min_torso_length_ratio:
             reasons.append("foreshortened")
 
@@ -199,6 +207,19 @@ def measure_torso_inclination(
         else:
             smoother.reset("Torso")
 
+    l_vis = getattr(l_sh, "visibility", 0.0) if l_sh else 0.0
+    r_vis = getattr(r_sh, "visibility", 0.0) if r_sh else 0.0
+    l_h_vis = getattr(l_hip, "visibility", 0.0) if l_hip else 0.0
+    r_h_vis = getattr(r_hip, "visibility", 0.0) if r_hip else 0.0
+
+    confidences = {
+        "l_sh_vis": l_vis,
+        "r_sh_vis": r_vis,
+        "l_hip_vis": l_h_vis,
+        "r_hip_vis": r_h_vis,
+        "avg_confidence": (l_vis + r_vis + l_h_vis + r_h_vis) / 4.0,
+    }
+
     return TorsoInclinationResult(
         raw_angle=raw_angle,
         smoothed_angle=smoothed_angle,
@@ -208,4 +229,8 @@ def measure_torso_inclination(
         source=source,
         shoulder_px=(int(shoulder_px[0]), int(shoulder_px[1])),
         hip_px=(int(hip_px[0]), int(hip_px[1])),
+        ratio=round(ratio, 3) if ratio is not None else None,
+        shoulder_width_px=round(shoulder_w, 1) if shoulder_w is not None else None,
+        torso_length_px=round(torso_l, 1) if torso_l is not None else None,
+        confidences=confidences,
     )

@@ -1,6 +1,6 @@
-# fitnessVision Mobile — Squat Torso Inclination Measurement (STEP 5.1)
+# fitnessVision Mobile — Real-World Torso Inclination Validation & Evidence Collection (STEP 5.3)
 
-React Native + TypeScript mobile application running Google's **MediaPipe Pose Landmarker**, **2D Joint Angle Calculations**, **Squat Movement State Machine**, **Repetition Counter**, and **Squat Torso Inclination Measurement** completely on-device using **React Native VisionCamera v4** frame processors and **New Architecture** TurboModules.
+React Native + TypeScript mobile application running Google's **MediaPipe Pose Landmarker**, **2D Joint Angle Calculations**, **Squat Movement State Machine**, **Repetition Counter**, **2D Torso Inclination Measurement**, and **Physical-Device Telemetry & Evidence Collection** completely on-device using **React Native VisionCamera v4** frame processors and **New Architecture** TurboModules.
 
 ---
 
@@ -21,6 +21,7 @@ flowchart TD
     I -->|Reps & Active State| J[SquatDashboardOverlay]
     H -->|Current Stage| J
     K -->|Torso Angle + View Badge| J
+    K -->|Debug Metrics & Ratio| L[TorsoDebugCard]
 ```
 
 1. **Hardware Capture**: VisionCamera v4 delivers native camera frames to the worklet frame processor.
@@ -83,7 +84,9 @@ All automated test suites pass with **100% mathematical and behavioral equivalen
 | **Squat Parity Verification** | `mobile/__tests__/compare_squat_with_python.ts` | 2,754 | **PASS** | 306 time-stamped frames matching stage, velocity, source, reps, and flags 1:1 |
 | **Mobile Torso Inclination Unit Tests** | `mobile/__tests__/torso.test.ts` | 35 | **PASS** | Pure math, upright ($0^\circ$), lean ($45^\circ, 90^\circ$), view detection, frontal rejection, EMA |
 | **Torso Parity Verification** | `mobile/__tests__/compare_torso_with_python.ts` | 193 | **PASS** | 13 static scenarios + 16 dynamic frames matching angle, view, source, and reliability ($\Delta \le 0.0001^\circ$) |
-| **Total Automated Assertions** | — | **3,255** | **100% PASS** | Zero failures across all 7 suites |
+| **Torso Validation & Edge-Case Tests** | `mobile/__tests__/torso_validation.test.ts` | 35 | **PASS** | Squat stage stability, pitch tilt, broad/narrow shoulders, threshold boundary jitter, MAE/RMSE |
+| **Evidence Collection & Export Tests** | `mobile/__tests__/evidence_collection.test.ts` | 40 | **PASS** | Recorder lifecycle, CSV/JSON roundtrip, $\pm 66\text{ms}$ pairing, conditional MAE/RMSE |
+| **Total Automated Assertions** | — | **3,330** | **100% PASS** | Zero failures across all 9 suites |
 
 ### Running the Complete Automated Test Suite
 ```bash
@@ -92,23 +95,66 @@ npm test
 ```
 Or run individual test modules:
 ```bash
-npm run test:torso    # Runs torso unit tests and Python parity verification
+npm run test:torso    # Runs torso unit tests, Python parity verification, and validation edge cases
 npm run test:squat    # Runs squat unit tests and Python parity verification
 ```
 
 ---
 
-## 📊 Dashboard UI Features
+## 📊 Dashboard UI & Real-World Diagnostics
 
-The updated mobile squat dashboard now displays:
+The updated mobile squat dashboard displays:
 - **Top Row**: Live `SQUAT STAGE` (`STANDING`, `DESCENDING`, `BOTTOM`, `ASCENDING`, `UNKNOWN`) with status color dot, `REPETITIONS` count, and `RESET` button.
 - **Middle Row (Technique Measurement)**:
   - `TORSO INCLINATION`: Displays current smoothed angle in degrees (e.g. `24°`).
   - View Badge: Displays camera viewpoint pill (`SIDE VIEW` in green, `45° VIEW` in cyan, `FRONT VIEW` in amber warning).
   - Front View Handling: In front view, displays `N/A (Front)` with amber badge indicating sagittal lean is uninterpretable in 2D.
   - Depth Torso Angle: Displays peak inclination captured at squat bottom (e.g. `(Depth: 38°)`).
+  - **`DEBUG` Toggle Button (STEP 5.2)**: Toggles an expanded diagnostics card directly in the app:
+    - **`ANGLES`**: Raw angle (e.g. `24.3°`) vs. Smoothed angle (e.g. `23.8°`).
+    - **`VIEW & RATIO`**: Inferred viewpoint and numerical ratio $R = W/L$ (e.g. `SIDE (R=0.19, src: both)`).
+    - **`CONFIDENCE`**: Landmark visibilities for left/right shoulders and hips (`Sh: 96%/94% | Hip: 95%/93%`).
+    - **`DIMENSIONS`**: Shoulder width and torso length in Euclidean image pixels (`W: 65px | L: 342px`).
+    - **`DIAGNOSTIC`**: Active suppression reason if unreliable (e.g. `⚠️ frontal view: sagittal inclination cannot be measured in 2D`).
+    - **`RECORDER & EXPORT` (STEP 5.3)**:
+      - `[START REC]` / `[STOP REC (N frames)]`: Opt-in per-frame telemetry recorder (zero raw video stored).
+      - `[EXPORT CSV]`: Exports all observations as a standard comma-separated table via native Android share sheet.
+      - `[EXPORT JSON]`: Exports all observations with session metadata as formatted JSON.
 - **Bottom Row**: Active cycle pill (`REP IN PROGRESS` / `READY TO SQUAT`) and underlying joint angle metrics (`Knee: 110° | Hip: 95°`).
 - **HUD Card**: Pose FPS, Inference Latency, Pipeline Latency, Frame Drops, and Staleness watchdog.
+
+---
+
+## 📈 Evidence Collection & Reference Evaluation Workflow (STEP 5.3)
+
+### 1. Opt-In Telemetry Logging (Privacy-Preserving)
+- Telemetry recording is **100% opt-in** and strictly logs scalar and enum data points (`timestamp_sec`, `camera_position`, `stage`, `measured_raw_angle`, `measured_smoothed_angle`, `inferred_view`, `actual_view`, `is_reliable`, `ratio`, `reasons`).
+- **No camera pixels or video streams are ever persisted to disk or transmitted.**
+
+### 2. Exporting Observations
+1. In the app, tap `DEBUG` to expand the diagnostic card.
+2. Tap `[START REC]` (indicated with a live red recording indicator).
+3. Perform the test movement sequence.
+4. Tap `[STOP REC]`.
+5. Tap `[EXPORT CSV]` or `[EXPORT JSON]` to share the file or capture it directly via `adb logcat`:
+   ```bash
+   adb logcat -s ReactNativeJS:V | grep TORSO_OBSERVATION_EXPORT
+   ```
+
+### 3. Evaluating Against Ground Truth
+Run the Python reference evaluation tool to pair observations with manual video annotations (e.g. Kinovea) or physical inclinometer data:
+```bash
+python doc/evaluate_reference_measurements.py observations.csv --reference reference_annotations.json
+```
+> [!NOTE]
+> In accordance with Requirement 8, **MAE and RMSE are strictly null when no reference measurements are supplied**. They are only computed on reliable frames with verified ground-truth values.
+
+---
+
+## 📋 Real-World Validation Protocol & Stress Test Cases
+
+For the comprehensive validation protocol, threshold analysis, goniometer/video annotation guidelines, and matrix of 12 real-world stress test cases, see:
+👉 [TORSO_VALIDATION_PROTOCOL.md](file:///c:/Users/zenvook/Desktop/Demo/mobile/TORSO_VALIDATION_PROTOCOL.md)
 
 ---
 

@@ -38,6 +38,14 @@ export const CameraView = {
 
 export type CameraView = (typeof CameraView)[keyof typeof CameraView];
 
+export interface LandmarkConfidenceSummary {
+  lShVis: number;
+  rShVis: number;
+  lHipVis: number;
+  rHipVis: number;
+  avgConfidence: number;
+}
+
 export interface TorsoInclinationResult {
   rawAngle: number | null;
   smoothedAngle: number | null;
@@ -47,6 +55,11 @@ export interface TorsoInclinationResult {
   source: 'both' | 'left' | 'right' | 'none';
   shoulderPx: Point2D | null;
   hipPx: Point2D | null;
+  // Diagnostic and validation fields (STEP 5.2)
+  ratio?: number | null;
+  shoulderWidthPx?: number | null;
+  torsoLengthPx?: number | null;
+  confidences?: LandmarkConfidenceSummary | null;
 }
 
 export interface TorsoClassifierConfig {
@@ -118,6 +131,10 @@ export function measureTorsoInclination(
       source: 'none',
       shoulderPx: null,
       hipPx: null,
+      ratio: null,
+      shoulderWidthPx: null,
+      torsoLengthPx: null,
+      confidences: null,
     };
   }
 
@@ -147,6 +164,21 @@ export function measureTorsoInclination(
       source: 'none',
       shoulderPx: null,
       hipPx: null,
+      ratio: null,
+      shoulderWidthPx: null,
+      torsoLengthPx: null,
+      confidences: {
+        lShVis: lSh?.visibility ?? 0,
+        rShVis: rSh?.visibility ?? 0,
+        lHipVis: lHip?.visibility ?? 0,
+        rHipVis: rHip?.visibility ?? 0,
+        avgConfidence:
+          ((lSh?.visibility ?? 0) +
+            (rSh?.visibility ?? 0) +
+            (lHip?.visibility ?? 0) +
+            (rHip?.visibility ?? 0)) /
+          4,
+      },
     };
   }
 
@@ -156,7 +188,23 @@ export function measureTorsoInclination(
   let shoulderPx: Point2D;
   let hipPx: Point2D;
   let cameraView: CameraView = CameraView.UNKNOWN;
+  let shoulderWidthPx: number | null = null;
+  let torsoLengthPx: number | null = null;
+  let ratio: number | null = null;
   const reasons: string[] = [];
+
+  const confidences: LandmarkConfidenceSummary = {
+    lShVis: lSh?.visibility ?? 0,
+    rShVis: rSh?.visibility ?? 0,
+    lHipVis: lHip?.visibility ?? 0,
+    rHipVis: rHip?.visibility ?? 0,
+    avgConfidence:
+      ((lSh?.visibility ?? 0) +
+        (rSh?.visibility ?? 0) +
+        (lHip?.visibility ?? 0) +
+        (rHip?.visibility ?? 0)) /
+      4,
+  };
 
   if (leftValid && rightValid) {
     source = 'both';
@@ -169,14 +217,14 @@ export function measureTorsoInclination(
     shoulderPx = [0.5 * (lShPx[0] + rShPx[0]), 0.5 * (lShPx[1] + rShPx[1])];
     hipPx = [0.5 * (lHipPx[0] + rHipPx[0]), 0.5 * (lHipPx[1] + rHipPx[1])];
 
-    const shoulderWidthPx = Math.hypot(lShPx[0] - rShPx[0], lShPx[1] - rShPx[1]);
-    const torsoLengthPx = Math.hypot(shoulderPx[0] - hipPx[0], shoulderPx[1] - hipPx[1]);
+    shoulderWidthPx = Math.hypot(lShPx[0] - rShPx[0], lShPx[1] - rShPx[1]);
+    torsoLengthPx = Math.hypot(shoulderPx[0] - hipPx[0], shoulderPx[1] - hipPx[1]);
 
     if (torsoLengthPx < frameWidth * cfg.minTorsoLengthRatio) {
       reasons.push('foreshortened');
     }
 
-    const ratio = torsoLengthPx > 1e-4 ? shoulderWidthPx / torsoLengthPx : 1.0;
+    ratio = torsoLengthPx > 1e-4 ? shoulderWidthPx / torsoLengthPx : 1.0;
 
     if (ratio < cfg.sideViewThresholdRatio) {
       cameraView = CameraView.SIDE;
@@ -194,7 +242,7 @@ export function measureTorsoInclination(
     shoulderPx = toPx(lSh);
     hipPx = toPx(lHip);
 
-    const torsoLengthPx = Math.hypot(shoulderPx[0] - hipPx[0], shoulderPx[1] - hipPx[1]);
+    torsoLengthPx = Math.hypot(shoulderPx[0] - hipPx[0], shoulderPx[1] - hipPx[1]);
     if (torsoLengthPx < frameWidth * cfg.minTorsoLengthRatio) {
       reasons.push('foreshortened');
     }
@@ -204,7 +252,7 @@ export function measureTorsoInclination(
     shoulderPx = toPx(rSh);
     hipPx = toPx(rHip);
 
-    const torsoLengthPx = Math.hypot(shoulderPx[0] - hipPx[0], shoulderPx[1] - hipPx[1]);
+    torsoLengthPx = Math.hypot(shoulderPx[0] - hipPx[0], shoulderPx[1] - hipPx[1]);
     if (torsoLengthPx < frameWidth * cfg.minTorsoLengthRatio) {
       reasons.push('foreshortened');
     }
@@ -231,5 +279,9 @@ export function measureTorsoInclination(
     source,
     shoulderPx: [Math.trunc(shoulderPx[0]), Math.trunc(shoulderPx[1])],
     hipPx: [Math.trunc(hipPx[0]), Math.trunc(hipPx[1])],
+    ratio: ratio !== null ? Math.round(ratio * 1000) / 1000 : null,
+    shoulderWidthPx: shoulderWidthPx !== null ? Math.round(shoulderWidthPx) : null,
+    torsoLengthPx: torsoLengthPx !== null ? Math.round(torsoLengthPx) : null,
+    confidences,
   };
 }

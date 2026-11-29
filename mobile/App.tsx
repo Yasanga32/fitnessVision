@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -9,6 +9,8 @@ import {
   AppState,
   AppStateStatus,
   LayoutChangeEvent,
+  Share,
+  Alert,
 } from 'react-native';
 import {
   Camera,
@@ -22,6 +24,7 @@ import { useSquatTracker } from './src/hooks/useSquatTracker';
 import { PoseSkeletonOverlay, Dims } from './src/components/PoseSkeletonOverlay';
 import { PoseAngleLabelsOverlay } from './src/components/PoseAngleLabelsOverlay';
 import { SquatDashboardOverlay } from './src/components/SquatDashboardOverlay';
+import { TorsoObservationRecorder } from './src/utils/torsoValidation';
 
 export default function App() {
   const { hasPermission, requestPermission } = useCameraPermission();
@@ -68,6 +71,67 @@ export default function App() {
     resetReps,
     resetTracking: resetSquatTracking,
   } = useSquatTracker(measurements, landmarks, frameDimensions);
+
+  // Opt-in Real-World Torso Observation Telemetry Recorder (STEP 5.3)
+  const recorderRef = useRef<TorsoObservationRecorder>(new TorsoObservationRecorder());
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [recordedCount, setRecordedCount] = useState<number>(0);
+
+  // Record telemetry frame when opt-in recording is enabled
+  useEffect(() => {
+    if (isRecording && torsoResult) {
+      recorderRef.current.recordFrame(
+        stageResult.stage,
+        torsoResult,
+        cameraPosition
+      );
+      setRecordedCount(recorderRef.current.getObservationCount());
+    }
+  }, [isRecording, stageResult, torsoResult, cameraPosition]);
+
+  const handleStartRecording = useCallback(() => {
+    const actualView =
+      torsoResult?.cameraView === 'FRONT'
+        ? 'FRONT'
+        : torsoResult?.cameraView === 'THREE_QUARTER'
+        ? 'THREE_QUARTER'
+        : 'SIDE';
+    recorderRef.current.startRecording(`session_${Date.now()}`, actualView);
+    setIsRecording(true);
+    setRecordedCount(0);
+  }, [torsoResult?.cameraView]);
+
+  const handleStopRecording = useCallback(() => {
+    setIsRecording(false);
+    const count = recorderRef.current.getObservationCount();
+    setRecordedCount(count);
+  }, []);
+
+  const handleExportCSV = useCallback(async () => {
+    const csv = recorderRef.current.exportAsCSV();
+    console.log('[TORSO_OBSERVATION_EXPORT_CSV]\n' + csv);
+    try {
+      await Share.share({
+        title: 'Torso Validation Observations (CSV)',
+        message: csv,
+      });
+    } catch (e) {
+      console.warn('Share error:', e);
+    }
+  }, []);
+
+  const handleExportJSON = useCallback(async () => {
+    const json = recorderRef.current.exportAsJSON();
+    console.log('[TORSO_OBSERVATION_EXPORT_JSON]\n' + json);
+    try {
+      await Share.share({
+        title: 'Torso Validation Observations (JSON)',
+        message: json,
+      });
+    } catch (e) {
+      console.warn('Share error:', e);
+    }
+  }, []);
 
   // Sync camera device updates with MediaPipe frame processor
   useEffect(() => {
@@ -226,6 +290,13 @@ export default function App() {
           counterResult={counterResult}
           torsoResult={torsoResult}
           bottomTorsoAngle={bottomTorsoAngle}
+          cameraPosition={cameraPosition}
+          isRecording={isRecording}
+          recordedFrameCount={recordedCount}
+          onStartRecording={handleStartRecording}
+          onStopRecording={handleStopRecording}
+          onExportCSV={handleExportCSV}
+          onExportJSON={handleExportJSON}
           onResetReps={resetReps}
         />
 
