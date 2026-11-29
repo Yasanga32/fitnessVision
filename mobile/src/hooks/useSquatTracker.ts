@@ -26,6 +26,7 @@ export interface UseSquatTrackerResult {
   stageResult: SquatStageResult;
   counterResult: SquatCounterResult;
   resetReps: () => void;
+  resetTracking: () => void;
   resetAll: () => void;
 }
 
@@ -38,6 +39,11 @@ export function useSquatTracker(
 
   const resetReps = useCallback(() => {
     counterRef.current.reset();
+  }, []);
+
+  const resetTracking = useCallback(() => {
+    detectorRef.current.reset();
+    counterRef.current.update('UNKNOWN');
   }, []);
 
   const resetAll = useCallback(() => {
@@ -86,6 +92,7 @@ export function useSquatTracker(
     stageResult,
     counterResult,
     resetReps,
+    resetTracking,
     resetAll,
   };
 }

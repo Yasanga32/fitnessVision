@@ -38,6 +38,7 @@ export default function App() {
     frameDimensions,
     inferenceTimeMs,
     poseFps,
+    diagnostics,
     isTracking,
     error: poseError,
     frameProcessor,
@@ -63,7 +64,7 @@ export default function App() {
     stageResult,
     counterResult,
     resetReps,
-    resetAll: resetSquatTracker,
+    resetTracking: resetSquatTracking,
   } = useSquatTracker(measurements);
 
   // Sync camera device updates with MediaPipe frame processor
@@ -71,7 +72,7 @@ export default function App() {
     cameraDeviceChangeHandler(device);
   }, [device, cameraDeviceChangeHandler]);
 
-  // Pause camera preview and reset pose tracking when app is backgrounded
+  // Pause camera preview and reset active tracking sequence when app is backgrounded
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (status: AppStateStatus) => {
       const active = status === 'active';
@@ -79,11 +80,11 @@ export default function App() {
       if (!active) {
         resetPose();
         resetSmoother();
-        resetSquatTracker();
+        resetSquatTracking();
       }
     });
     return () => subscription.remove();
-  }, [resetPose, resetSmoother, resetSquatTracker]);
+  }, [resetPose, resetSmoother, resetSquatTracking]);
 
   // Request camera permission on mount if not yet granted
   useEffect(() => {
@@ -92,13 +93,13 @@ export default function App() {
     }
   }, [hasPermission, requestPermission]);
 
-  // Switch between front and back camera and reset tracking, smoothing, and squat progress
+  // Switch between front and back camera and reset active tracking state
   const toggleCameraPosition = useCallback(() => {
     resetPose();
     resetSmoother();
-    resetSquatTracker();
+    resetSquatTracking();
     setCameraPosition((prev) => (prev === 'front' ? 'back' : 'front'));
-  }, [resetPose, resetSmoother, resetSquatTracker]);
+  }, [resetPose, resetSmoother, resetSquatTracking]);
 
   // Capture preview layout dimensions for coordinate transformation
   const handleLayout = useCallback(
@@ -207,7 +208,7 @@ export default function App() {
         <View style={styles.header}>
           <View>
             <Text style={styles.headerTitle}>fitnessVision</Text>
-            <Text style={styles.headerSubtitle}>Squat Rep Counter &amp; Pose Analysis</Text>
+            <Text style={styles.headerSubtitle}>Squat Rep Counter &amp; Pipeline Diagnostics</Text>
           </View>
           <View style={styles.badge}>
             <View style={styles.activeDot} />
@@ -224,48 +225,61 @@ export default function App() {
           onResetReps={resetReps}
         />
 
-        {/* Live Performance & Tracking HUD */}
+        {/* Live Performance & Pipeline Diagnostics HUD */}
         <View style={styles.hudCard} pointerEvents="none">
           {/* Tracking Status Indicator */}
           <View style={styles.statusRow}>
             <View
               style={[
                 styles.statusIndicator,
-                isTracking ? styles.statusTracking : styles.statusSearching,
+                isTracking && !diagnostics.isStale
+                  ? styles.statusTracking
+                  : styles.statusSearching,
               ]}
             />
             <Text style={styles.statusText}>
               {isTracking
-                ? `TRACKING (${activeAnglesCount}/6 ANGLES)`
+                ? diagnostics.isStale
+                  ? 'TRACKING PAUSED (STALE)'
+                  : `TRACKING ACTIVE (${activeAnglesCount}/6 ANGLES)`
                 : 'SEARCHING FOR PERSON...'}
             </Text>
           </View>
 
-          {/* Performance Metrics: Pose Inference Latency & FPS */}
+          {/* Performance Metrics: Pose FPS, Inference Latency, Pipeline Latency & Drops */}
           <View style={styles.metricsRow}>
             <View style={styles.metricItem}>
               <Text style={styles.metricLabel}>POSE FPS</Text>
               <Text style={styles.metricValue}>
-                {poseFps > 0 ? `${poseFps} fps` : '--'}
+                {poseFps > 0 ? `${poseFps}` : '--'}
               </Text>
             </View>
 
             <View style={styles.metricDivider} />
 
             <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>LATENCY</Text>
+              <Text style={styles.metricLabel}>INFERENCE</Text>
               <Text style={styles.metricValue}>
-                {inferenceTimeMs > 0 ? `${inferenceTimeMs} ms` : '--'}
+                {inferenceTimeMs > 0 ? `${inferenceTimeMs}ms` : '--'}
               </Text>
             </View>
 
             <View style={styles.metricDivider} />
 
             <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>ANGLES</Text>
+              <Text style={styles.metricLabel}>PIPELINE</Text>
               <Text style={styles.metricValue}>
-                {isTracking ? `${activeAnglesCount} active` : '0 active'}
+                {diagnostics.pipelineLatencyMs > 0
+                  ? `${diagnostics.pipelineLatencyMs}ms`
+                  : '<1ms'}
               </Text>
+            </View>
+
+            <View style={styles.metricDivider} />
+
+            <View style={styles.metricItem}>
+              <Text style={styles.metricLabel}>DROPS</Text>
+              <Text style={styles.metricValue}>{diagnostics.droppedFramesCount}</Text>
             </View>
           </View>
 

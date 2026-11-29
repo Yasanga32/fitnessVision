@@ -7,13 +7,13 @@
 import {
   SquatStage,
   SquatStageDetector,
-  SquatStageResult,
 } from '../src/utils/squatStage.ts';
+import type { SquatStageResult } from '../src/utils/squatStage.ts';
 import {
   RepState,
   SquatRepCounter,
-  SquatCounterResult,
 } from '../src/utils/squatCounter.ts';
+import type { SquatCounterResult } from '../src/utils/squatCounter.ts';
 
 let passed = 0;
 let failed = 0;
@@ -234,27 +234,36 @@ console.log('\n=== TEST SUITE 2: SquatStageDetector Logic & Timing ===');
 // Test 11: Debounce timing (minStateDurationSec)
 {
   const detector = new SquatStageDetector({ minStateDurationSec: 0.1 });
-  // Initialize in STANDING at t=0.0
+  // Initial frame at t=0.0 sets pending STANDING
   detector.update(170, 170, 165, 165, 0.0);
-  assert(detector.stage === SquatStage.STANDING, 'Initial pose establishes STANDING');
+  assert(detector.stage === SquatStage.UNKNOWN, 'Initial frame is pending, stage remains UNKNOWN');
 
-  // Transient glitch below threshold for 0.04s (less than 0.10s)
-  detector.update(140, 140, 135, 135, 0.04);
+  // Second frame at t=0.10 confirms STANDING transition
+  detector.update(170, 170, 165, 165, 0.10);
+  assert(detector.stage === SquatStage.STANDING, 'Confirmed STANDING after minStateDurationSec');
+
+  // Transient glitch below threshold for 0.04s at t=0.15 (less than 0.10s)
+  detector.update(140, 140, 135, 135, 0.15);
   assert(detector.stage === SquatStage.STANDING, 'Glitch under 0.10s does not switch stage');
 
-  // Holds below threshold past 0.10s
-  detector.update(140, 140, 135, 135, 0.11);
+  // Still under 0.10s at t=0.20 (0.20 - 0.15 = 0.05 < 0.10)
+  detector.update(140, 140, 135, 135, 0.20);
+  assert(detector.stage === SquatStage.STANDING, 'Stage remains STANDING while debouncing');
+
+  // Holds below threshold past 0.10s at t=0.26 (0.26 - 0.15 = 0.11 >= 0.10)
+  detector.update(140, 140, 135, 135, 0.26);
   assert(detector.stage === SquatStage.DESCENDING, 'Holding past 0.10s confirms DESCENDING transition');
 }
 
 // Test 12: Tracking loss in detector
 {
-  const detector = new SquatStageDetector();
+  const detector = new SquatStageDetector({ minStateDurationSec: 0.1 });
   detector.update(170, 170, 165, 165, 0.0);
+  detector.update(170, 170, 165, 165, 0.10);
   assert(detector.stage === SquatStage.STANDING, 'Starts STANDING');
 
   // Camera loses tracking
-  const lossRes = detector.update(null, null, null, null, 0.05);
+  const lossRes = detector.update(null, null, null, null, 0.15);
   assert(lossRes.stage === SquatStage.UNKNOWN, 'Missing landmarks immediately yield UNKNOWN');
   assert(lossRes.kneeAngle === null, 'kneeAngle is null');
   assert(lossRes.kneeVelocity === 0.0, 'kneeVelocity resets to 0');

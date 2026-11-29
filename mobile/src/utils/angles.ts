@@ -246,6 +246,17 @@ export function evaluateJointReliability(
   const oppB = pose[oppIdxB];
   const oppC = pose[oppIdxC];
 
+  if (!selA || !selB || !selC || !oppA || !oppB || !oppC) {
+    return {
+      isReliable: false,
+      reasons: ['low visibility'],
+      proximalDistPx: 0,
+      vertexDistPx: 0,
+      upperSegPx: 0,
+      lowerSegPx: 0,
+    };
+  }
+
   const toPx = (lm: Landmark): Point2D => [lm.x * frameWidth, lm.y * frameHeight];
   const distPx = (lm1: Landmark, lm2: Landmark): number => {
     const p1 = toPx(lm1);
@@ -283,8 +294,8 @@ export function evaluateJointReliability(
   // 4. Side-facing profile: flag the occluded far side behind the torso
   if (proximalDistPx < sideProfileThresholdPx) {
     const oppVis = [oppA.visibility ?? 1.0, oppB.visibility ?? 1.0, oppC.visibility ?? 1.0];
-    const selAvgVis = selVis.reduce((sum, v) => sum + (v ?? 1.0), 0) / 3.0;
-    const oppAvgVis = oppVis.reduce((sum, v) => sum + v, 0) / 3.0;
+    const selAvgVis = selVis.reduce<number>((sum, v) => sum + (v ?? 1.0), 0) / 3.0;
+    const oppAvgVis = oppVis.reduce<number>((sum, v) => sum + v, 0) / 3.0;
 
     const selZ = selB.z;
     const oppZ = oppB.z;

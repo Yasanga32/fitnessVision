@@ -1,0 +1,6122 @@
+[
+  {
+    "input": {
+      "timestamp_sec": 0.0,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.0333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.0667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.1,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.1333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.1667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.2,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.2333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.2667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.3,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.3333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.3667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.4,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.4333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.4667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.5,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.5333,
+      "left_knee": 169.08333333333334,
+      "right_knee": 169.08333333333334,
+      "left_hip": 165.66666666666666,
+      "right_hip": 165.66666666666666
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 169.0833,
+      "hip_angle": 165.6667,
+      "knee_velocity": -29.1667,
+      "hip_velocity": -23.3333,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.5667,
+      "left_knee": 166.16666666666666,
+      "right_knee": 166.16666666666666,
+      "left_hip": 163.33333333333334,
+      "right_hip": 163.33333333333334
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 166.1667,
+      "hip_angle": 163.3333,
+      "knee_velocity": -58.3333,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.6,
+      "left_knee": 163.25,
+      "right_knee": 163.25,
+      "left_hip": 161.0,
+      "right_hip": 161.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 163.25,
+      "hip_angle": 161.0,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.6333,
+      "left_knee": 160.33333333333334,
+      "right_knee": 160.33333333333334,
+      "left_hip": 158.66666666666666,
+      "right_hip": 158.66666666666666
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 160.3333,
+      "hip_angle": 158.6667,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.6667,
+      "left_knee": 157.41666666666666,
+      "right_knee": 157.41666666666666,
+      "left_hip": 156.33333333333334,
+      "right_hip": 156.33333333333334
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 157.4167,
+      "hip_angle": 156.3333,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.7,
+      "left_knee": 154.5,
+      "right_knee": 154.5,
+      "left_hip": 154.0,
+      "right_hip": 154.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 154.5,
+      "hip_angle": 154.0,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.7333,
+      "left_knee": 151.58333333333334,
+      "right_knee": 151.58333333333334,
+      "left_hip": 151.66666666666666,
+      "right_hip": 151.66666666666666
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 151.5833,
+      "hip_angle": 151.6667,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.7667,
+      "left_knee": 148.66666666666666,
+      "right_knee": 148.66666666666666,
+      "left_hip": 149.33333333333334,
+      "right_hip": 149.33333333333334
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 148.6667,
+      "hip_angle": 149.3333,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.8,
+      "left_knee": 145.75,
+      "right_knee": 145.75,
+      "left_hip": 147.0,
+      "right_hip": 147.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 145.75,
+      "hip_angle": 147.0,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.8333,
+      "left_knee": 142.83333333333334,
+      "right_knee": 142.83333333333334,
+      "left_hip": 144.66666666666666,
+      "right_hip": 144.66666666666666
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 142.8333,
+      "hip_angle": 144.6667,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.8667,
+      "left_knee": 139.91666666666669,
+      "right_knee": 139.91666666666669,
+      "left_hip": 142.33333333333334,
+      "right_hip": 142.33333333333334
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 139.9167,
+      "hip_angle": 142.3333,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.9,
+      "left_knee": 137.0,
+      "right_knee": 137.0,
+      "left_hip": 140.0,
+      "right_hip": 140.0
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 137.0,
+      "hip_angle": 140.0,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.9333,
+      "left_knee": 134.08333333333334,
+      "right_knee": 134.08333333333334,
+      "left_hip": 137.66666666666666,
+      "right_hip": 137.66666666666666
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 134.0833,
+      "hip_angle": 137.6667,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 0.9667,
+      "left_knee": 131.16666666666666,
+      "right_knee": 131.16666666666666,
+      "left_hip": 135.33333333333331,
+      "right_hip": 135.33333333333331
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 131.1667,
+      "hip_angle": 135.3333,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.0,
+      "left_knee": 128.25,
+      "right_knee": 128.25,
+      "left_hip": 133.0,
+      "right_hip": 133.0
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 128.25,
+      "hip_angle": 133.0,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.0333,
+      "left_knee": 125.33333333333334,
+      "right_knee": 125.33333333333334,
+      "left_hip": 130.66666666666669,
+      "right_hip": 130.66666666666669
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 125.3333,
+      "hip_angle": 130.6667,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.0667,
+      "left_knee": 122.41666666666666,
+      "right_knee": 122.41666666666666,
+      "left_hip": 128.33333333333331,
+      "right_hip": 128.33333333333331
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 122.4167,
+      "hip_angle": 128.3333,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.1,
+      "left_knee": 119.5,
+      "right_knee": 119.5,
+      "left_hip": 126.0,
+      "right_hip": 126.0
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 119.5,
+      "hip_angle": 126.0,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.1333,
+      "left_knee": 116.58333333333334,
+      "right_knee": 116.58333333333334,
+      "left_hip": 123.66666666666667,
+      "right_hip": 123.66666666666667
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 116.5833,
+      "hip_angle": 123.6667,
+      "knee_velocity": -87.5219,
+      "hip_velocity": -70.0175,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.1667,
+      "left_knee": 113.66666666666666,
+      "right_knee": 113.66666666666666,
+      "left_hip": 121.33333333333333,
+      "right_hip": 121.33333333333333
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 113.6667,
+      "hip_angle": 121.3333,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.2,
+      "left_knee": 110.75,
+      "right_knee": 110.75,
+      "left_hip": 119.0,
+      "right_hip": 119.0
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 110.75,
+      "hip_angle": 119.0,
+      "knee_velocity": -87.5219,
+      "hip_velocity": -70.0175,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.2333,
+      "left_knee": 107.83333333333334,
+      "right_knee": 107.83333333333334,
+      "left_hip": 116.66666666666667,
+      "right_hip": 116.66666666666667
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 107.8333,
+      "hip_angle": 116.6667,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.2667,
+      "left_knee": 104.91666666666666,
+      "right_knee": 104.91666666666666,
+      "left_hip": 114.33333333333333,
+      "right_hip": 114.33333333333333
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 104.9167,
+      "hip_angle": 114.3333,
+      "knee_velocity": -87.4563,
+      "hip_velocity": -69.965,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.3,
+      "left_knee": 102.0,
+      "right_knee": 102.0,
+      "left_hip": 112.0,
+      "right_hip": 112.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": -87.5,
+      "hip_velocity": -70.0,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.3333,
+      "left_knee": 101.77777777777777,
+      "right_knee": 101.77777777777777,
+      "left_hip": 111.77777777777777,
+      "right_hip": 111.77777777777777
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 101.7778,
+      "hip_angle": 111.7778,
+      "knee_velocity": -67.3085,
+      "hip_velocity": -54.1802,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.3667,
+      "left_knee": 101.55555555555556,
+      "right_knee": 101.55555555555556,
+      "left_hip": 111.55555555555556,
+      "right_hip": 111.55555555555556
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 101.5556,
+      "hip_angle": 111.5556,
+      "knee_velocity": -33.6111,
+      "hip_velocity": -27.7778,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.4,
+      "left_knee": 101.33333333333333,
+      "right_knee": 101.33333333333333,
+      "left_hip": 111.33333333333333,
+      "right_hip": 111.33333333333333
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 101.3333,
+      "hip_angle": 111.3333,
+      "knee_velocity": -26.8817,
+      "hip_velocity": -22.5056,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.4333,
+      "left_knee": 101.11111111111111,
+      "right_knee": 101.11111111111111,
+      "left_hip": 111.11111111111111,
+      "right_hip": 111.11111111111111
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 101.1111,
+      "hip_angle": 111.1111,
+      "knee_velocity": -6.6667,
+      "hip_velocity": -6.6667,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.4667,
+      "left_knee": 100.88888888888889,
+      "right_knee": 100.88888888888889,
+      "left_hip": 110.88888888888889,
+      "right_hip": 110.88888888888889
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 100.8889,
+      "hip_angle": 110.8889,
+      "knee_velocity": -6.6633,
+      "hip_velocity": -6.6633,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.5,
+      "left_knee": 100.66666666666667,
+      "right_knee": 100.66666666666667,
+      "left_hip": 110.66666666666667,
+      "right_hip": 110.66666666666667
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 100.6667,
+      "hip_angle": 110.6667,
+      "knee_velocity": -6.6667,
+      "hip_velocity": -6.6667,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.5333,
+      "left_knee": 100.44444444444444,
+      "right_knee": 100.44444444444444,
+      "left_hip": 110.44444444444444,
+      "right_hip": 110.44444444444444
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 100.4444,
+      "hip_angle": 110.4444,
+      "knee_velocity": -6.6667,
+      "hip_velocity": -6.6667,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.5667,
+      "left_knee": 100.22222222222223,
+      "right_knee": 100.22222222222223,
+      "left_hip": 110.22222222222223,
+      "right_hip": 110.22222222222223
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 100.2222,
+      "hip_angle": 110.2222,
+      "knee_velocity": -6.6667,
+      "hip_velocity": -6.6667,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.6,
+      "left_knee": 100.0,
+      "right_knee": 100.0,
+      "left_hip": 110.0,
+      "right_hip": 110.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 100.0,
+      "hip_angle": 110.0,
+      "knee_velocity": -6.6667,
+      "hip_velocity": -6.6667,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.6333,
+      "left_knee": 103.0,
+      "right_knee": 103.0,
+      "left_hip": 112.41666666666667,
+      "right_hip": 112.41666666666667
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 103.0,
+      "hip_angle": 112.4167,
+      "knee_velocity": 17.5044,
+      "hip_velocity": 13.1283,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.6667,
+      "left_knee": 106.0,
+      "right_knee": 106.0,
+      "left_hip": 114.83333333333333,
+      "right_hip": 114.83333333333333
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 106.0,
+      "hip_angle": 114.8333,
+      "knee_velocity": 57.7778,
+      "hip_velocity": 46.1111,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.7,
+      "left_knee": 109.0,
+      "right_knee": 109.0,
+      "left_hip": 117.25,
+      "right_hip": 117.25
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 109.0,
+      "hip_angle": 117.25,
+      "knee_velocity": 65.8498,
+      "hip_velocity": 52.7215,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.7333,
+      "left_knee": 112.0,
+      "right_knee": 112.0,
+      "left_hip": 119.66666666666667,
+      "right_hip": 119.66666666666667
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 112.0,
+      "hip_angle": 119.6667,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.7667,
+      "left_knee": 115.0,
+      "right_knee": 115.0,
+      "left_hip": 122.08333333333333,
+      "right_hip": 122.08333333333333
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 115.0,
+      "hip_angle": 122.0833,
+      "knee_velocity": 89.955,
+      "hip_velocity": 72.4638,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.8,
+      "left_knee": 118.0,
+      "right_knee": 118.0,
+      "left_hip": 124.5,
+      "right_hip": 124.5
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 118.0,
+      "hip_angle": 124.5,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.8333,
+      "left_knee": 121.0,
+      "right_knee": 121.0,
+      "left_hip": 126.91666666666667,
+      "right_hip": 126.91666666666667
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 121.0,
+      "hip_angle": 126.9167,
+      "knee_velocity": 90.0225,
+      "hip_velocity": 72.5181,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.8667,
+      "left_knee": 124.0,
+      "right_knee": 124.0,
+      "left_hip": 129.33333333333334,
+      "right_hip": 129.33333333333334
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 124.0,
+      "hip_angle": 129.3333,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.9,
+      "left_knee": 127.0,
+      "right_knee": 127.0,
+      "left_hip": 131.75,
+      "right_hip": 131.75
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 127.0,
+      "hip_angle": 131.75,
+      "knee_velocity": 90.0225,
+      "hip_velocity": 72.5181,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.9333,
+      "left_knee": 130.0,
+      "right_knee": 130.0,
+      "left_hip": 134.16666666666666,
+      "right_hip": 134.16666666666666
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 130.0,
+      "hip_angle": 134.1667,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 1.9667,
+      "left_knee": 133.0,
+      "right_knee": 133.0,
+      "left_hip": 136.58333333333334,
+      "right_hip": 136.58333333333334
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 133.0,
+      "hip_angle": 136.5833,
+      "knee_velocity": 89.955,
+      "hip_velocity": 72.4638,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.0,
+      "left_knee": 136.0,
+      "right_knee": 136.0,
+      "left_hip": 139.0,
+      "right_hip": 139.0
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 136.0,
+      "hip_angle": 139.0,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.0333,
+      "left_knee": 139.0,
+      "right_knee": 139.0,
+      "left_hip": 141.41666666666666,
+      "right_hip": 141.41666666666666
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 139.0,
+      "hip_angle": 141.4167,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.0667,
+      "left_knee": 142.0,
+      "right_knee": 142.0,
+      "left_hip": 143.83333333333334,
+      "right_hip": 143.83333333333334
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 142.0,
+      "hip_angle": 143.8333,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.1,
+      "left_knee": 145.0,
+      "right_knee": 145.0,
+      "left_hip": 146.25,
+      "right_hip": 146.25
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 145.0,
+      "hip_angle": 146.25,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.1333,
+      "left_knee": 148.0,
+      "right_knee": 148.0,
+      "left_hip": 148.66666666666666,
+      "right_hip": 148.66666666666666
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 148.0,
+      "hip_angle": 148.6667,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.1667,
+      "left_knee": 151.0,
+      "right_knee": 151.0,
+      "left_hip": 151.08333333333334,
+      "right_hip": 151.08333333333334
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 151.0,
+      "hip_angle": 151.0833,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.2,
+      "left_knee": 154.0,
+      "right_knee": 154.0,
+      "left_hip": 153.5,
+      "right_hip": 153.5
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 154.0,
+      "hip_angle": 153.5,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.2333,
+      "left_knee": 157.0,
+      "right_knee": 157.0,
+      "left_hip": 155.91666666666666,
+      "right_hip": 155.91666666666666
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 157.0,
+      "hip_angle": 155.9167,
+      "knee_velocity": 90.0225,
+      "hip_velocity": 72.5181,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.2667,
+      "left_knee": 160.0,
+      "right_knee": 160.0,
+      "left_hip": 158.33333333333334,
+      "right_hip": 158.33333333333334
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 160.0,
+      "hip_angle": 158.3333,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.3,
+      "left_knee": 163.0,
+      "right_knee": 163.0,
+      "left_hip": 160.75,
+      "right_hip": 160.75
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 163.0,
+      "hip_angle": 160.75,
+      "knee_velocity": 90.0225,
+      "hip_velocity": 72.5181,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.3333,
+      "left_knee": 166.0,
+      "right_knee": 166.0,
+      "left_hip": 163.16666666666666,
+      "right_hip": 163.16666666666666
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 166.0,
+      "hip_angle": 163.1667,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 0,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.3667,
+      "left_knee": 169.0,
+      "right_knee": 169.0,
+      "left_hip": 165.58333333333334,
+      "right_hip": 165.58333333333334
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 169.0,
+      "hip_angle": 165.5833,
+      "knee_velocity": 89.955,
+      "hip_velocity": 72.4638,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": true
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.4,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 90.0,
+      "hip_velocity": 72.5,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.4333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 60.0,
+      "hip_velocity": 48.3333,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.4667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 30.0,
+      "hip_velocity": 24.1667,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.5,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.5333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.5667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.6,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.6333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.6667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.7,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.7333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.7667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.8,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.8333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.8667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.9,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.9333,
+      "left_knee": 168.47619047619048,
+      "right_knee": 168.47619047619048,
+      "left_hip": 165.14285714285714,
+      "right_hip": 165.14285714285714
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 168.4762,
+      "hip_angle": 165.1429,
+      "knee_velocity": -35.2381,
+      "hip_velocity": -28.5714,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 2.9667,
+      "left_knee": 164.95238095238096,
+      "right_knee": 164.95238095238096,
+      "left_hip": 162.28571428571428,
+      "right_hip": 162.28571428571428
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 164.9524,
+      "hip_angle": 162.2857,
+      "knee_velocity": -70.4762,
+      "hip_velocity": -57.1429,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.0,
+      "left_knee": 161.42857142857142,
+      "right_knee": 161.42857142857142,
+      "left_hip": 159.42857142857142,
+      "right_hip": 159.42857142857142
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 161.4286,
+      "hip_angle": 159.4286,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.0333,
+      "left_knee": 157.9047619047619,
+      "right_knee": 157.9047619047619,
+      "left_hip": 156.57142857142858,
+      "right_hip": 156.57142857142858
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 157.9048,
+      "hip_angle": 156.5714,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.0667,
+      "left_knee": 154.38095238095238,
+      "right_knee": 154.38095238095238,
+      "left_hip": 153.71428571428572,
+      "right_hip": 153.71428571428572
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 154.381,
+      "hip_angle": 153.7143,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.1,
+      "left_knee": 150.85714285714286,
+      "right_knee": 150.85714285714286,
+      "left_hip": 150.85714285714286,
+      "right_hip": 150.85714285714286
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 150.8571,
+      "hip_angle": 150.8571,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.1333,
+      "left_knee": 147.33333333333334,
+      "right_knee": 147.33333333333334,
+      "left_hip": 148.0,
+      "right_hip": 148.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 147.3333,
+      "hip_angle": 148.0,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.1667,
+      "left_knee": 143.8095238095238,
+      "right_knee": 143.8095238095238,
+      "left_hip": 145.14285714285714,
+      "right_hip": 145.14285714285714
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 143.8095,
+      "hip_angle": 145.1429,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.2,
+      "left_knee": 140.28571428571428,
+      "right_knee": 140.28571428571428,
+      "left_hip": 142.28571428571428,
+      "right_hip": 142.28571428571428
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 140.2857,
+      "hip_angle": 142.2857,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.2333,
+      "left_knee": 136.76190476190476,
+      "right_knee": 136.76190476190476,
+      "left_hip": 139.42857142857144,
+      "right_hip": 139.42857142857144
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 136.7619,
+      "hip_angle": 139.4286,
+      "knee_velocity": -105.7407,
+      "hip_velocity": -85.7357,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.2667,
+      "left_knee": 133.23809523809524,
+      "right_knee": 133.23809523809524,
+      "left_hip": 136.57142857142856,
+      "right_hip": 136.57142857142856
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 133.2381,
+      "hip_angle": 136.5714,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.3,
+      "left_knee": 129.71428571428572,
+      "right_knee": 129.71428571428572,
+      "left_hip": 133.71428571428572,
+      "right_hip": 133.71428571428572
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 129.7143,
+      "hip_angle": 133.7143,
+      "knee_velocity": -105.7407,
+      "hip_velocity": -85.7357,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.3333,
+      "left_knee": 126.19047619047619,
+      "right_knee": 126.19047619047619,
+      "left_hip": 130.85714285714286,
+      "right_hip": 130.85714285714286
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 126.1905,
+      "hip_angle": 130.8571,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.3667,
+      "left_knee": 122.66666666666667,
+      "right_knee": 122.66666666666667,
+      "left_hip": 128.0,
+      "right_hip": 128.0
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 122.6667,
+      "hip_angle": 128.0,
+      "knee_velocity": -105.6615,
+      "hip_velocity": -85.6714,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.4,
+      "left_knee": 119.14285714285714,
+      "right_knee": 119.14285714285714,
+      "left_hip": 125.14285714285714,
+      "right_hip": 125.14285714285714
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 119.1429,
+      "hip_angle": 125.1429,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.4333,
+      "left_knee": 115.61904761904762,
+      "right_knee": 115.61904761904762,
+      "left_hip": 122.28571428571429,
+      "right_hip": 122.28571428571429
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 115.619,
+      "hip_angle": 122.2857,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.4667,
+      "left_knee": 112.0952380952381,
+      "right_knee": 112.0952380952381,
+      "left_hip": 119.42857142857143,
+      "right_hip": 119.42857142857143
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 112.0952,
+      "hip_angle": 119.4286,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.5,
+      "left_knee": 108.57142857142858,
+      "right_knee": 108.57142857142858,
+      "left_hip": 116.57142857142858,
+      "right_hip": 116.57142857142858
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 108.5714,
+      "hip_angle": 116.5714,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.5333,
+      "left_knee": 105.04761904761905,
+      "right_knee": 105.04761904761905,
+      "left_hip": 113.71428571428572,
+      "right_hip": 113.71428571428572
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 105.0476,
+      "hip_angle": 113.7143,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.5667,
+      "left_knee": 101.52380952380953,
+      "right_knee": 101.52380952380953,
+      "left_hip": 110.85714285714286,
+      "right_hip": 110.85714285714286
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 101.5238,
+      "hip_angle": 110.8571,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.6,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": -105.7143,
+      "hip_velocity": -85.7143,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.6333,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": -70.4762,
+      "hip_velocity": -57.1429,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.6667,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": -35.2381,
+      "hip_velocity": -28.5714,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.7,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.7333,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.7667,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.8,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.8333,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.8667,
+      "left_knee": 98.0,
+      "right_knee": 98.0,
+      "left_hip": 108.0,
+      "right_hip": 108.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 98.0,
+      "hip_angle": 108.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.9,
+      "left_knee": 101.36363636363636,
+      "right_knee": 101.36363636363636,
+      "left_hip": 110.72727272727273,
+      "right_hip": 110.72727272727273
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 101.3636,
+      "hip_angle": 110.7273,
+      "knee_velocity": 33.6364,
+      "hip_velocity": 27.2727,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.9333,
+      "left_knee": 104.72727272727273,
+      "right_knee": 104.72727272727273,
+      "left_hip": 113.45454545454545,
+      "right_hip": 113.45454545454545
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 104.7273,
+      "hip_angle": 113.4545,
+      "knee_velocity": 67.2727,
+      "hip_velocity": 54.5455,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 3.9667,
+      "left_knee": 108.0909090909091,
+      "right_knee": 108.0909090909091,
+      "left_hip": 116.18181818181819,
+      "right_hip": 116.18181818181819
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 108.0909,
+      "hip_angle": 116.1818,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.0,
+      "left_knee": 111.45454545454545,
+      "right_knee": 111.45454545454545,
+      "left_hip": 118.9090909090909,
+      "right_hip": 118.9090909090909
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 111.4545,
+      "hip_angle": 118.9091,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.0333,
+      "left_knee": 114.81818181818181,
+      "right_knee": 114.81818181818181,
+      "left_hip": 121.63636363636364,
+      "right_hip": 121.63636363636364
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 114.8182,
+      "hip_angle": 121.6364,
+      "knee_velocity": 100.9343,
+      "hip_velocity": 81.8386,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.0667,
+      "left_knee": 118.18181818181819,
+      "right_knee": 118.18181818181819,
+      "left_hip": 124.36363636363636,
+      "right_hip": 124.36363636363636
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 118.1818,
+      "hip_angle": 124.3636,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.1,
+      "left_knee": 121.54545454545455,
+      "right_knee": 121.54545454545455,
+      "left_hip": 127.0909090909091,
+      "right_hip": 127.0909090909091
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 121.5455,
+      "hip_angle": 127.0909,
+      "knee_velocity": 100.9343,
+      "hip_velocity": 81.8386,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.1333,
+      "left_knee": 124.9090909090909,
+      "right_knee": 124.9090909090909,
+      "left_hip": 129.8181818181818,
+      "right_hip": 129.8181818181818
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 124.9091,
+      "hip_angle": 129.8182,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.1667,
+      "left_knee": 128.27272727272728,
+      "right_knee": 128.27272727272728,
+      "left_hip": 132.54545454545456,
+      "right_hip": 132.54545454545456
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 128.2727,
+      "hip_angle": 132.5455,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.2,
+      "left_knee": 131.63636363636363,
+      "right_knee": 131.63636363636363,
+      "left_hip": 135.27272727272728,
+      "right_hip": 135.27272727272728
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 131.6364,
+      "hip_angle": 135.2727,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.2333,
+      "left_knee": 135.0,
+      "right_knee": 135.0,
+      "left_hip": 138.0,
+      "right_hip": 138.0
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 135.0,
+      "hip_angle": 138.0,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.2667,
+      "left_knee": 138.36363636363637,
+      "right_knee": 138.36363636363637,
+      "left_hip": 140.72727272727272,
+      "right_hip": 140.72727272727272
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 138.3636,
+      "hip_angle": 140.7273,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.3,
+      "left_knee": 141.72727272727272,
+      "right_knee": 141.72727272727272,
+      "left_hip": 143.45454545454544,
+      "right_hip": 143.45454545454544
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 141.7273,
+      "hip_angle": 143.4545,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.3333,
+      "left_knee": 145.0909090909091,
+      "right_knee": 145.0909090909091,
+      "left_hip": 146.1818181818182,
+      "right_hip": 146.1818181818182
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 145.0909,
+      "hip_angle": 146.1818,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.3667,
+      "left_knee": 148.45454545454544,
+      "right_knee": 148.45454545454544,
+      "left_hip": 148.9090909090909,
+      "right_hip": 148.9090909090909
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 148.4545,
+      "hip_angle": 148.9091,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.4,
+      "left_knee": 151.8181818181818,
+      "right_knee": 151.8181818181818,
+      "left_hip": 151.63636363636363,
+      "right_hip": 151.63636363636363
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 151.8182,
+      "hip_angle": 151.6364,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.4333,
+      "left_knee": 155.1818181818182,
+      "right_knee": 155.1818181818182,
+      "left_hip": 154.36363636363637,
+      "right_hip": 154.36363636363637
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 155.1818,
+      "hip_angle": 154.3636,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.4667,
+      "left_knee": 158.54545454545456,
+      "right_knee": 158.54545454545456,
+      "left_hip": 157.0909090909091,
+      "right_hip": 157.0909090909091
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 158.5455,
+      "hip_angle": 157.0909,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.5,
+      "left_knee": 161.9090909090909,
+      "right_knee": 161.9090909090909,
+      "left_hip": 159.8181818181818,
+      "right_hip": 159.8181818181818
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 161.9091,
+      "hip_angle": 159.8182,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.5333,
+      "left_knee": 165.27272727272725,
+      "right_knee": 165.27272727272725,
+      "left_hip": 162.54545454545456,
+      "right_hip": 162.54545454545456
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 165.2727,
+      "hip_angle": 162.5455,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.5667,
+      "left_knee": 168.63636363636363,
+      "right_knee": 168.63636363636363,
+      "left_hip": 165.27272727272728,
+      "right_hip": 165.27272727272728
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 168.6364,
+      "hip_angle": 165.2727,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 1,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.6,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 100.9091,
+      "hip_velocity": 81.8182,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": true
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.6333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 67.2727,
+      "hip_velocity": 54.5455,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.6667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 33.6364,
+      "hip_velocity": 27.2727,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.7,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.7333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.7667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.8,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.8333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.8667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.9,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.9333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 4.9667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.0,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.0333,
+      "left_knee": 169.66666666666666,
+      "right_knee": 169.66666666666666,
+      "left_hip": 166.44444444444446,
+      "right_hip": 166.44444444444446
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 169.6667,
+      "hip_angle": 166.4444,
+      "knee_velocity": -23.3333,
+      "hip_velocity": -15.5556,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.0667,
+      "left_knee": 167.33333333333334,
+      "right_knee": 167.33333333333334,
+      "left_hip": 164.88888888888889,
+      "right_hip": 164.88888888888889
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 167.3333,
+      "hip_angle": 164.8889,
+      "knee_velocity": -46.6667,
+      "hip_velocity": -31.1111,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.1,
+      "left_knee": 165.0,
+      "right_knee": 165.0,
+      "left_hip": 163.33333333333334,
+      "right_hip": 163.33333333333334
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 165.0,
+      "hip_angle": 163.3333,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.1333,
+      "left_knee": 162.66666666666666,
+      "right_knee": 162.66666666666666,
+      "left_hip": 161.77777777777777,
+      "right_hip": 161.77777777777777
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 162.6667,
+      "hip_angle": 161.7778,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.1667,
+      "left_knee": 160.33333333333334,
+      "right_knee": 160.33333333333334,
+      "left_hip": 160.22222222222223,
+      "right_hip": 160.22222222222223
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 160.3333,
+      "hip_angle": 160.2222,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.2,
+      "left_knee": 158.0,
+      "right_knee": 158.0,
+      "left_hip": 158.66666666666666,
+      "right_hip": 158.66666666666666
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 158.0,
+      "hip_angle": 158.6667,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.2333,
+      "left_knee": 155.66666666666666,
+      "right_knee": 155.66666666666666,
+      "left_hip": 157.11111111111111,
+      "right_hip": 157.11111111111111
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 155.6667,
+      "hip_angle": 157.1111,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.2667,
+      "left_knee": 153.33333333333334,
+      "right_knee": 153.33333333333334,
+      "left_hip": 155.55555555555554,
+      "right_hip": 155.55555555555554
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 153.3333,
+      "hip_angle": 155.5556,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.3,
+      "left_knee": 151.0,
+      "right_knee": 151.0,
+      "left_hip": 154.0,
+      "right_hip": 154.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 151.0,
+      "hip_angle": 154.0,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.3333,
+      "left_knee": 148.66666666666666,
+      "right_knee": 148.66666666666666,
+      "left_hip": 152.44444444444446,
+      "right_hip": 152.44444444444446
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 148.6667,
+      "hip_angle": 152.4444,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.3667,
+      "left_knee": 146.33333333333334,
+      "right_knee": 146.33333333333334,
+      "left_hip": 150.88888888888889,
+      "right_hip": 150.88888888888889
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 146.3333,
+      "hip_angle": 150.8889,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.4,
+      "left_knee": 144.0,
+      "right_knee": 144.0,
+      "left_hip": 149.33333333333334,
+      "right_hip": 149.33333333333334
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 144.0,
+      "hip_angle": 149.3333,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.4333,
+      "left_knee": 141.66666666666666,
+      "right_knee": 141.66666666666666,
+      "left_hip": 147.77777777777777,
+      "right_hip": 147.77777777777777
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 141.6667,
+      "hip_angle": 147.7778,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.4667,
+      "left_knee": 139.33333333333334,
+      "right_knee": 139.33333333333334,
+      "left_hip": 146.22222222222223,
+      "right_hip": 146.22222222222223
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 139.3333,
+      "hip_angle": 146.2222,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.5,
+      "left_knee": 137.0,
+      "right_knee": 137.0,
+      "left_hip": 144.66666666666666,
+      "right_hip": 144.66666666666666
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 137.0,
+      "hip_angle": 144.6667,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.5333,
+      "left_knee": 134.66666666666669,
+      "right_knee": 134.66666666666669,
+      "left_hip": 143.11111111111111,
+      "right_hip": 143.11111111111111
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 134.6667,
+      "hip_angle": 143.1111,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.5667,
+      "left_knee": 132.33333333333334,
+      "right_knee": 132.33333333333334,
+      "left_hip": 141.55555555555554,
+      "right_hip": 141.55555555555554
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 132.3333,
+      "hip_angle": 141.5556,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.6,
+      "left_knee": 130.0,
+      "right_knee": 130.0,
+      "left_hip": 140.0,
+      "right_hip": 140.0
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 130.0,
+      "hip_angle": 140.0,
+      "knee_velocity": -70.0,
+      "hip_velocity": -46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.6333,
+      "left_knee": 132.33333333333334,
+      "right_knee": 132.33333333333334,
+      "left_hip": 141.55555555555554,
+      "right_hip": 141.55555555555554
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 132.3333,
+      "hip_angle": 141.5556,
+      "knee_velocity": -23.3333,
+      "hip_velocity": -15.5556,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.6667,
+      "left_knee": 134.66666666666666,
+      "right_knee": 134.66666666666666,
+      "left_hip": 143.11111111111111,
+      "right_hip": 143.11111111111111
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 134.6667,
+      "hip_angle": 143.1111,
+      "knee_velocity": 23.3333,
+      "hip_velocity": 15.5556,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.7,
+      "left_knee": 137.0,
+      "right_knee": 137.0,
+      "left_hip": 144.66666666666666,
+      "right_hip": 144.66666666666666
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 137.0,
+      "hip_angle": 144.6667,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.7333,
+      "left_knee": 139.33333333333334,
+      "right_knee": 139.33333333333334,
+      "left_hip": 146.22222222222223,
+      "right_hip": 146.22222222222223
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 139.3333,
+      "hip_angle": 146.2222,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.7667,
+      "left_knee": 141.66666666666666,
+      "right_knee": 141.66666666666666,
+      "left_hip": 147.77777777777777,
+      "right_hip": 147.77777777777777
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 141.6667,
+      "hip_angle": 147.7778,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.8,
+      "left_knee": 144.0,
+      "right_knee": 144.0,
+      "left_hip": 149.33333333333334,
+      "right_hip": 149.33333333333334
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 144.0,
+      "hip_angle": 149.3333,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.8333,
+      "left_knee": 146.33333333333334,
+      "right_knee": 146.33333333333334,
+      "left_hip": 150.88888888888889,
+      "right_hip": 150.88888888888889
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 146.3333,
+      "hip_angle": 150.8889,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.8667,
+      "left_knee": 148.66666666666666,
+      "right_knee": 148.66666666666666,
+      "left_hip": 152.44444444444446,
+      "right_hip": 152.44444444444446
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 148.6667,
+      "hip_angle": 152.4444,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.9,
+      "left_knee": 151.0,
+      "right_knee": 151.0,
+      "left_hip": 154.0,
+      "right_hip": 154.0
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 151.0,
+      "hip_angle": 154.0,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.9333,
+      "left_knee": 153.33333333333334,
+      "right_knee": 153.33333333333334,
+      "left_hip": 155.55555555555554,
+      "right_hip": 155.55555555555554
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 153.3333,
+      "hip_angle": 155.5556,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 5.9667,
+      "left_knee": 155.66666666666666,
+      "right_knee": 155.66666666666666,
+      "left_hip": 157.11111111111111,
+      "right_hip": 157.11111111111111
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 155.6667,
+      "hip_angle": 157.1111,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.0,
+      "left_knee": 158.0,
+      "right_knee": 158.0,
+      "left_hip": 158.66666666666666,
+      "right_hip": 158.66666666666666
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 158.0,
+      "hip_angle": 158.6667,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.0333,
+      "left_knee": 160.33333333333334,
+      "right_knee": 160.33333333333334,
+      "left_hip": 160.22222222222223,
+      "right_hip": 160.22222222222223
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 160.3333,
+      "hip_angle": 160.2222,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.0667,
+      "left_knee": 162.66666666666666,
+      "right_knee": 162.66666666666666,
+      "left_hip": 161.77777777777777,
+      "right_hip": 161.77777777777777
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 162.6667,
+      "hip_angle": 161.7778,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.1,
+      "left_knee": 165.0,
+      "right_knee": 165.0,
+      "left_hip": 163.33333333333334,
+      "right_hip": 163.33333333333334
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 165.0,
+      "hip_angle": 163.3333,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.1333,
+      "left_knee": 167.33333333333331,
+      "right_knee": 167.33333333333331,
+      "left_hip": 164.88888888888889,
+      "right_hip": 164.88888888888889
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 167.3333,
+      "hip_angle": 164.8889,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.1667,
+      "left_knee": 169.66666666666666,
+      "right_knee": 169.66666666666666,
+      "left_hip": 166.44444444444446,
+      "right_hip": 166.44444444444446
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 169.6667,
+      "hip_angle": 166.4444,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.2,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 70.0,
+      "hip_velocity": 46.6667,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.2333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 46.6667,
+      "hip_velocity": 31.1111,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.2667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 23.3333,
+      "hip_velocity": 15.5556,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.3,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.3333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.3667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.4,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.4333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.4667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.5,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.5333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.5667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.6,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.6333,
+      "left_knee": 168.27777777777777,
+      "right_knee": 168.27777777777777,
+      "left_hip": 165.05555555555554,
+      "right_hip": 165.05555555555554
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 168.2778,
+      "hip_angle": 165.0556,
+      "knee_velocity": -37.2222,
+      "hip_velocity": -29.4444,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.6667,
+      "left_knee": 164.55555555555554,
+      "right_knee": 164.55555555555554,
+      "left_hip": 162.11111111111111,
+      "right_hip": 162.11111111111111
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 164.5556,
+      "hip_angle": 162.1111,
+      "knee_velocity": -74.4444,
+      "hip_velocity": -58.8889,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.7,
+      "left_knee": 160.83333333333334,
+      "right_knee": 160.83333333333334,
+      "left_hip": 159.16666666666666,
+      "right_hip": 159.16666666666666
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 160.8333,
+      "hip_angle": 159.1667,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.7333,
+      "left_knee": 157.11111111111111,
+      "right_knee": 157.11111111111111,
+      "left_hip": 156.22222222222223,
+      "right_hip": 156.22222222222223
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 157.1111,
+      "hip_angle": 156.2222,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.7667,
+      "left_knee": 153.38888888888889,
+      "right_knee": 153.38888888888889,
+      "left_hip": 153.27777777777777,
+      "right_hip": 153.27777777777777
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 153.3889,
+      "hip_angle": 153.2778,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.8,
+      "left_knee": 149.66666666666666,
+      "right_knee": 149.66666666666666,
+      "left_hip": 150.33333333333334,
+      "right_hip": 150.33333333333334
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 149.6667,
+      "hip_angle": 150.3333,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.8333,
+      "left_knee": 145.94444444444446,
+      "right_knee": 145.94444444444446,
+      "left_hip": 147.38888888888889,
+      "right_hip": 147.38888888888889
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 145.9444,
+      "hip_angle": 147.3889,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.8667,
+      "left_knee": 142.22222222222223,
+      "right_knee": 142.22222222222223,
+      "left_hip": 144.44444444444446,
+      "right_hip": 144.44444444444446
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 142.2222,
+      "hip_angle": 144.4444,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.9,
+      "left_knee": 138.5,
+      "right_knee": 138.5,
+      "left_hip": 141.5,
+      "right_hip": 141.5
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 138.5,
+      "hip_angle": 141.5,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.9333,
+      "left_knee": 134.77777777777777,
+      "right_knee": 134.77777777777777,
+      "left_hip": 138.55555555555554,
+      "right_hip": 138.55555555555554
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 134.7778,
+      "hip_angle": 138.5556,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 6.9667,
+      "left_knee": 131.05555555555554,
+      "right_knee": 131.05555555555554,
+      "left_hip": 135.61111111111111,
+      "right_hip": 135.61111111111111
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 131.0556,
+      "hip_angle": 135.6111,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.0,
+      "left_knee": 127.33333333333334,
+      "right_knee": 127.33333333333334,
+      "left_hip": 132.66666666666669,
+      "right_hip": 132.66666666666669
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 127.3333,
+      "hip_angle": 132.6667,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.0333,
+      "left_knee": 123.61111111111111,
+      "right_knee": 123.61111111111111,
+      "left_hip": 129.72222222222223,
+      "right_hip": 129.72222222222223
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 123.6111,
+      "hip_angle": 129.7222,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.0667,
+      "left_knee": 119.88888888888889,
+      "right_knee": 119.88888888888889,
+      "left_hip": 126.77777777777777,
+      "right_hip": 126.77777777777777
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 119.8889,
+      "hip_angle": 126.7778,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.1,
+      "left_knee": 116.16666666666666,
+      "right_knee": 116.16666666666666,
+      "left_hip": 123.83333333333333,
+      "right_hip": 123.83333333333333
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 116.1667,
+      "hip_angle": 123.8333,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.1333,
+      "left_knee": 112.44444444444446,
+      "right_knee": 112.44444444444446,
+      "left_hip": 120.88888888888889,
+      "right_hip": 120.88888888888889
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 112.4444,
+      "hip_angle": 120.8889,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.1667,
+      "left_knee": 108.72222222222223,
+      "right_knee": 108.72222222222223,
+      "left_hip": 117.94444444444444,
+      "right_hip": 117.94444444444444
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 108.7222,
+      "hip_angle": 117.9444,
+      "knee_velocity": -111.6667,
+      "hip_velocity": -88.3333,
+      "source": "both",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.2,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.2333,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.2667,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.3,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.3333,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.3667,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.4,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.4333,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.4667,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.5,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.5333,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.5667,
+      "left_knee": null,
+      "right_knee": null,
+      "left_hip": null,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": null,
+      "hip_angle": null,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "none",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.6,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.6333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.6667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "UNKNOWN",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.7,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.7333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.7667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.8,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.8333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.8667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.9,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.9333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 7.9667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.0,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.0333,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.0667,
+      "left_knee": 172.0,
+      "right_knee": 172.0,
+      "left_hip": 168.0,
+      "right_hip": 168.0
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "both",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.1,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.1333,
+      "left_knee": 168.66666666666666,
+      "right_knee": null,
+      "left_hip": 165.33333333333334,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 168.6667,
+      "hip_angle": 165.3333,
+      "knee_velocity": -100.1001,
+      "hip_velocity": -80.0801,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.1667,
+      "left_knee": 165.33333333333334,
+      "right_knee": null,
+      "left_hip": 162.66666666666666,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 165.3333,
+      "hip_angle": 162.6667,
+      "knee_velocity": -99.95,
+      "hip_velocity": -79.96,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.2,
+      "left_knee": 162.0,
+      "right_knee": null,
+      "left_hip": 160.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 162.0,
+      "hip_angle": 160.0,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.2333,
+      "left_knee": 158.66666666666666,
+      "right_knee": null,
+      "left_hip": 157.33333333333334,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 158.6667,
+      "hip_angle": 157.3333,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.2667,
+      "left_knee": 155.33333333333334,
+      "right_knee": null,
+      "left_hip": 154.66666666666666,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 155.3333,
+      "hip_angle": 154.6667,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.3,
+      "left_knee": 152.0,
+      "right_knee": null,
+      "left_hip": 152.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 152.0,
+      "hip_angle": 152.0,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.3333,
+      "left_knee": 148.66666666666666,
+      "right_knee": null,
+      "left_hip": 149.33333333333334,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 148.6667,
+      "hip_angle": 149.3333,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.3667,
+      "left_knee": 145.33333333333334,
+      "right_knee": null,
+      "left_hip": 146.66666666666666,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 145.3333,
+      "hip_angle": 146.6667,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.4,
+      "left_knee": 142.0,
+      "right_knee": null,
+      "left_hip": 144.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 142.0,
+      "hip_angle": 144.0,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.4333,
+      "left_knee": 138.66666666666669,
+      "right_knee": null,
+      "left_hip": 141.33333333333334,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 138.6667,
+      "hip_angle": 141.3333,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.4667,
+      "left_knee": 135.33333333333331,
+      "right_knee": null,
+      "left_hip": 138.66666666666666,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 135.3333,
+      "hip_angle": 138.6667,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.5,
+      "left_knee": 132.0,
+      "right_knee": null,
+      "left_hip": 136.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 132.0,
+      "hip_angle": 136.0,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.5333,
+      "left_knee": 128.66666666666666,
+      "right_knee": null,
+      "left_hip": 133.33333333333331,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 128.6667,
+      "hip_angle": 133.3333,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.5667,
+      "left_knee": 125.33333333333334,
+      "right_knee": null,
+      "left_hip": 130.66666666666669,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 125.3333,
+      "hip_angle": 130.6667,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.6,
+      "left_knee": 122.0,
+      "right_knee": null,
+      "left_hip": 128.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 122.0,
+      "hip_angle": 128.0,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.6333,
+      "left_knee": 118.66666666666667,
+      "right_knee": null,
+      "left_hip": 125.33333333333334,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 118.6667,
+      "hip_angle": 125.3333,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.6667,
+      "left_knee": 115.33333333333334,
+      "right_knee": null,
+      "left_hip": 122.66666666666666,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 115.3333,
+      "hip_angle": 122.6667,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.7,
+      "left_knee": 112.0,
+      "right_knee": null,
+      "left_hip": 120.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 112.0,
+      "hip_angle": 120.0,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.7333,
+      "left_knee": 108.66666666666666,
+      "right_knee": null,
+      "left_hip": 117.33333333333334,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 108.6667,
+      "hip_angle": 117.3333,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.7667,
+      "left_knee": 105.33333333333334,
+      "right_knee": null,
+      "left_hip": 114.66666666666667,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "DESCENDING",
+      "knee_angle": 105.3333,
+      "hip_angle": 114.6667,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.8,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": -100.0,
+      "hip_velocity": -80.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.8333,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": -66.6667,
+      "hip_velocity": -53.3333,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.8667,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": -33.3333,
+      "hip_velocity": -26.6667,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.9,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.9333,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 8.9667,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.0,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.0333,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.0667,
+      "left_knee": 102.0,
+      "right_knee": null,
+      "left_hip": 112.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 102.0,
+      "hip_angle": 112.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.1,
+      "left_knee": 105.18181818181819,
+      "right_knee": null,
+      "left_hip": 114.54545454545455,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 105.1818,
+      "hip_angle": 114.5455,
+      "knee_velocity": 31.8182,
+      "hip_velocity": 25.4545,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.1333,
+      "left_knee": 108.36363636363636,
+      "right_knee": null,
+      "left_hip": 117.0909090909091,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 108.3636,
+      "hip_angle": 117.0909,
+      "knee_velocity": 63.6364,
+      "hip_velocity": 50.9091,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.1667,
+      "left_knee": 111.54545454545455,
+      "right_knee": null,
+      "left_hip": 119.63636363636364,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 111.5455,
+      "hip_angle": 119.6364,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.2,
+      "left_knee": 114.72727272727273,
+      "right_knee": null,
+      "left_hip": 122.18181818181819,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 114.7273,
+      "hip_angle": 122.1818,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.2333,
+      "left_knee": 117.9090909090909,
+      "right_knee": null,
+      "left_hip": 124.72727272727272,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 117.9091,
+      "hip_angle": 124.7273,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.2667,
+      "left_knee": 121.0909090909091,
+      "right_knee": null,
+      "left_hip": 127.27272727272727,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 121.0909,
+      "hip_angle": 127.2727,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.3,
+      "left_knee": 124.27272727272728,
+      "right_knee": null,
+      "left_hip": 129.8181818181818,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 124.2727,
+      "hip_angle": 129.8182,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.3333,
+      "left_knee": 127.45454545454545,
+      "right_knee": null,
+      "left_hip": 132.36363636363637,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 127.4545,
+      "hip_angle": 132.3636,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.3667,
+      "left_knee": 130.63636363636363,
+      "right_knee": null,
+      "left_hip": 134.9090909090909,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 130.6364,
+      "hip_angle": 134.9091,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.4,
+      "left_knee": 133.8181818181818,
+      "right_knee": null,
+      "left_hip": 137.45454545454544,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "BOTTOM",
+      "knee_angle": 133.8182,
+      "hip_angle": 137.4545,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.4333,
+      "left_knee": 137.0,
+      "right_knee": null,
+      "left_hip": 140.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 137.0,
+      "hip_angle": 140.0,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.4667,
+      "left_knee": 140.1818181818182,
+      "right_knee": null,
+      "left_hip": 142.54545454545453,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 140.1818,
+      "hip_angle": 142.5455,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.5,
+      "left_knee": 143.36363636363637,
+      "right_knee": null,
+      "left_hip": 145.0909090909091,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 143.3636,
+      "hip_angle": 145.0909,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.5333,
+      "left_knee": 146.54545454545456,
+      "right_knee": null,
+      "left_hip": 147.63636363636363,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 146.5455,
+      "hip_angle": 147.6364,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.5667,
+      "left_knee": 149.72727272727272,
+      "right_knee": null,
+      "left_hip": 150.1818181818182,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 149.7273,
+      "hip_angle": 150.1818,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.6,
+      "left_knee": 152.9090909090909,
+      "right_knee": null,
+      "left_hip": 152.72727272727272,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 152.9091,
+      "hip_angle": 152.7273,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.6333,
+      "left_knee": 156.0909090909091,
+      "right_knee": null,
+      "left_hip": 155.27272727272728,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 156.0909,
+      "hip_angle": 155.2727,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.6667,
+      "left_knee": 159.27272727272728,
+      "right_knee": null,
+      "left_hip": 157.8181818181818,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 159.2727,
+      "hip_angle": 157.8182,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.7,
+      "left_knee": 162.45454545454544,
+      "right_knee": null,
+      "left_hip": 160.36363636363637,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 162.4545,
+      "hip_angle": 160.3636,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.7333,
+      "left_knee": 165.63636363636363,
+      "right_knee": null,
+      "left_hip": 162.9090909090909,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 165.6364,
+      "hip_angle": 162.9091,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.7667,
+      "left_knee": 168.8181818181818,
+      "right_knee": null,
+      "left_hip": 165.45454545454544,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "ASCENDING",
+      "knee_angle": 168.8182,
+      "hip_angle": 165.4545,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 2,
+      "is_counting": true,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.8,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 95.4545,
+      "hip_velocity": 76.3636,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": true
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.8333,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 63.6364,
+      "hip_velocity": 50.9091,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.8667,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 31.8182,
+      "hip_velocity": 25.4545,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.9,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.9333,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 9.9667,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 10.0,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 10.0333,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 10.0667,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 10.1,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 10.1333,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  },
+  {
+    "input": {
+      "timestamp_sec": 10.1667,
+      "left_knee": 172.0,
+      "right_knee": null,
+      "left_hip": 168.0,
+      "right_hip": null
+    },
+    "expected": {
+      "stage": "STANDING",
+      "knee_angle": 172.0,
+      "hip_angle": 168.0,
+      "knee_velocity": 0.0,
+      "hip_velocity": 0.0,
+      "source": "left",
+      "reps": 3,
+      "is_counting": false,
+      "rep_completed": false
+    }
+  }
+]

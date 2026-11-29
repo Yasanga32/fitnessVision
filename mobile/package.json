@@ -8,7 +8,8 @@
     "ios": "expo run:ios",
     "build:android": "eas build --platform android --profile development",
     "prebuild": "expo prebuild",
-    "test": "node --experimental-strip-types __tests__/angles.test.ts && node --experimental-strip-types __tests__/cross_platform_comparison.ts"
+    "test": "node --experimental-strip-types __tests__/angles.test.ts && node --experimental-strip-types __tests__/cross_platform_comparison.ts && node --experimental-strip-types __tests__/squat.test.ts && node --experimental-strip-types __tests__/compare_squat_with_python.ts",
+    "test:squat": "node --experimental-strip-types __tests__/squat.test.ts && node --experimental-strip-types __tests__/compare_squat_with_python.ts"
   },
   "dependencies": {
     "expo": "~52.0.49",

@@ -18,12 +18,22 @@ export interface UsePoseTrackerOptions {
   delegate?: Delegate;
 }
 
+export interface PipelineDiagnostics {
+  inferenceTimeMs: number;
+  pipelineLatencyMs: number;
+  poseFps: number;
+  droppedFramesCount: number;
+  isStale: boolean;
+  totalFrames: number;
+}
+
 export interface UsePoseTrackerResult {
   landmarks: Landmark[] | null;
   worldLandmarks: Landmark[] | null;
   frameDimensions: Dims | null;
   inferenceTimeMs: number;
   poseFps: number;
+  diagnostics: PipelineDiagnostics;
   isTracking: boolean;
   error: string | null;
   frameProcessor: any;
@@ -35,7 +45,7 @@ export interface UsePoseTrackerResult {
 /**
  * Custom hook wrapping on-device MediaPipe Pose Detection.
  * Connects to VisionCamera frame processing pipeline, handles landmarks extraction,
- * calculates rolling inference FPS, and manages tracking loss transitions.
+ * calculates rolling inference FPS, monitors frame drops/staleness, and manages tracking loss transitions.
  */
 export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrackerResult {
   const {
@@ -51,18 +61,23 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
   const [frameDimensions, setFrameDimensions] = useState<Dims | null>(null);
   const [inferenceTimeMs, setInferenceTimeMs] = useState<number>(0);
   const [poseFps, setPoseFps] = useState<number>(0);
+  const [pipelineLatencyMs, setPipelineLatencyMs] = useState<number>(0);
+  const [droppedFramesCount, setDroppedFramesCount] = useState<number>(0);
+  const [isStale, setIsStale] = useState<boolean>(false);
   const [isTracking, setIsTracking] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Buffer of inference timestamps for rolling FPS calculation
+  // Performance monitoring refs
+  const totalFramesRef = useRef<number>(0);
+  const lastFrameTimeRef = useRef<number>(0);
   const timestampsRef = useRef<number[]>([]);
-  // Watchdog timeout to automatically clear stale pose after tracking loss
-  const lossWatchdogRef = useRef<NodeJS.Timeout | null>(null);
+  const lossWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resetPose = useCallback(() => {
     setLandmarks(null);
     setWorldLandmarks(null);
     setIsTracking(false);
+    setIsStale(true);
     timestampsRef.current = [];
     if (lossWatchdogRef.current) {
       clearTimeout(lossWatchdogRef.current);
@@ -83,32 +98,42 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
   const poseDetection = usePoseDetection(
     {
       onResults: (resultBundle: PoseDetectionResultBundle) => {
+        const frameStart = performance.now();
         const now = Date.now();
+        totalFramesRef.current += 1;
 
-        // 1. Update rolling FPS over the last 1000ms window
+        // 1. Detect dropped frame intervals (> 66ms indicates < 15 FPS gap)
+        if (lastFrameTimeRef.current > 0) {
+          const deltaMs = now - lastFrameTimeRef.current;
+          if (deltaMs > 66) {
+            setDroppedFramesCount((prev) => prev + 1);
+          }
+        }
+        lastFrameTimeRef.current = now;
+        setIsStale(false);
+
+        // 2. Update rolling FPS over the last 1000ms window
         timestampsRef.current.push(now);
         const cutoff = now - 1000;
-        timestampsRef.current = timestampsRef.current.filter((ts) => ts >= cutoff);
+        timestampsRef.current = timestampsRef.current.filter((ts: number) => ts >= cutoff);
         setPoseFps(timestampsRef.current.length);
 
-        // 2. Record inference latency
+        // 3. Record inference latency
         if (typeof resultBundle.inferenceTime === 'number') {
           setInferenceTimeMs(Math.round(resultBundle.inferenceTime));
         }
 
-        // 3. Update input camera frame dimensions (ensuring portrait orientation alignment)
+        // 4. Update input camera frame dimensions (ensuring portrait orientation alignment)
         const rawW = resultBundle.inputImageWidth;
         const rawH = resultBundle.inputImageHeight;
         if (rawW > 0 && rawH > 0) {
-          // Typical phone camera sensors report dimensions where max is the longer edge
           setFrameDimensions({
             width: Math.min(rawW, rawH),
             height: Math.max(rawW, rawH),
           });
         }
 
-        // 4. Extract landmarks for the primary detected person (Person 0)
-        // Library bundle shape: results[0].landmarks[0] or fallback landmarks[0]
+        // 5. Extract landmarks for the primary detected person (Person 0)
         const firstPerson = resultBundle.results?.[0];
         const detectedLandmarks =
           firstPerson?.landmarks?.[0] ??
@@ -134,6 +159,7 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
           // If no new pose frame arrives within 600ms, mark as lost
           lossWatchdogRef.current = setTimeout(() => {
             setIsTracking(false);
+            setIsStale(true);
             setLandmarks(null);
           }, 600);
         } else {
@@ -141,6 +167,9 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
           setIsTracking(false);
           setLandmarks(null);
         }
+
+        // 6. Measure JS dispatch execution time
+        setPipelineLatencyMs(Math.round((performance.now() - frameStart) * 10) / 10);
       },
       onError: (err: DetectionError) => {
         console.warn('[usePoseTracker] Detection error:', err.message);
@@ -156,7 +185,7 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
       minTrackingConfidence: minTrackingConfidence,
       delegate,
       mirrorMode: 'mirror-front-only',
-      fpsMode: 'none', // Process at maximum available camera stream speed
+      fpsMode: 'none',
     }
   );
 
@@ -166,6 +195,14 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
     frameDimensions,
     inferenceTimeMs,
     poseFps,
+    diagnostics: {
+      inferenceTimeMs,
+      pipelineLatencyMs,
+      poseFps,
+      droppedFramesCount,
+      isStale,
+      totalFrames: totalFramesRef.current,
+    },
     isTracking,
     error,
     frameProcessor: poseDetection.frameProcessor,

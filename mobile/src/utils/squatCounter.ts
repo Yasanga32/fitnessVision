@@ -7,7 +7,7 @@
  * Direct TypeScript port of Python `doc/squat_counter.py`.
  */
 
-import { SquatStage, SquatStageResult } from './squatStage';
+import type { SquatStage, SquatStageResult } from './squatStage';
 
 export const RepState = {
   IDLE: 'IDLE',
@@ -66,10 +66,10 @@ export class SquatRepCounter {
     let repCompleted = false;
 
     // Conservative tracking-loss handling: any UNKNOWN immediately aborts progress
-    if (stage === SquatStage.UNKNOWN) {
+    if (stage === 'UNKNOWN') {
       this._state = RepState.IDLE;
       this._isReady = false;
-      this._lastStage = SquatStage.UNKNOWN;
+      this._lastStage = 'UNKNOWN';
       return {
         reps: this._reps,
         stage,
@@ -83,7 +83,7 @@ export class SquatRepCounter {
     this._lastStage = stage;
 
     if (isTransition) {
-      if (stage === SquatStage.STANDING) {
+      if (stage === 'STANDING') {
         if (this._state === RepState.ASCENDING) {
           // Completed full sequence: STANDING -> DESCENDING -> BOTTOM -> ASCENDING -> STANDING
           this._reps += 1;
@@ -92,7 +92,7 @@ export class SquatRepCounter {
         // User is in STANDING, ready for a new rep
         this._state = RepState.IDLE;
         this._isReady = true;
-      } else if (stage === SquatStage.DESCENDING) {
+      } else if (stage === 'DESCENDING') {
         if (this._isReady && this._state === RepState.IDLE) {
           this._state = RepState.DESCENDING;
         } else {
@@ -100,7 +100,7 @@ export class SquatRepCounter {
           this._state = RepState.IDLE;
           this._isReady = false;
         }
-      } else if (stage === SquatStage.BOTTOM) {
+      } else if (stage === 'BOTTOM') {
         if (this._state === RepState.DESCENDING) {
           this._state = RepState.BOTTOM;
         } else {
@@ -108,7 +108,7 @@ export class SquatRepCounter {
           this._state = RepState.IDLE;
           this._isReady = false;
         }
-      } else if (stage === SquatStage.ASCENDING) {
+      } else if (stage === 'ASCENDING') {
         if (this._state === RepState.BOTTOM) {
           this._state = RepState.ASCENDING;
         } else {
