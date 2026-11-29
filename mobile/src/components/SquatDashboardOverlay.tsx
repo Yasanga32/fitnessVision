@@ -2,10 +2,13 @@ import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { SquatStage, SquatStageResult } from '../utils/squatStage';
 import { SquatCounterResult } from '../utils/squatCounter';
+import { TorsoInclinationResult, CameraView } from '../utils/torsoInclination';
 
 interface SquatDashboardOverlayProps {
   stageResult: SquatStageResult;
   counterResult: SquatCounterResult;
+  torsoResult?: TorsoInclinationResult;
+  bottomTorsoAngle?: number | null;
   onResetReps: () => void;
 }
 
@@ -20,10 +23,47 @@ const STAGE_COLORS: Record<SquatStage, string> = {
 export const SquatDashboardOverlay: React.FC<SquatDashboardOverlayProps> = ({
   stageResult,
   counterResult,
+  torsoResult,
+  bottomTorsoAngle,
   onResetReps,
 }) => {
   const stage = stageResult.stage;
   const stageColor = STAGE_COLORS[stage] || '#FFFFFF';
+
+  // Torso display logic
+  let torsoAngleText = '--';
+  let isFrontView = false;
+  let viewBadgeText = 'VIEW: --';
+  let viewBadgeStyle = styles.viewBadgeNeutral;
+  let viewTextStyle = styles.viewTextNeutral;
+
+  if (torsoResult) {
+    if (torsoResult.cameraView === CameraView.SIDE) {
+      viewBadgeText = 'SIDE VIEW';
+      viewBadgeStyle = styles.viewBadgeSide;
+      viewTextStyle = styles.viewTextSide;
+    } else if (torsoResult.cameraView === CameraView.THREE_QUARTER) {
+      viewBadgeText = '45° VIEW';
+      viewBadgeStyle = styles.viewBadgeThreeQuarter;
+      viewTextStyle = styles.viewTextThreeQuarter;
+    } else if (torsoResult.cameraView === CameraView.FRONT) {
+      isFrontView = true;
+      viewBadgeText = 'FRONT VIEW';
+      viewBadgeStyle = styles.viewBadgeFront;
+      viewTextStyle = styles.viewTextFront;
+    } else {
+      viewBadgeText = 'UNKNOWN VIEW';
+    }
+
+    if (torsoResult.isReliable) {
+      const angle = torsoResult.smoothedAngle ?? torsoResult.rawAngle;
+      if (angle !== null) {
+        torsoAngleText = `${Math.round(angle)}°`;
+      }
+    } else if (isFrontView) {
+      torsoAngleText = 'N/A (Front)';
+    }
+  }
 
   return (
     <View style={styles.container} pointerEvents="box-none">
@@ -60,6 +100,36 @@ export const SquatDashboardOverlay: React.FC<SquatDashboardOverlayProps> = ({
             <Text style={styles.resetButtonText}>RESET</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Middle Row: Torso Inclination & View Perspective */}
+        {torsoResult && (
+          <View style={styles.torsoRow}>
+            <View style={styles.torsoLeft}>
+              <Text style={styles.label}>TORSO INCLINATION</Text>
+              <View style={styles.torsoValueRow}>
+                <Text
+                  style={[
+                    styles.torsoAngleText,
+                    isFrontView && styles.torsoAngleFrontText,
+                  ]}
+                >
+                  {torsoAngleText}
+                </Text>
+                {bottomTorsoAngle !== null && (
+                  <Text style={styles.depthTorsoText}>
+                    (Depth: {bottomTorsoAngle}°)
+                  </Text>
+                )}
+              </View>
+            </View>
+
+            <View style={[styles.viewBadge, viewBadgeStyle]}>
+              <Text style={[styles.viewBadgeText, viewTextStyle]}>
+                {viewBadgeText}
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* Bottom Sub-info: Active counting pill & source */}
         <View style={styles.subInfoRow}>
@@ -178,6 +248,78 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.5,
+  },
+  torsoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  torsoLeft: {
+    flex: 1,
+  },
+  torsoValueRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  torsoAngleText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    fontVariant: ['tabular-nums'],
+  },
+  torsoAngleFrontText: {
+    fontSize: 13,
+    color: '#FFA726',
+    fontWeight: '700',
+  },
+  depthTorsoText: {
+    fontSize: 12,
+    color: '#81D4FA',
+    fontWeight: '600',
+    marginLeft: 6,
+  },
+  viewBadge: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  viewBadgeSide: {
+    backgroundColor: 'rgba(0, 230, 118, 0.12)',
+    borderColor: '#00E676',
+  },
+  viewBadgeThreeQuarter: {
+    backgroundColor: 'rgba(0, 229, 255, 0.12)',
+    borderColor: '#00E5FF',
+  },
+  viewBadgeFront: {
+    backgroundColor: 'rgba(255, 167, 38, 0.15)',
+    borderColor: '#FFA726',
+  },
+  viewBadgeNeutral: {
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  viewBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+  },
+  viewTextSide: {
+    color: '#00E676',
+  },
+  viewTextThreeQuarter: {
+    color: '#00E5FF',
+  },
+  viewTextFront: {
+    color: '#FFA726',
+  },
+  viewTextNeutral: {
+    color: '#9E9E9E',
   },
   subInfoRow: {
     flexDirection: 'row',

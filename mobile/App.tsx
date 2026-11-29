@@ -59,13 +59,15 @@ export default function App() {
     minPresence: 0.5,
   });
 
-  // Detect squat movement stages and count completed repetitions
+  // Detect squat movement stages, count completed repetitions, and track torso inclination
   const {
     stageResult,
     counterResult,
+    torsoResult,
+    bottomTorsoAngle,
     resetReps,
     resetTracking: resetSquatTracking,
-  } = useSquatTracker(measurements);
+  } = useSquatTracker(measurements, landmarks, frameDimensions);
 
   // Sync camera device updates with MediaPipe frame processor
   useEffect(() => {
@@ -222,6 +224,8 @@ export default function App() {
         <SquatDashboardOverlay
           stageResult={stageResult}
           counterResult={counterResult}
+          torsoResult={torsoResult}
+          bottomTorsoAngle={bottomTorsoAngle}
           onResetReps={resetReps}
         />
 
