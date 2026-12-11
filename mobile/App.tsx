@@ -16,7 +16,6 @@ import {
   Camera,
   useCameraDevice,
   useCameraPermission,
-  CameraPosition,
 } from 'react-native-vision-camera';
 import { usePoseTracker } from './src/hooks/usePoseTracker';
 import { useJointAngles } from './src/hooks/useJointAngles';
@@ -28,7 +27,7 @@ import { TorsoObservationRecorder } from './src/utils/torsoValidation';
 
 export default function App() {
   const { hasPermission, requestPermission } = useCameraPermission();
-  const [cameraPosition, setCameraPosition] = useState<CameraPosition>('front');
+  const [cameraPosition, setCameraPosition] = useState<'front' | 'back'>('front');
   const [isActive, setIsActive] = useState<boolean>(true);
   const [viewDimensions, setViewDimensions] = useState<Dims>({ width: 0, height: 0 });
 

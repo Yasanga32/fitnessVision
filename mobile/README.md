@@ -154,7 +154,7 @@ python doc/evaluate_reference_measurements.py observations.csv --reference refer
 ## 📋 Real-World Validation Protocol & Stress Test Cases
 
 For the comprehensive validation protocol, threshold analysis, goniometer/video annotation guidelines, and matrix of 12 real-world stress test cases, see:
-👉 [TORSO_VALIDATION_PROTOCOL.md](file:///c:/Users/zenvook/Desktop/Demo/mobile/TORSO_VALIDATION_PROTOCOL.md)
+👉 [TORSO_VALIDATION_PROTOCOL.md](./TORSO_VALIDATION_PROTOCOL.md)
 
 ---
 
