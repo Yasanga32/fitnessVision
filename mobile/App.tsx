@@ -73,14 +73,16 @@ export default function App() {
     resetInProgressRep,
   } = useExerciseTracker(measurements, landmarks, frameDimensions, {
     initialExerciseId: ExerciseId.SQUAT,
+    onResetSharedSmoothing: resetSmoother,
   });
 
+  const isSquatActive = isSquatExerciseOutput(exerciseOutput);
   const {
     stageResult,
     counterResult,
     torsoResult,
     bottomTorsoAngle,
-  } = isSquatExerciseOutput(exerciseOutput)
+  } = isSquatActive
     ? exerciseOutput.measurements
     : createEmptySquatMeasurements();
 
@@ -89,9 +91,9 @@ export default function App() {
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [recordedCount, setRecordedCount] = useState<number>(0);
 
-  // Record telemetry frame when opt-in recording is enabled
+  // Record squat torso telemetry frame only when Squat is the active exercise
   useEffect(() => {
-    if (isRecording && torsoResult) {
+    if (isRecording && isSquatActive && torsoResult) {
       recorderRef.current.recordFrame(
         stageResult.stage,
         torsoResult,
@@ -99,7 +101,7 @@ export default function App() {
       );
       setRecordedCount(recorderRef.current.getObservationCount());
     }
-  }, [isRecording, stageResult, torsoResult, cameraPosition]);
+  }, [isRecording, isSquatActive, stageResult, torsoResult, cameraPosition]);
 
   const handleStartRecording = useCallback(() => {
     const actualView =
@@ -296,21 +298,23 @@ export default function App() {
           </View>
         </View>
 
-        {/* Squat Stage & Repetition Counter Dashboard */}
-        <SquatDashboardOverlay
-          stageResult={stageResult}
-          counterResult={counterResult}
-          torsoResult={torsoResult}
-          bottomTorsoAngle={bottomTorsoAngle}
-          cameraPosition={cameraPosition}
-          isRecording={isRecording}
-          recordedFrameCount={recordedCount}
-          onStartRecording={handleStartRecording}
-          onStopRecording={handleStopRecording}
-          onExportCSV={handleExportCSV}
-          onExportJSON={handleExportJSON}
-          onResetReps={resetReps}
-        />
+        {/* Squat Stage & Repetition Counter Dashboard (rendered only for Squat) */}
+        {isSquatActive ? (
+          <SquatDashboardOverlay
+            stageResult={stageResult}
+            counterResult={counterResult}
+            torsoResult={torsoResult}
+            bottomTorsoAngle={bottomTorsoAngle}
+            cameraPosition={cameraPosition}
+            isRecording={isRecording}
+            recordedFrameCount={recordedCount}
+            onStartRecording={handleStartRecording}
+            onStopRecording={handleStopRecording}
+            onExportCSV={handleExportCSV}
+            onExportJSON={handleExportJSON}
+            onResetReps={resetReps}
+          />
+        ) : null}
 
         {/* Live Performance & Pipeline Diagnostics HUD */}
         <View style={styles.hudCard} pointerEvents="none">

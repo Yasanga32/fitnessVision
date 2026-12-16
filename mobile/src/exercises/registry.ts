@@ -6,6 +6,8 @@
  */
 
 import {
+  AnatomicalSide,
+  ArmTrackingMode,
   ExerciseId,
   ExerciseMeasurementKey,
   ExerciseResetPolicy,
@@ -32,12 +34,21 @@ import {
   RIGHT_WRIST,
 } from '../utils/angles.ts';
 import { SquatStage } from '../utils/squatStage.ts';
+import {
+  BicepCurlStage,
+  DEFAULT_BICEP_CURL_ARM,
+} from '../utils/bicepCurlStage.ts';
 import { CameraView } from '../utils/torsoInclination.ts';
 import {
   SquatExerciseTracker,
   type SquatExerciseMeasurements,
   type SquatExerciseTrackerOptions,
 } from './squatTrackerAdapter.ts';
+import {
+  BicepCurlExerciseTracker,
+  type BicepCurlExerciseMeasurements,
+  type BicepCurlExerciseTrackerOptions,
+} from './bicepCurlTracker.ts';
 
 export type TrackerCreationResult<
   TStage extends string = string,
@@ -103,36 +114,56 @@ export const SQUAT_EXERCISE_DEFINITION: ExerciseDefinition<
   ],
 };
 
-export const BICEP_CURL_PLACEHOLDER_DEFINITION: ExerciseDefinition = {
+export const BICEP_CURL_EXERCISE_DEFINITION: ExerciseDefinition<
+  BicepCurlStage,
+  BicepCurlExerciseMeasurements,
+  BicepCurlExerciseTrackerOptions
+> = {
   id: ExerciseId.BICEP_CURL,
   displayName: 'Bicep Curl',
-  description: 'Placeholder registration for STEP 6.1.2 bicep curl tracking.',
+  description:
+    'Single-arm bicep curl stage detection and repetition counting (side view preferred; front and three-quarter views not validated).',
   requiredLandmarks: [
     LEFT_SHOULDER,
-    RIGHT_SHOULDER,
     LEFT_ELBOW,
-    RIGHT_ELBOW,
     LEFT_WRIST,
+    RIGHT_SHOULDER,
+    RIGHT_ELBOW,
     RIGHT_WRIST,
   ],
   requiredMeasurements: [
     ExerciseMeasurementKey.LEFT_ELBOW_ANGLE,
     ExerciseMeasurementKey.RIGHT_ELBOW_ANGLE,
   ],
-  optionalMeasurements: [ExerciseMeasurementKey.TORSO_INCLINATION],
-  supportedCameraViews: [
-    CameraView.SIDE,
-    CameraView.THREE_QUARTER,
-    CameraView.FRONT,
-  ],
-  isImplemented: false,
-  createTracker: null,
+  supportedCameraViews: [CameraView.SIDE],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.SIDE],
+    unvalidatedViews: [CameraView.THREE_QUARTER, CameraView.FRONT],
+    notes:
+      'Side-view measurement preferred for initial 2D elbow flexion testing. Front and three-quarter views are not validated.',
+  },
+  armConfiguration: {
+    supportedArms: [AnatomicalSide.LEFT, AnatomicalSide.RIGHT],
+    defaultArm: DEFAULT_BICEP_CURL_ARM,
+    supportedModes: [ArmTrackingMode.SINGLE_ARM],
+    defaultMode: ArmTrackingMode.SINGLE_ARM,
+    requiresOnlySelectedArmInSingleMode: true,
+  },
+  isImplemented: true,
+  createTracker: (options?: BicepCurlExerciseTrackerOptions) =>
+    new BicepCurlExerciseTracker(options),
   resetBehavior: {
     onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
     onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
     onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
   },
-  stages: [],
+  stages: [
+    BicepCurlStage.EXTENDED,
+    BicepCurlStage.CURLING,
+    BicepCurlStage.CONTRACTED,
+    BicepCurlStage.LOWERING,
+    BicepCurlStage.UNKNOWN,
+  ],
 };
 
 export const PUSH_UP_PLACEHOLDER_DEFINITION: ExerciseDefinition = {
@@ -289,7 +320,7 @@ export class ExerciseRegistry {
 export function createDefaultExerciseRegistry(): ExerciseRegistry {
   const registry = new ExerciseRegistry();
   registry.register(SQUAT_EXERCISE_DEFINITION);
-  registry.register(BICEP_CURL_PLACEHOLDER_DEFINITION);
+  registry.register(BICEP_CURL_EXERCISE_DEFINITION);
   registry.register(PUSH_UP_PLACEHOLDER_DEFINITION);
   return registry;
 }

@@ -32,7 +32,7 @@ import type {
   ExerciseTracker,
 } from '../src/types/exercise.ts';
 import {
-  BICEP_CURL_PLACEHOLDER_DEFINITION,
+  BICEP_CURL_EXERCISE_DEFINITION,
   ExerciseRegistry,
   ExerciseTrackerManager,
   PUSH_UP_PLACEHOLDER_DEFINITION,
@@ -364,11 +364,11 @@ console.log('=== TEST SUITE 1: Exercise Registry Behavior ===');
   const available = defaultExerciseRegistry.listAvailable();
 
   assert(all.length === 3, 'Default registry contains 3 registered exercises');
-  assert(available.length === 1, 'Default registry has 1 implemented exercise (squat)');
+  assert(available.length === 2, 'Default registry has 2 implemented exercises (squat, bicep_curl)');
   assert(defaultExerciseRegistry.has(ExerciseId.SQUAT), 'Squat is registered');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.SQUAT), 'Squat is available/implemented');
-  assert(defaultExerciseRegistry.has(ExerciseId.BICEP_CURL), 'Bicep curl placeholder is registered');
-  assert(!defaultExerciseRegistry.isAvailable(ExerciseId.BICEP_CURL), 'Bicep curl placeholder is unavailable');
+  assert(defaultExerciseRegistry.has(ExerciseId.BICEP_CURL), 'Bicep curl is registered');
+  assert(defaultExerciseRegistry.isAvailable(ExerciseId.BICEP_CURL), 'Bicep curl is available/implemented');
   assert(defaultExerciseRegistry.has(ExerciseId.PUSH_UP), 'Push-up placeholder is registered');
   assert(!defaultExerciseRegistry.isAvailable(ExerciseId.PUSH_UP), 'Push-up placeholder is unavailable');
 
@@ -381,9 +381,9 @@ console.log('=== TEST SUITE 1: Exercise Registry Behavior ===');
     'Squat exercise switch policy resets session'
   );
   assert(
-    BICEP_CURL_PLACEHOLDER_DEFINITION.createTracker === null &&
+    typeof BICEP_CURL_EXERCISE_DEFINITION.createTracker === 'function' &&
       PUSH_UP_PLACEHOLDER_DEFINITION.createTracker === null,
-    'Placeholders have null createTracker factories'
+    'Bicep curl has factory while push-up placeholder has null factory'
   );
 
   // Custom registry tests
@@ -437,7 +437,7 @@ console.log('=== TEST SUITE 1: Exercise Registry Behavior ===');
   const notRegRes = customReg.tryCreateTracker('non_existent');
   assert(!notRegRes.ok && notRegRes.reason === ExerciseSelectionReason.NOT_REGISTERED, 'Unregistered tracker creation reports NOT_REGISTERED');
 
-  const notImplRes = customReg.tryCreateTracker(ExerciseId.BICEP_CURL);
+  const notImplRes = customReg.tryCreateTracker(ExerciseId.PUSH_UP);
   assert(!notImplRes.ok && notImplRes.reason === ExerciseSelectionReason.NOT_IMPLEMENTED, 'Placeholder tracker creation reports NOT_IMPLEMENTED');
 
   let createThrew = false;
@@ -476,16 +476,16 @@ console.log('\n=== TEST SUITE 2: Exercise Selection & Unsupported Handling ===')
   manager.selectExercise(ExerciseId.SQUAT, { forceReinitialize: true });
   assert(manager.getSnapshot().repetition.reps === 0, 'forceReinitialize resets squat session');
 
-  // Select placeholder bicep_curl
-  const curlSel = manager.selectExercise(ExerciseId.BICEP_CURL);
+  // Select placeholder push_up
+  const pushupSel = manager.selectExercise(ExerciseId.PUSH_UP);
   assert(
-    curlSel.isSupported && !curlSel.isImplemented && curlSel.reason === ExerciseSelectionReason.NOT_IMPLEMENTED,
+    pushupSel.isSupported && !pushupSel.isImplemented && pushupSel.reason === ExerciseSelectionReason.NOT_IMPLEMENTED,
     'Selecting placeholder reports supported=true, implemented=false, NOT_IMPLEMENTED'
   );
-  const curlOut = manager.update(makeSquatFrame(175, 172, tNext));
-  assert(curlOut.lifecycleStatus === TrackerLifecycleStatus.UNSUPPORTED, 'Placeholder update yields UNSUPPORTED lifecycle');
-  assert(curlOut.stage.stage === CommonMovementStage.UNSUPPORTED, 'Placeholder update yields UNSUPPORTED stage');
-  assert(curlOut.repetition.reps === 0, 'Placeholder update has 0 reps');
+  const pushupOut = manager.update(makeSquatFrame(175, 172, tNext));
+  assert(pushupOut.lifecycleStatus === TrackerLifecycleStatus.UNSUPPORTED, 'Placeholder update yields UNSUPPORTED lifecycle');
+  assert(pushupOut.stage.stage === CommonMovementStage.UNSUPPORTED, 'Placeholder update yields UNSUPPORTED stage');
+  assert(pushupOut.repetition.reps === 0, 'Placeholder update has 0 reps');
 
   // Select unregistered exercise
   const unknownSel = manager.selectExercise('burpee');
@@ -575,7 +575,7 @@ console.log('\n=== TEST SUITE 3: Exercise Switching & State Isolation ===');
   }
 
   // Switch squat -> unavailable placeholder -> squat clears in-progress state
-  manager.selectExercise(ExerciseId.BICEP_CURL);
+  manager.selectExercise(ExerciseId.PUSH_UP);
   manager.selectExercise(ExerciseId.SQUAT);
   assert(manager.getSnapshot().repetition.reps === 0, 'Switching via placeholder isolates squat session');
 }

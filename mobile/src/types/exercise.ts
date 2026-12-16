@@ -249,6 +249,37 @@ export type ExerciseTrackerFactory<
   TOptions = unknown,
 > = (options?: TOptions) => ExerciseTracker<TStage, TMeasurements>;
 
+export const AnatomicalSide = {
+  LEFT: 'LEFT',
+  RIGHT: 'RIGHT',
+} as const;
+
+export type AnatomicalSide =
+  (typeof AnatomicalSide)[keyof typeof AnatomicalSide];
+
+export const ArmTrackingMode = {
+  SINGLE_ARM: 'SINGLE_ARM',
+  BILATERAL: 'BILATERAL',
+  ALTERNATING: 'ALTERNATING',
+} as const;
+
+export type ArmTrackingMode =
+  (typeof ArmTrackingMode)[keyof typeof ArmTrackingMode];
+
+export interface ExerciseArmConfiguration {
+  supportedArms: readonly AnatomicalSide[];
+  defaultArm: AnatomicalSide;
+  supportedModes: readonly ArmTrackingMode[];
+  defaultMode: ArmTrackingMode;
+  requiresOnlySelectedArmInSingleMode: boolean;
+}
+
+export interface ExerciseCameraViewMetadata {
+  preferredViews: readonly CameraView[];
+  unvalidatedViews?: readonly CameraView[];
+  notes?: string;
+}
+
 export interface ExerciseDefinition<
   TStage extends string = string,
   TMeasurements = Record<string, unknown>,
@@ -261,6 +292,8 @@ export interface ExerciseDefinition<
   requiredMeasurements: readonly ExerciseMeasurementKey[];
   optionalMeasurements?: readonly ExerciseMeasurementKey[];
   supportedCameraViews: readonly CameraView[];
+  cameraViewMetadata?: ExerciseCameraViewMetadata;
+  armConfiguration?: ExerciseArmConfiguration;
   isImplemented: boolean;
   createTracker: ExerciseTrackerFactory<TStage, TMeasurements, TOptions> | null;
   resetBehavior: ExerciseResetBehavior;

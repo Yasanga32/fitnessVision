@@ -9,10 +9,11 @@
     "ios": "expo run:ios",
     "build:android": "eas build --platform android --profile development",
     "prebuild": "expo prebuild",
-    "test": "node --experimental-strip-types __tests__/angles.test.ts && node --experimental-strip-types __tests__/cross_platform_comparison.ts && node --experimental-strip-types __tests__/squat.test.ts && node --experimental-strip-types __tests__/compare_squat_with_python.ts && node --experimental-strip-types __tests__/torso.test.ts && node --experimental-strip-types __tests__/compare_torso_with_python.ts && node --experimental-strip-types __tests__/torso_validation.test.ts && node --experimental-strip-types __tests__/evidence_collection.test.ts && node --experimental-strip-types __tests__/exercise_architecture.test.ts",
+    "test": "node --experimental-strip-types __tests__/angles.test.ts && node --experimental-strip-types __tests__/cross_platform_comparison.ts && node --experimental-strip-types __tests__/squat.test.ts && node --experimental-strip-types __tests__/compare_squat_with_python.ts && node --experimental-strip-types __tests__/torso.test.ts && node --experimental-strip-types __tests__/compare_torso_with_python.ts && node --experimental-strip-types __tests__/torso_validation.test.ts && node --experimental-strip-types __tests__/evidence_collection.test.ts && node --experimental-strip-types __tests__/exercise_architecture.test.ts && node --experimental-strip-types __tests__/bicep_curl.test.ts && node --experimental-strip-types __tests__/compare_bicep_curl_with_python.ts",
     "test:squat": "node --experimental-strip-types __tests__/squat.test.ts && node --experimental-strip-types __tests__/compare_squat_with_python.ts",
     "test:torso": "node --experimental-strip-types __tests__/torso.test.ts && node --experimental-strip-types __tests__/compare_torso_with_python.ts && node --experimental-strip-types __tests__/torso_validation.test.ts && node --experimental-strip-types __tests__/evidence_collection.test.ts",
-    "test:exercise": "node --experimental-strip-types __tests__/exercise_architecture.test.ts"
+    "test:exercise": "node --experimental-strip-types __tests__/exercise_architecture.test.ts",
+    "test:bicep": "node --experimental-strip-types __tests__/bicep_curl.test.ts && node --experimental-strip-types __tests__/compare_bicep_curl_with_python.ts"
   },
   "dependencies": {
     "expo": "~52.0.49",

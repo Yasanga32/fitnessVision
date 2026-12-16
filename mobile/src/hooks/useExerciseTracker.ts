@@ -26,6 +26,7 @@ export interface UseExerciseTrackerOptions {
   registry?: ExerciseRegistry;
   initialExerciseId?: ExerciseTypeId;
   trackerOptions?: unknown;
+  onResetSharedSmoothing?: () => void;
 }
 
 export interface UseExerciseTrackerResult {
@@ -65,12 +66,23 @@ export function useExerciseTracker(
     frameDimensions: Dims | null;
   } | null>(null);
 
+  const onResetSmoothingRef = useRef<(() => void) | undefined>(
+    options.onResetSharedSmoothing
+  );
+  onResetSmoothingRef.current = options.onResetSharedSmoothing;
+
   const selectExercise = useCallback(
     (exerciseId: ExerciseTypeId, selectOptions?: SelectExerciseOptions) => {
+      const prevId = managerRef.current.getActiveExerciseId();
+      const willResetSession =
+        exerciseId !== prevId || selectOptions?.forceReinitialize === true;
       const status = managerRef.current.selectExercise(
         exerciseId,
         selectOptions
       );
+      if (willResetSession) {
+        onResetSmoothingRef.current?.();
+      }
       setRevision((prev) => prev + 1);
       return status;
     },
@@ -89,6 +101,7 @@ export function useExerciseTracker(
 
   const resetSession = useCallback(() => {
     managerRef.current.resetSession();
+    onResetSmoothingRef.current?.();
     setRevision((prev) => prev + 1);
   }, []);
 

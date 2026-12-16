@@ -225,6 +225,10 @@ export class ExerciseTrackerManager {
     return this.activeDefinition;
   }
 
+  getActiveTracker(): ExerciseTracker<any, any> | null {
+    return this.activeTracker;
+  }
+
   getSelectionStatus(): ExerciseSelectionStatus {
     return { ...this.selectionStatus };
   }
