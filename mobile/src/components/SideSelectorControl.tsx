@@ -7,6 +7,7 @@ interface SideSelectorControlProps {
   leftLabel: string;
   rightLabel: string;
   modeBadge?: string;
+  disabled?: boolean;
   onSelectSide: (side: AnatomicalSide) => void;
 }
 
@@ -19,6 +20,7 @@ export const SideSelectorControl: React.FC<SideSelectorControlProps> = ({
   leftLabel,
   rightLabel,
   modeBadge,
+  disabled = false,
   onSelectSide,
 }) => {
   return (
@@ -28,12 +30,19 @@ export const SideSelectorControl: React.FC<SideSelectorControlProps> = ({
           style={[
             styles.segmentButton,
             selectedSide === AnatomicalSide.LEFT && styles.segmentButtonActive,
+            disabled && styles.segmentButtonDisabled,
           ]}
-          onPress={() => onSelectSide(AnatomicalSide.LEFT)}
+          onPress={() => {
+            if (!disabled) onSelectSide(AnatomicalSide.LEFT);
+          }}
+          disabled={disabled}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={leftLabel}
-          accessibilityState={{ selected: selectedSide === AnatomicalSide.LEFT }}
+          accessibilityState={{
+            selected: selectedSide === AnatomicalSide.LEFT,
+            disabled,
+          }}
         >
           <Text
             style={[
@@ -49,13 +58,18 @@ export const SideSelectorControl: React.FC<SideSelectorControlProps> = ({
           style={[
             styles.segmentButton,
             selectedSide === AnatomicalSide.RIGHT && styles.segmentButtonActive,
+            disabled && styles.segmentButtonDisabled,
           ]}
-          onPress={() => onSelectSide(AnatomicalSide.RIGHT)}
+          onPress={() => {
+            if (!disabled) onSelectSide(AnatomicalSide.RIGHT);
+          }}
+          disabled={disabled}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={rightLabel}
           accessibilityState={{
             selected: selectedSide === AnatomicalSide.RIGHT,
+            disabled,
           }}
         >
           <Text
@@ -110,6 +124,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 229, 255, 0.2)',
     borderWidth: 1,
     borderColor: '#00E5FF',
+  },
+  segmentButtonDisabled: {
+    opacity: 0.45,
   },
   segmentText: {
     fontSize: 11,

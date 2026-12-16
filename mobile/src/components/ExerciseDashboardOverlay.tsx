@@ -18,6 +18,7 @@ interface ExerciseDashboardOverlayProps {
   isPersonDetected: boolean;
   isStale: boolean;
   cameraPosition: 'front' | 'back';
+  disableSideSelection?: boolean;
   onSelectSide: (side: AnatomicalSide) => void;
   onResetReps: () => void;
   // Squat-specific opt-in telemetry props (STEP 5.3 preserved verbatim)
@@ -83,6 +84,7 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
   isPersonDetected,
   isStale,
   cameraPosition,
+  disableSideSelection = false,
   onSelectSide,
   onResetReps,
   isRecording,
@@ -195,6 +197,7 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
             leftLabel="Left Arm"
             rightLabel="Right Arm"
             modeBadge="SINGLE-ARM"
+            disabled={disableSideSelection}
             onSelectSide={onSelectSide}
           />
         ) : (
@@ -203,6 +206,7 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
             leftLabel="Left Side"
             rightLabel="Right Side"
             modeBadge="FLOOR"
+            disabled={disableSideSelection}
             onSelectSide={onSelectSide}
           />
         )}

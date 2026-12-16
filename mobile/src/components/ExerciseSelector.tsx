@@ -6,6 +6,8 @@ import type { ExerciseSelectorOption } from '../utils/exerciseDashboardPresentat
 interface ExerciseSelectorProps {
   options: readonly ExerciseSelectorOption[];
   onSelectExercise: (exerciseId: ExerciseTypeId) => void;
+  disabled?: boolean;
+  disabledHint?: string;
 }
 
 /**
@@ -15,48 +17,55 @@ interface ExerciseSelectorProps {
 export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
   options,
   onSelectExercise,
+  disabled = false,
+  disabledHint,
 }) => {
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
       <View style={styles.pillRow} accessibilityRole="tablist">
-        {options.map((opt) => (
-          <TouchableOpacity
-            key={opt.id}
-            style={[
-              styles.optionButton,
-              opt.isActive && styles.optionButtonActive,
-              opt.disabled && styles.optionButtonDisabled,
-            ]}
-            onPress={() => {
-              if (!opt.disabled) {
-                onSelectExercise(opt.id);
-              }
-            }}
-            disabled={opt.disabled}
-            activeOpacity={0.75}
-            accessibilityRole="button"
-            accessibilityLabel={opt.accessibilityLabel}
-            accessibilityState={{
-              selected: opt.isActive,
-              disabled: opt.disabled,
-            }}
-          >
-            <Text style={styles.optionIcon}>{opt.icon}</Text>
-            <Text
+        {options.map((opt) => {
+          const isDisabled = disabled || opt.disabled;
+          return (
+            <TouchableOpacity
+              key={opt.id}
               style={[
-                styles.optionLabel,
-                opt.isActive && styles.optionLabelActive,
-                opt.disabled && styles.optionLabelDisabled,
+                styles.optionButton,
+                opt.isActive && styles.optionButtonActive,
+                isDisabled && styles.optionButtonDisabled,
               ]}
-              numberOfLines={1}
+              onPress={() => {
+                if (!isDisabled) {
+                  onSelectExercise(opt.id);
+                }
+              }}
+              disabled={isDisabled}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={opt.accessibilityLabel}
+              accessibilityState={{
+                selected: opt.isActive,
+                disabled: isDisabled,
+              }}
             >
-              {opt.displayName}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text style={styles.optionIcon}>{opt.icon}</Text>
+              <Text
+                style={[
+                  styles.optionLabel,
+                  opt.isActive && styles.optionLabelActive,
+                  isDisabled && styles.optionLabelDisabled,
+                ]}
+                numberOfLines={1}
+              >
+                {opt.displayName}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
       <Text style={styles.sessionHint}>
-        Switching exercises starts a new session
+        {disabled && disabledHint
+          ? disabledHint
+          : 'Switching exercises starts a new session'}
       </Text>
     </View>
   );

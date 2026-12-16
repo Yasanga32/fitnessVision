@@ -204,3 +204,10 @@ For the interactive exercise selector, dynamic dashboard architecture, and telem
    - Torso inclination measurement reports the quantitative 2D angle of the torso relative to vertical. It does **not** evaluate whether a given torso angle is "good", "bad", or "injurious", as biomechanically appropriate torso inclination varies heavily by squat archetype (e.g. low-bar powerlifting squat vs. high-bar Olympic squat vs. front squat).
 3. **Form-Fitting Attire**:
    - Loose clothing can alter the detected position of shoulder and hip joints. Consistent clothing yields the most stable measurements.
+
+---
+
+## 📚 Additional Documentation
+
+- [Exercise Selection & Dynamic Dashboard (STEP 6.1.4)](./EXERCISE_DASHBOARD.md)
+- [Workout Session Management, Sets, Rest Timers & Durable Local History (STEP 6.1.5 / 6.1.5a)](./WORKOUT_SESSION_MANAGEMENT.md) — uses `@react-native-async-storage/async-storage@1.23.1` on Android/iOS (requires native development-client rebuild before on-device persistence testing).

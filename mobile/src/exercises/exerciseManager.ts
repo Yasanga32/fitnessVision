@@ -91,6 +91,7 @@ export class ExerciseTrackerManager {
   private activeExerciseId: ExerciseTypeId = ExerciseId.UNKNOWN;
   private activeDefinition: ExerciseDefinition<any, any, any> | null = null;
   private activeTracker: ExerciseTracker<any, any> | null = null;
+  private trackerGeneration: number = 0;
   private selectionStatus: ExerciseSelectionStatus = {
     selectedExerciseId: ExerciseId.UNKNOWN,
     isSupported: false,
@@ -147,6 +148,7 @@ export class ExerciseTrackerManager {
       this.activeExerciseId = exerciseId;
       this.activeDefinition = result.definition;
       this.activeTracker = result.tracker;
+      this.trackerGeneration += 1;
       this.selectionStatus = {
         selectedExerciseId: exerciseId,
         isSupported: true,
@@ -159,6 +161,7 @@ export class ExerciseTrackerManager {
       this.activeExerciseId = exerciseId;
       this.activeDefinition = result.definition ?? null;
       this.activeTracker = null;
+      this.trackerGeneration += 1;
       this.selectionStatus = {
         selectedExerciseId: exerciseId,
         isSupported: result.reason === ExerciseSelectionReason.NOT_IMPLEMENTED,
@@ -214,6 +217,7 @@ export class ExerciseTrackerManager {
   resetReps(): void {
     if (this.activeTracker) {
       this.activeTracker.resetReps();
+      this.trackerGeneration += 1;
       this.lastOutput = this.activeTracker.getSnapshot();
     }
   }
@@ -221,6 +225,7 @@ export class ExerciseTrackerManager {
   resetSession(): void {
     if (this.activeTracker) {
       this.activeTracker.resetSession();
+      this.trackerGeneration += 1;
       this.lastOutput = this.activeTracker.getSnapshot();
     }
   }
@@ -250,6 +255,7 @@ export class ExerciseTrackerManager {
     if (this.activeTracker instanceof BicepCurlExerciseTracker) {
       const changed = this.activeTracker.setSelectedArm(side);
       if (changed) {
+        this.trackerGeneration += 1;
         this.lastOutput = this.activeTracker.getSnapshot();
       }
       return changed;
@@ -257,11 +263,16 @@ export class ExerciseTrackerManager {
     if (this.activeTracker instanceof PushUpExerciseTracker) {
       const changed = this.activeTracker.setSelectedSide(side);
       if (changed) {
+        this.trackerGeneration += 1;
         this.lastOutput = this.activeTracker.getSnapshot();
       }
       return changed;
     }
     return false;
+  }
+
+  getTrackerGeneration(): number {
+    return this.trackerGeneration;
   }
 
   /**

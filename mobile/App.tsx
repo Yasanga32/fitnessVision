@@ -19,7 +19,16 @@ import {
 import { usePoseTracker } from './src/hooks/usePoseTracker';
 import { useJointAngles } from './src/hooks/useJointAngles';
 import { useExerciseTracker } from './src/hooks/useExerciseTracker';
-import { ExerciseId, type ExerciseTypeId } from './src/types/exercise';
+import { useWorkoutSession } from './src/hooks/useWorkoutSession';
+import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
+import {
+  ExerciseId,
+  type AnatomicalSide,
+  type ExerciseTypeId,
+} from './src/types/exercise';
+
+// Idempotent guard ensuring native AsyncStorage is registered before hydration
+initializeNativeWorkoutStorage();
 import {
   createEmptySquatMeasurements,
   isSquatExerciseOutput,
@@ -28,6 +37,11 @@ import { PoseSkeletonOverlay, Dims } from './src/components/PoseSkeletonOverlay'
 import { PoseAngleLabelsOverlay } from './src/components/PoseAngleLabelsOverlay';
 import { ExerciseSelector } from './src/components/ExerciseSelector';
 import { ExerciseDashboardOverlay } from './src/components/ExerciseDashboardOverlay';
+import { UnfinishedWorkoutBanner } from './src/components/UnfinishedWorkoutBanner';
+import { WorkoutActiveBanner } from './src/components/WorkoutActiveBanner';
+import { WorkoutSetupModal } from './src/components/WorkoutSetupModal';
+import { WorkoutSummaryModal } from './src/components/WorkoutSummaryModal';
+import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
 import {
   buildExerciseSelectorOptions,
   prepareTelemetryForExerciseSwitch,
@@ -39,6 +53,8 @@ export default function App() {
   const [cameraPosition, setCameraPosition] = useState<'front' | 'back'>('front');
   const [isActive, setIsActive] = useState<boolean>(true);
   const [viewDimensions, setViewDimensions] = useState<Dims>({ width: 0, height: 0 });
+  const [showWorkoutSetup, setShowWorkoutSetup] = useState<boolean>(false);
+  const [showWorkoutHistory, setShowWorkoutHistory] = useState<boolean>(false);
 
   // Select camera device based on active position ('front' | 'back')
   const device = useCameraDevice(cameraPosition);
@@ -74,7 +90,10 @@ export default function App() {
   const {
     exerciseId,
     activeDefinition,
+    availableExercises,
     allExercises,
+    trackerGeneration,
+    getTrackerGeneration,
     output: exerciseOutput,
     selectExercise,
     setActiveSide,
@@ -130,6 +149,61 @@ export default function App() {
       selectExercise(nextExerciseId);
     },
     [isRecording, exerciseId, selectExercise]
+  );
+
+  // Sync tracker when WorkoutSessionManager activates or switches exercises
+  const handleSyncTrackerToWorkoutExercise = useCallback(
+    (
+      nextExerciseId: ExerciseTypeId,
+      selectedSide?: AnatomicalSide | null,
+      forceReinitialize = false
+    ) => {
+      const telemetryOutcome = prepareTelemetryForExerciseSwitch(
+        recorderRef.current,
+        isRecording,
+        exerciseId,
+        nextExerciseId
+      );
+      if (telemetryOutcome.didStopRecording) {
+        setIsRecording(false);
+        setRecordedCount(telemetryOutcome.recordedFrameCount);
+      }
+      selectExercise(nextExerciseId, {
+        forceReinitialize,
+        trackerOptions:
+          selectedSide != null
+            ? { selectedArm: selectedSide, selectedSide }
+            : undefined,
+      });
+    },
+    [isRecording, exerciseId, selectExercise]
+  );
+
+  const handleResetTrackerForSet = useCallback(() => {
+    resetSmoother();
+    resetReps();
+  }, [resetSmoother, resetReps]);
+
+  // Managed Workout Session Hook (STEP 6.1.5) — free-tracking preserved when idle
+  const workout = useWorkoutSession({
+    exerciseOutput,
+    trackerGeneration,
+    getTrackerGeneration,
+    isStale: diagnostics.isStale,
+    onSyncTrackerToExercise: handleSyncTrackerToWorkoutExercise,
+    onResetTrackerForSet: handleResetTrackerForSet,
+    onSetTrackerSide: setActiveSide,
+  });
+
+  const handleSideSelection = useCallback(
+    (side: AnatomicalSide) => {
+      if (workout.isWorkoutActive) {
+        workout.updateActiveExerciseSide(side);
+      } else {
+        setActiveSide(side);
+      }
+    },
+    [workout, setActiveSide]
   );
 
   const handleStartRecording = useCallback(() => {
@@ -324,19 +398,92 @@ export default function App() {
                 {activeDefinition?.displayName ?? 'Exercise'} · Experimental Tracking
               </Text>
             </View>
-            <View style={styles.badge}>
-              <View style={styles.activeDot} />
-              <Text style={styles.badgeText}>
-                {cameraPosition.toUpperCase()} CAMERA
-              </Text>
+            <View style={styles.headerActions}>
+              {!workout.isWorkoutActive ? (
+                <TouchableOpacity
+                  style={[
+                    styles.headerActionBtnPrimary,
+                    (!workout.isHydrated || workout.pendingRecovery !== null) &&
+                      styles.headerActionBtnDisabled,
+                  ]}
+                  disabled={!workout.isHydrated || workout.pendingRecovery !== null}
+                  onPress={() => setShowWorkoutSetup(true)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Start a new workout"
+                  accessibilityState={{
+                    disabled: !workout.isHydrated || workout.pendingRecovery !== null,
+                  }}
+                >
+                  <Text style={styles.headerActionPrimaryText}>+ Workout</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity
+                style={styles.headerActionBtn}
+                onPress={() => setShowWorkoutHistory(true)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Open local workout history"
+              >
+                <Text style={styles.headerActionText}>
+                  History{workout.history.length > 0 ? ` (${workout.history.length})` : ''}
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
 
-          {/* Registry-Driven Exercise Selector */}
-          <ExerciseSelector
-            options={selectorOptions}
-            onSelectExercise={handleSelectExercise}
-          />
+          {/* Unfinished Workout Recovery Banner */}
+          {!workout.isWorkoutActive ? (
+            <UnfinishedWorkoutBanner
+              session={workout.pendingRecovery}
+              recoveryError={workout.recoveryError}
+              onResume={workout.resumeRecoveredWorkout}
+              onDiscard={() => {
+                void workout.discardRecoveredWorkout();
+              }}
+            />
+          ) : null}
+
+          {/* Active Managed Workout Controls & Rest Timer */}
+          {workout.isWorkoutActive && workout.session ? (
+            <WorkoutActiveBanner
+              session={workout.session}
+              liveDurations={workout.liveDurations}
+              onStartSet={workout.startSet}
+              onCompleteSet={() => workout.completeSet()}
+              onCancelSet={workout.cancelActiveSet}
+              onSkipRest={workout.skipRest}
+              onAddRestTime={workout.addRestTime}
+              onPause={workout.pauseWorkout}
+              onResume={workout.resumeWorkout}
+              onNextExercise={workout.moveToNextExercise}
+              onFinishWorkout={() => {
+                void workout.finishWorkout();
+              }}
+              onDiscardWorkout={() => {
+                void workout.discardWorkout();
+              }}
+            />
+          ) : null}
+
+          {/* Registry-Driven Exercise Selector (hidden or locked during managed workout) */}
+          {!workout.isWorkoutActive ? (
+            <ExerciseSelector
+              options={selectorOptions}
+              onSelectExercise={handleSelectExercise}
+            />
+          ) : (
+            <ExerciseSelector
+              options={selectorOptions}
+              onSelectExercise={handleSelectExercise}
+              disabled={true}
+              disabledHint={
+                workout.isActiveSet
+                  ? 'Complete or cancel active set before changing exercises'
+                  : 'Use workout controls above to move between workout exercises'
+              }
+            />
+          )}
 
           {/* Dynamic Exercise-Specific Dashboard */}
           <ExerciseDashboardOverlay
@@ -345,7 +492,8 @@ export default function App() {
             isPersonDetected={isTracking}
             isStale={diagnostics.isStale}
             cameraPosition={cameraPosition}
-            onSelectSide={setActiveSide}
+            disableSideSelection={workout.isActiveSet}
+            onSelectSide={handleSideSelection}
             onResetReps={resetReps}
             isRecording={isRecording}
             recordedFrameCount={recordedCount}
@@ -432,6 +580,41 @@ export default function App() {
           </TouchableOpacity>
         </View>
       </SafeAreaView>
+
+      {/* Workout Setup Modal */}
+      <WorkoutSetupModal
+        visible={showWorkoutSetup}
+        availableExercises={availableExercises}
+        onClose={() => setShowWorkoutSetup(false)}
+        onStartWorkout={(opts) => {
+          workout.startNewWorkout(opts);
+        }}
+      />
+
+      {/* Completed Workout Summary Modal */}
+      <WorkoutSummaryModal
+        summary={workout.completedSummary}
+        saveStatus={workout.saveStatus}
+        saveError={workout.saveError}
+        isPersistentStorage={workout.storageInfo.isPersistent}
+        onRetrySave={() => {
+          void workout.retrySaveSummary();
+        }}
+        onDone={workout.dismissSummary}
+      />
+
+      {/* Local Workout History Modal */}
+      <WorkoutHistoryModal
+        visible={showWorkoutHistory}
+        entries={workout.history}
+        isLoading={workout.isLoadingHistory}
+        error={workout.historyError}
+        storageInfo={workout.storageInfo}
+        onClose={() => setShowWorkoutHistory(false)}
+        onDeleteEntry={(workoutId) => {
+          void workout.deleteHistoryEntry(workoutId);
+        }}
+      />
     </View>
   );
 }
@@ -472,6 +655,38 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#A0A0A0',
     marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  headerActionBtnPrimary: {
+    backgroundColor: '#00E5FF',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  headerActionBtnDisabled: {
+    opacity: 0.4,
+  },
+  headerActionPrimaryText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0D0D0D',
+  },
+  headerActionBtn: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  headerActionText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#E0E0E0',
   },
   badge: {
     flexDirection: 'row',

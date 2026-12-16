@@ -34,6 +34,8 @@ export interface UseExerciseTrackerResult {
   exerciseId: ExerciseTypeId;
   activeDefinition: ExerciseDefinition<any, any, any> | null;
   activeSide: AnatomicalSide | null;
+  trackerGeneration: number;
+  getTrackerGeneration: () => number;
   selectionStatus: ExerciseSelectionStatus;
   output: ExerciseFrameOutput<any, any>;
   availableExercises: ExerciseDefinition<any, any, any>[];
@@ -120,6 +122,11 @@ export function useExerciseTracker(
     setRevision((prev) => prev + 1);
   }, []);
 
+  const getTrackerGeneration = useCallback(
+    () => managerRef.current.getTrackerGeneration(),
+    [],
+  );
+
   const output = useMemo<ExerciseFrameOutput<any, any>>(() => {
     const inputsChanged =
       lastInputsRef.current === null ||
@@ -145,6 +152,8 @@ export function useExerciseTracker(
     exerciseId: managerRef.current.getActiveExerciseId(),
     activeDefinition: managerRef.current.getActiveDefinition(),
     activeSide: managerRef.current.getActiveSide(),
+    trackerGeneration: managerRef.current.getTrackerGeneration(),
+    getTrackerGeneration,
     selectionStatus: managerRef.current.getSelectionStatus(),
     output,
     availableExercises: managerRef.current.listAvailableExercises(),
