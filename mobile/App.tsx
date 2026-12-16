@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -10,7 +10,6 @@ import {
   AppStateStatus,
   LayoutChangeEvent,
   Share,
-  Alert,
 } from 'react-native';
 import {
   Camera,
@@ -20,14 +19,19 @@ import {
 import { usePoseTracker } from './src/hooks/usePoseTracker';
 import { useJointAngles } from './src/hooks/useJointAngles';
 import { useExerciseTracker } from './src/hooks/useExerciseTracker';
-import { ExerciseId } from './src/types/exercise';
+import { ExerciseId, type ExerciseTypeId } from './src/types/exercise';
 import {
   createEmptySquatMeasurements,
   isSquatExerciseOutput,
 } from './src/exercises/squatTrackerAdapter';
 import { PoseSkeletonOverlay, Dims } from './src/components/PoseSkeletonOverlay';
 import { PoseAngleLabelsOverlay } from './src/components/PoseAngleLabelsOverlay';
-import { SquatDashboardOverlay } from './src/components/SquatDashboardOverlay';
+import { ExerciseSelector } from './src/components/ExerciseSelector';
+import { ExerciseDashboardOverlay } from './src/components/ExerciseDashboardOverlay';
+import {
+  buildExerciseSelectorOptions,
+  prepareTelemetryForExerciseSwitch,
+} from './src/utils/exerciseDashboardPresentation';
 import { TorsoObservationRecorder } from './src/utils/torsoValidation';
 
 export default function App() {
@@ -68,7 +72,12 @@ export default function App() {
 
   // Track active exercise (defaults to Squat) via modular exercise lifecycle hook
   const {
+    exerciseId,
+    activeDefinition,
+    allExercises,
     output: exerciseOutput,
+    selectExercise,
+    setActiveSide,
     resetReps,
     resetInProgressRep,
   } = useExerciseTracker(measurements, landmarks, frameDimensions, {
@@ -79,12 +88,15 @@ export default function App() {
   const isSquatActive = isSquatExerciseOutput(exerciseOutput);
   const {
     stageResult,
-    counterResult,
     torsoResult,
-    bottomTorsoAngle,
   } = isSquatActive
     ? exerciseOutput.measurements
     : createEmptySquatMeasurements();
+
+  const selectorOptions = useMemo(
+    () => buildExerciseSelectorOptions(allExercises, exerciseId),
+    [allExercises, exerciseId]
+  );
 
   // Opt-in Real-World Torso Observation Telemetry Recorder (STEP 5.3)
   const recorderRef = useRef<TorsoObservationRecorder>(new TorsoObservationRecorder());
@@ -103,6 +115,23 @@ export default function App() {
     }
   }, [isRecording, isSquatActive, stageResult, torsoResult, cameraPosition]);
 
+  const handleSelectExercise = useCallback(
+    (nextExerciseId: ExerciseTypeId) => {
+      const telemetryOutcome = prepareTelemetryForExerciseSwitch(
+        recorderRef.current,
+        isRecording,
+        exerciseId,
+        nextExerciseId
+      );
+      if (telemetryOutcome.didStopRecording) {
+        setIsRecording(false);
+        setRecordedCount(telemetryOutcome.recordedFrameCount);
+      }
+      selectExercise(nextExerciseId);
+    },
+    [isRecording, exerciseId, selectExercise]
+  );
+
   const handleStartRecording = useCallback(() => {
     const actualView =
       torsoResult?.cameraView === 'FRONT'
@@ -116,6 +145,7 @@ export default function App() {
   }, [torsoResult?.cameraView]);
 
   const handleStopRecording = useCallback(() => {
+    recorderRef.current.stopRecording();
     setIsRecording(false);
     const count = recorderRef.current.getObservationCount();
     setRecordedCount(count);
@@ -284,37 +314,47 @@ export default function App() {
 
       {/* Floating HUD & Controls Overlay */}
       <SafeAreaView style={styles.overlayContainer} pointerEvents="box-none">
-        {/* Top Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.headerTitle}>fitnessVision</Text>
-            <Text style={styles.headerSubtitle}>Squat Rep Counter &amp; Pipeline Diagnostics</Text>
+        {/* Top Section: Compact Header + Exercise Selector + Dynamic Dashboard */}
+        <View style={styles.topStack} pointerEvents="box-none">
+          {/* Top Header */}
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.headerTitle}>fitnessVision</Text>
+              <Text style={styles.headerSubtitle}>
+                {activeDefinition?.displayName ?? 'Exercise'} · Experimental Tracking
+              </Text>
+            </View>
+            <View style={styles.badge}>
+              <View style={styles.activeDot} />
+              <Text style={styles.badgeText}>
+                {cameraPosition.toUpperCase()} CAMERA
+              </Text>
+            </View>
           </View>
-          <View style={styles.badge}>
-            <View style={styles.activeDot} />
-            <Text style={styles.badgeText}>
-              {cameraPosition.toUpperCase()} CAMERA
-            </Text>
-          </View>
-        </View>
 
-        {/* Squat Stage & Repetition Counter Dashboard (rendered only for Squat) */}
-        {isSquatActive ? (
-          <SquatDashboardOverlay
-            stageResult={stageResult}
-            counterResult={counterResult}
-            torsoResult={torsoResult}
-            bottomTorsoAngle={bottomTorsoAngle}
+          {/* Registry-Driven Exercise Selector */}
+          <ExerciseSelector
+            options={selectorOptions}
+            onSelectExercise={handleSelectExercise}
+          />
+
+          {/* Dynamic Exercise-Specific Dashboard */}
+          <ExerciseDashboardOverlay
+            output={exerciseOutput}
+            activeDefinition={activeDefinition}
+            isPersonDetected={isTracking}
+            isStale={diagnostics.isStale}
             cameraPosition={cameraPosition}
+            onSelectSide={setActiveSide}
+            onResetReps={resetReps}
             isRecording={isRecording}
             recordedFrameCount={recordedCount}
             onStartRecording={handleStartRecording}
             onStopRecording={handleStopRecording}
             onExportCSV={handleExportCSV}
             onExportJSON={handleExportJSON}
-            onResetReps={resetReps}
           />
-        ) : null}
+        </View>
 
         {/* Live Performance & Pipeline Diagnostics HUD */}
         <View style={styles.hudCard} pointerEvents="none">
@@ -407,6 +447,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: StatusBar.currentHeight ? StatusBar.currentHeight + 8 : 16,
     paddingBottom: 24,
+  },
+  topStack: {
+    width: '100%',
   },
   header: {
     flexDirection: 'row',

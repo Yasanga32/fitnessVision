@@ -7,6 +7,7 @@
  */
 
 import {
+  AnatomicalSide,
   CommonMovementStage,
   ExerciseId,
   ExerciseSelectionReason,
@@ -23,6 +24,8 @@ import type {
   ExerciseTypeId,
 } from '../types/exercise.ts';
 import { CameraView } from '../utils/torsoInclination.ts';
+import { BicepCurlExerciseTracker } from './bicepCurlTracker.ts';
+import { PushUpExerciseTracker } from './pushUpTracker.ts';
 import { defaultExerciseRegistry, type ExerciseRegistry } from './registry.ts';
 
 export interface ExerciseTrackerManagerOptions {
@@ -115,12 +118,17 @@ export class ExerciseTrackerManager {
     exerciseId: ExerciseTypeId,
     options: SelectExerciseOptions = {}
   ): ExerciseSelectionStatus {
-    // Idempotent selection when the same implemented exercise is already active
+    // Same implemented exercise already active: apply any explicit side/arm option
+    // without wiping completed reps; otherwise keep active session intact (idempotent).
     if (
       exerciseId === this.activeExerciseId &&
       this.activeTracker !== null &&
       !options.forceReinitialize
     ) {
+      const requestedSide = this.extractRequestedSide(options.trackerOptions);
+      if (requestedSide !== null) {
+        this.setActiveSide(requestedSide);
+      }
       return { ...this.selectionStatus };
     }
 
@@ -215,6 +223,59 @@ export class ExerciseTrackerManager {
       this.activeTracker.resetSession();
       this.lastOutput = this.activeTracker.getSnapshot();
     }
+  }
+
+  private extractRequestedSide(trackerOptions: unknown): AnatomicalSide | null {
+    if (typeof trackerOptions !== 'object' || trackerOptions === null) {
+      return null;
+    }
+    const opts = trackerOptions as Record<string, unknown>;
+    const candidate = opts.selectedArm ?? opts.selectedSide;
+    if (
+      candidate === AnatomicalSide.LEFT ||
+      candidate === AnatomicalSide.RIGHT
+    ) {
+      return candidate;
+    }
+    return null;
+  }
+
+  /**
+   * Explicitly configure the tracked anatomical arm/side (`LEFT` | `RIGHT`) on
+   * the active tracker when supported (Bicep Curl or Push-Up). Aborts any
+   * incomplete repetition while preserving completed repetitions.
+   * Returns `true` if the active side changed, `false` otherwise.
+   */
+  setActiveSide(side: AnatomicalSide): boolean {
+    if (this.activeTracker instanceof BicepCurlExerciseTracker) {
+      const changed = this.activeTracker.setSelectedArm(side);
+      if (changed) {
+        this.lastOutput = this.activeTracker.getSnapshot();
+      }
+      return changed;
+    }
+    if (this.activeTracker instanceof PushUpExerciseTracker) {
+      const changed = this.activeTracker.setSelectedSide(side);
+      if (changed) {
+        this.lastOutput = this.activeTracker.getSnapshot();
+      }
+      return changed;
+    }
+    return false;
+  }
+
+  /**
+   * Return the active tracked anatomical arm/side (`LEFT` | `RIGHT`) for
+   * single-arm/single-side exercises, or `null` for bilateral/other exercises.
+   */
+  getActiveSide(): AnatomicalSide | null {
+    if (this.activeTracker instanceof BicepCurlExerciseTracker) {
+      return this.activeTracker.getSelectedArm();
+    }
+    if (this.activeTracker instanceof PushUpExerciseTracker) {
+      return this.activeTracker.getSelectedSide();
+    }
+    return null;
   }
 
   getActiveExerciseId(): ExerciseTypeId {

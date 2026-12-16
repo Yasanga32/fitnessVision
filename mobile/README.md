@@ -159,6 +159,9 @@ For the comprehensive validation protocol, threshold analysis, goniometer/video 
 For the modular multi-exercise push-up position-eligibility gate, stage machine, provisional thresholds, and 2D limitations (STEP 6.1.3), see:
 👉 [PUSH_UP_TRACKING.md](./PUSH_UP_TRACKING.md)
 
+For the interactive exercise selector, dynamic dashboard architecture, and telemetry switching behavior (STEP 6.1.4), see:
+👉 [EXERCISE_DASHBOARD.md](./EXERCISE_DASHBOARD.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

@@ -10,6 +10,7 @@ import { useRef, useState, useMemo, useCallback } from 'react';
 import type { Dims, Landmark } from '../types/pose.ts';
 import {
   ExerciseId,
+  type AnatomicalSide,
   type ExerciseDefinition,
   type ExerciseFrameOutput,
   type ExerciseSelectionStatus,
@@ -31,6 +32,8 @@ export interface UseExerciseTrackerOptions {
 
 export interface UseExerciseTrackerResult {
   exerciseId: ExerciseTypeId;
+  activeDefinition: ExerciseDefinition<any, any, any> | null;
+  activeSide: AnatomicalSide | null;
   selectionStatus: ExerciseSelectionStatus;
   output: ExerciseFrameOutput<any, any>;
   availableExercises: ExerciseDefinition<any, any, any>[];
@@ -39,6 +42,7 @@ export interface UseExerciseTrackerResult {
     exerciseId: ExerciseTypeId,
     options?: SelectExerciseOptions
   ) => ExerciseSelectionStatus;
+  setActiveSide: (side: AnatomicalSide) => boolean;
   resetInProgressRep: () => void;
   resetReps: () => void;
   resetSession: () => void;
@@ -74,13 +78,15 @@ export function useExerciseTracker(
   const selectExercise = useCallback(
     (exerciseId: ExerciseTypeId, selectOptions?: SelectExerciseOptions) => {
       const prevId = managerRef.current.getActiveExerciseId();
+      const prevSide = managerRef.current.getActiveSide();
       const willResetSession =
         exerciseId !== prevId || selectOptions?.forceReinitialize === true;
       const status = managerRef.current.selectExercise(
         exerciseId,
         selectOptions
       );
-      if (willResetSession) {
+      const nextSide = managerRef.current.getActiveSide();
+      if (willResetSession || prevSide !== nextSide) {
         onResetSmoothingRef.current?.();
       }
       setRevision((prev) => prev + 1);
@@ -88,6 +94,15 @@ export function useExerciseTracker(
     },
     []
   );
+
+  const setActiveSide = useCallback((side: AnatomicalSide) => {
+    const changed = managerRef.current.setActiveSide(side);
+    if (changed) {
+      onResetSmoothingRef.current?.();
+      setRevision((prev) => prev + 1);
+    }
+    return changed;
+  }, []);
 
   const resetInProgressRep = useCallback(() => {
     managerRef.current.resetInProgressRep();
@@ -128,11 +143,14 @@ export function useExerciseTracker(
 
   return {
     exerciseId: managerRef.current.getActiveExerciseId(),
+    activeDefinition: managerRef.current.getActiveDefinition(),
+    activeSide: managerRef.current.getActiveSide(),
     selectionStatus: managerRef.current.getSelectionStatus(),
     output,
     availableExercises: managerRef.current.listAvailableExercises(),
     allExercises: managerRef.current.listAllExercises(),
     selectExercise,
+    setActiveSide,
     resetInProgressRep,
     resetReps,
     resetSession,
