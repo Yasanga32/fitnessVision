@@ -19,6 +19,7 @@ import {
 import { usePoseTracker } from './src/hooks/usePoseTracker';
 import { useJointAngles } from './src/hooks/useJointAngles';
 import { useExerciseTracker } from './src/hooks/useExerciseTracker';
+import { useExerciseFeedback } from './src/hooks/useExerciseFeedback';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import {
@@ -37,6 +38,7 @@ import { PoseSkeletonOverlay, Dims } from './src/components/PoseSkeletonOverlay'
 import { PoseAngleLabelsOverlay } from './src/components/PoseAngleLabelsOverlay';
 import { ExerciseSelector } from './src/components/ExerciseSelector';
 import { ExerciseDashboardOverlay } from './src/components/ExerciseDashboardOverlay';
+import { ExerciseFeedbackBanner } from './src/components/ExerciseFeedbackBanner';
 import { UnfinishedWorkoutBanner } from './src/components/UnfinishedWorkoutBanner';
 import { WorkoutActiveBanner } from './src/components/WorkoutActiveBanner';
 import { WorkoutSetupModal } from './src/components/WorkoutSetupModal';
@@ -90,6 +92,7 @@ export default function App() {
   const {
     exerciseId,
     activeDefinition,
+    activeSide,
     availableExercises,
     allExercises,
     trackerGeneration,
@@ -195,6 +198,18 @@ export default function App() {
     onSetTrackerSide: setActiveSide,
   });
 
+  // Real-Time Generic Exercise Feedback Engine Hook (STEP 6.1.6)
+  const feedback = useExerciseFeedback({
+    exerciseId,
+    trackerGeneration,
+    output: exerciseOutput,
+    isPersonDetected: isTracking,
+    isStale: diagnostics.isStale,
+    selectedSide: activeSide,
+    workoutSession: workout.session,
+    lastWorkoutEvent: workout.lastWorkoutEvent,
+  });
+
   const handleSideSelection = useCallback(
     (side: AnatomicalSide) => {
       if (workout.isWorkoutActive) {
@@ -282,8 +297,9 @@ export default function App() {
     resetPose();
     resetSmoother();
     resetInProgressRep();
+    feedback.resetForCameraSwitch();
     setCameraPosition((prev) => (prev === 'front' ? 'back' : 'front'));
-  }, [resetPose, resetSmoother, resetInProgressRep]);
+  }, [resetPose, resetSmoother, resetInProgressRep, feedback.resetForCameraSwitch]);
 
   // Capture preview layout dimensions for coordinate transformation
   const handleLayout = useCallback(
@@ -484,6 +500,9 @@ export default function App() {
               }
             />
           )}
+
+          {/* Real-Time Visual Feedback Banner (STEP 6.1.6) */}
+          <ExerciseFeedbackBanner evaluation={feedback.result} />
 
           {/* Dynamic Exercise-Specific Dashboard */}
           <ExerciseDashboardOverlay

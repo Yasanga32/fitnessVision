@@ -23,6 +23,7 @@ import type {
   WorkoutDurationBreakdown,
   WorkoutHistoryEntry,
   WorkoutSession,
+  WorkoutSessionEvent,
   WorkoutSummary,
 } from '../types/workout.ts';
 import { WorkoutRepository } from '../workouts/workoutRepository.ts';
@@ -48,6 +49,7 @@ export interface UseWorkoutSessionParams {
 
 export interface UseWorkoutSessionResult {
   session: WorkoutSession | null;
+  lastWorkoutEvent: WorkoutSessionEvent | null;
   isHydrated: boolean;
   isWorkoutActive: boolean;
   isActiveSet: boolean;
@@ -108,6 +110,8 @@ export function useWorkoutSession(
   }
 
   const [session, setSession] = useState<WorkoutSession | null>(null);
+  const [lastWorkoutEvent, setLastWorkoutEvent] =
+    useState<WorkoutSessionEvent | null>(null);
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
   const [liveDurations, setLiveDurations] = useState<WorkoutDurationBreakdown>(() =>
     managerRef.current!.getLiveDurations(),
@@ -200,6 +204,7 @@ export function useWorkoutSession(
     );
     if (result.deltaReps > 0 && result.session) {
       setSession(result.session);
+      if (result.event) setLastWorkoutEvent(result.event);
       persistSnapshotIfUnfinished(result.session);
     }
   }, [
@@ -228,6 +233,7 @@ export function useWorkoutSession(
         if (tickRes.session) {
           setSession(tickRes.session);
           if (tickRes.event?.type === 'REST_COMPLETED') {
+            setLastWorkoutEvent(tickRes.event);
             persistSnapshotIfUnfinished(tickRes.session);
           }
         }
@@ -304,6 +310,7 @@ export function useWorkoutSession(
       setSaveError(null);
       setLastActionError(null);
       setSession(started.session);
+      if (started.event) setLastWorkoutEvent(started.event);
       setLiveDurations(managerRef.current!.getLiveDurations());
       persistSnapshotIfUnfinished(started.session);
       return true;
@@ -337,6 +344,7 @@ export function useWorkoutSession(
 
     setLastActionError(null);
     setSession(res.session);
+    if (res.event) setLastWorkoutEvent(res.event);
     setLiveDurations(managerRef.current!.getLiveDurations());
     persistSnapshotIfUnfinished(res.session);
     return true;
@@ -357,6 +365,7 @@ export function useWorkoutSession(
       onResetTrackerForSet();
       setLastActionError(null);
       setSession(res.session);
+      if (res.event) setLastWorkoutEvent(res.event);
       setLiveDurations(managerRef.current!.getLiveDurations());
       persistSnapshotIfUnfinished(res.session);
       return true;
@@ -548,6 +557,7 @@ export function useWorkoutSession(
       onResetTrackerForSet();
       setLastActionError(null);
       setSession(res.session);
+      if (res.event) setLastWorkoutEvent(res.event);
       setLiveDurations(managerRef.current!.getLiveDurations());
       setCompletedSummary(res.summary);
 
@@ -636,6 +646,7 @@ export function useWorkoutSession(
 
   return {
     session,
+    lastWorkoutEvent,
     isHydrated,
     isWorkoutActive,
     isActiveSet: session?.status === WorkoutSessionStatus.ACTIVE_SET,
