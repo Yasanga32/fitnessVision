@@ -38,6 +38,10 @@ import {
   BicepCurlStage,
   DEFAULT_BICEP_CURL_ARM,
 } from '../utils/bicepCurlStage.ts';
+import {
+  DEFAULT_PUSH_UP_SIDE,
+  PushUpStage,
+} from '../utils/pushUpStage.ts';
 import { CameraView } from '../utils/torsoInclination.ts';
 import {
   SquatExerciseTracker,
@@ -49,6 +53,12 @@ import {
   type BicepCurlExerciseMeasurements,
   type BicepCurlExerciseTrackerOptions,
 } from './bicepCurlTracker.ts';
+import {
+  PUSH_UP_BODY_LINE_MEASUREMENT_KEY,
+  PushUpExerciseTracker,
+  type PushUpExerciseTrackerOptions,
+  type PushUpMeasurements,
+} from './pushUpTracker.ts';
 
 export type TrackerCreationResult<
   TStage extends string = string,
@@ -166,40 +176,73 @@ export const BICEP_CURL_EXERCISE_DEFINITION: ExerciseDefinition<
   ],
 };
 
-export const PUSH_UP_PLACEHOLDER_DEFINITION: ExerciseDefinition = {
+export const PUSH_UP_EXERCISE_DEFINITION: ExerciseDefinition<
+  PushUpStage,
+  PushUpMeasurements,
+  PushUpExerciseTrackerOptions
+> = {
   id: ExerciseId.PUSH_UP,
   displayName: 'Push-Up',
-  description: 'Placeholder registration for future push-up tracking.',
+  description:
+    'Standard floor push-up position gating, stage detection, and repetition counting (experimental SIDE camera view preferred; no camera view is physically validated).',
   requiredLandmarks: [
     LEFT_SHOULDER,
-    RIGHT_SHOULDER,
     LEFT_ELBOW,
-    RIGHT_ELBOW,
     LEFT_WRIST,
-    RIGHT_WRIST,
     LEFT_HIP,
-    RIGHT_HIP,
     LEFT_KNEE,
-    RIGHT_KNEE,
     LEFT_ANKLE,
+    RIGHT_SHOULDER,
+    RIGHT_ELBOW,
+    RIGHT_WRIST,
+    RIGHT_HIP,
+    RIGHT_KNEE,
     RIGHT_ANKLE,
   ],
   requiredMeasurements: [
     ExerciseMeasurementKey.LEFT_ELBOW_ANGLE,
     ExerciseMeasurementKey.RIGHT_ELBOW_ANGLE,
+  ],
+  optionalMeasurements: [
     ExerciseMeasurementKey.LEFT_HIP_ANGLE,
     ExerciseMeasurementKey.RIGHT_HIP_ANGLE,
+    ExerciseMeasurementKey.LEFT_KNEE_ANGLE,
+    ExerciseMeasurementKey.RIGHT_KNEE_ANGLE,
+    PUSH_UP_BODY_LINE_MEASUREMENT_KEY,
   ],
-  optionalMeasurements: [ExerciseMeasurementKey.TORSO_INCLINATION],
-  supportedCameraViews: [CameraView.SIDE, CameraView.THREE_QUARTER],
-  isImplemented: false,
-  createTracker: null,
+  supportedCameraViews: [CameraView.SIDE],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.SIDE],
+    unvalidatedViews: [
+      CameraView.SIDE,
+      CameraView.THREE_QUARTER,
+      CameraView.FRONT,
+    ],
+    notes:
+      'SIDE is the preferred experimental camera view for standard floor push-ups. No camera view has undergone physical device validation yet.',
+  },
+  armConfiguration: {
+    supportedArms: [AnatomicalSide.LEFT, AnatomicalSide.RIGHT],
+    defaultArm: DEFAULT_PUSH_UP_SIDE,
+    supportedModes: [ArmTrackingMode.SINGLE_ARM],
+    defaultMode: ArmTrackingMode.SINGLE_ARM,
+    requiresOnlySelectedArmInSingleMode: true,
+  },
+  isImplemented: true,
+  createTracker: (options?: PushUpExerciseTrackerOptions) =>
+    new PushUpExerciseTracker(options),
   resetBehavior: {
     onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
     onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
     onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
   },
-  stages: [],
+  stages: [
+    PushUpStage.TOP,
+    PushUpStage.DESCENDING,
+    PushUpStage.BOTTOM,
+    PushUpStage.ASCENDING,
+    PushUpStage.UNKNOWN,
+  ],
 };
 
 export class ExerciseRegistry {
@@ -321,7 +364,7 @@ export function createDefaultExerciseRegistry(): ExerciseRegistry {
   const registry = new ExerciseRegistry();
   registry.register(SQUAT_EXERCISE_DEFINITION);
   registry.register(BICEP_CURL_EXERCISE_DEFINITION);
-  registry.register(PUSH_UP_PLACEHOLDER_DEFINITION);
+  registry.register(PUSH_UP_EXERCISE_DEFINITION);
   return registry;
 }
 

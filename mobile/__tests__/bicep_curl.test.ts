@@ -757,7 +757,7 @@ console.log('\n=== SCENARIOS 22–26: Arm Selection, Registry & Squat<->Curl Swi
       regDef.armConfiguration?.requiresOnlySelectedArmInSingleMode === true,
     '[25] Arm configuration metadata accurately describes single-arm tracking'
   );
-  assert(!defaultExerciseRegistry.isAvailable(ExerciseId.PUSH_UP), '[25] push_up remains unavailable placeholder');
+  assert(defaultExerciseRegistry.isAvailable(ExerciseId.PUSH_UP), '[25] push_up is also available alongside squat and bicep_curl');
   assert(
     DEFAULT_BICEP_CURL_STAGE_CONFIG.extendedEnterDeg === 155 &&
       DEFAULT_BICEP_CURL_STAGE_CONFIG.extendedExitDeg === 145 &&

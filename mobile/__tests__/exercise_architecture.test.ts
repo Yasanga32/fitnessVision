@@ -35,7 +35,7 @@ import {
   BICEP_CURL_EXERCISE_DEFINITION,
   ExerciseRegistry,
   ExerciseTrackerManager,
-  PUSH_UP_PLACEHOLDER_DEFINITION,
+  PUSH_UP_EXERCISE_DEFINITION,
   SQUAT_EXERCISE_DEFINITION,
   SquatExerciseTracker,
   createDefaultExerciseRegistry,
@@ -364,13 +364,16 @@ console.log('=== TEST SUITE 1: Exercise Registry Behavior ===');
   const available = defaultExerciseRegistry.listAvailable();
 
   assert(all.length === 3, 'Default registry contains 3 registered exercises');
-  assert(available.length === 2, 'Default registry has 2 implemented exercises (squat, bicep_curl)');
+  assert(
+    available.length === 3,
+    'Default registry has 3 implemented exercises (squat, bicep_curl, push_up)'
+  );
   assert(defaultExerciseRegistry.has(ExerciseId.SQUAT), 'Squat is registered');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.SQUAT), 'Squat is available/implemented');
   assert(defaultExerciseRegistry.has(ExerciseId.BICEP_CURL), 'Bicep curl is registered');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.BICEP_CURL), 'Bicep curl is available/implemented');
-  assert(defaultExerciseRegistry.has(ExerciseId.PUSH_UP), 'Push-up placeholder is registered');
-  assert(!defaultExerciseRegistry.isAvailable(ExerciseId.PUSH_UP), 'Push-up placeholder is unavailable');
+  assert(defaultExerciseRegistry.has(ExerciseId.PUSH_UP), 'Push-up is registered');
+  assert(defaultExerciseRegistry.isAvailable(ExerciseId.PUSH_UP), 'Push-up is available/implemented');
 
   const squatDef = defaultExerciseRegistry.get(ExerciseId.SQUAT)!;
   assert(squatDef.displayName === 'Squat', 'Squat displayName matches');
@@ -381,9 +384,10 @@ console.log('=== TEST SUITE 1: Exercise Registry Behavior ===');
     'Squat exercise switch policy resets session'
   );
   assert(
-    typeof BICEP_CURL_EXERCISE_DEFINITION.createTracker === 'function' &&
-      PUSH_UP_PLACEHOLDER_DEFINITION.createTracker === null,
-    'Bicep curl has factory while push-up placeholder has null factory'
+    typeof SQUAT_EXERCISE_DEFINITION.createTracker === 'function' &&
+      typeof BICEP_CURL_EXERCISE_DEFINITION.createTracker === 'function' &&
+      typeof PUSH_UP_EXERCISE_DEFINITION.createTracker === 'function',
+    'All three production exercises provide createTracker factories'
   );
 
   // Custom registry tests
@@ -437,12 +441,30 @@ console.log('=== TEST SUITE 1: Exercise Registry Behavior ===');
   const notRegRes = customReg.tryCreateTracker('non_existent');
   assert(!notRegRes.ok && notRegRes.reason === ExerciseSelectionReason.NOT_REGISTERED, 'Unregistered tracker creation reports NOT_REGISTERED');
 
-  const notImplRes = customReg.tryCreateTracker(ExerciseId.PUSH_UP);
+  // Register an isolated test-only unimplemented placeholder definition
+  const testPlaceholderDef: ExerciseDefinition = {
+    id: 'test_unimplemented_placeholder',
+    displayName: 'Test Unimplemented Exercise',
+    requiredLandmarks: [11, 12],
+    requiredMeasurements: [ExerciseMeasurementKey.LEFT_ELBOW_ANGLE],
+    supportedCameraViews: [CameraView.SIDE],
+    isImplemented: false,
+    createTracker: null,
+    resetBehavior: {
+      onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+      onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+      onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+    },
+    stages: [],
+  };
+  customReg.register(testPlaceholderDef);
+
+  const notImplRes = customReg.tryCreateTracker('test_unimplemented_placeholder');
   assert(!notImplRes.ok && notImplRes.reason === ExerciseSelectionReason.NOT_IMPLEMENTED, 'Placeholder tracker creation reports NOT_IMPLEMENTED');
 
   let createThrew = false;
   try {
-    customReg.createTracker(ExerciseId.PUSH_UP);
+    customReg.createTracker('test_unimplemented_placeholder');
   } catch {
     createThrew = true;
   }
@@ -454,7 +476,23 @@ console.log('=== TEST SUITE 1: Exercise Registry Behavior ===');
 // ===========================================================================
 console.log('\n=== TEST SUITE 2: Exercise Selection & Unsupported Handling ===');
 {
-  const manager = new ExerciseTrackerManager();
+  const testRegWithPlaceholder = createDefaultExerciseRegistry();
+  testRegWithPlaceholder.register({
+    id: 'test_unimplemented_placeholder',
+    displayName: 'Test Unimplemented Exercise',
+    requiredLandmarks: [11, 12],
+    requiredMeasurements: [ExerciseMeasurementKey.LEFT_ELBOW_ANGLE],
+    supportedCameraViews: [CameraView.SIDE],
+    isImplemented: false,
+    createTracker: null,
+    resetBehavior: {
+      onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+      onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+      onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+    },
+    stages: [],
+  });
+  const manager = new ExerciseTrackerManager({ registry: testRegWithPlaceholder });
   assert(manager.getActiveExerciseId() === ExerciseId.SQUAT, 'Manager defaults to squat');
   const initStatus = manager.getSelectionStatus();
   assert(initStatus.isSupported && initStatus.isImplemented && initStatus.reason === null, 'Default squat selection status is valid');
@@ -476,16 +514,16 @@ console.log('\n=== TEST SUITE 2: Exercise Selection & Unsupported Handling ===')
   manager.selectExercise(ExerciseId.SQUAT, { forceReinitialize: true });
   assert(manager.getSnapshot().repetition.reps === 0, 'forceReinitialize resets squat session');
 
-  // Select placeholder push_up
-  const pushupSel = manager.selectExercise(ExerciseId.PUSH_UP);
+  // Select test-only unimplemented placeholder
+  const placeholderSel = manager.selectExercise('test_unimplemented_placeholder');
   assert(
-    pushupSel.isSupported && !pushupSel.isImplemented && pushupSel.reason === ExerciseSelectionReason.NOT_IMPLEMENTED,
+    placeholderSel.isSupported && !placeholderSel.isImplemented && placeholderSel.reason === ExerciseSelectionReason.NOT_IMPLEMENTED,
     'Selecting placeholder reports supported=true, implemented=false, NOT_IMPLEMENTED'
   );
-  const pushupOut = manager.update(makeSquatFrame(175, 172, tNext));
-  assert(pushupOut.lifecycleStatus === TrackerLifecycleStatus.UNSUPPORTED, 'Placeholder update yields UNSUPPORTED lifecycle');
-  assert(pushupOut.stage.stage === CommonMovementStage.UNSUPPORTED, 'Placeholder update yields UNSUPPORTED stage');
-  assert(pushupOut.repetition.reps === 0, 'Placeholder update has 0 reps');
+  const placeholderOut = manager.update(makeSquatFrame(175, 172, tNext));
+  assert(placeholderOut.lifecycleStatus === TrackerLifecycleStatus.UNSUPPORTED, 'Placeholder update yields UNSUPPORTED lifecycle');
+  assert(placeholderOut.stage.stage === CommonMovementStage.UNSUPPORTED, 'Placeholder update yields UNSUPPORTED stage');
+  assert(placeholderOut.repetition.reps === 0, 'Placeholder update has 0 reps');
 
   // Select unregistered exercise
   const unknownSel = manager.selectExercise('burpee');
@@ -574,8 +612,23 @@ console.log('\n=== TEST SUITE 3: Exercise Switching & State Isolation ===');
     assert(false, 'Expected squat output');
   }
 
-  // Switch squat -> unavailable placeholder -> squat clears in-progress state
-  manager.selectExercise(ExerciseId.PUSH_UP);
+  // Switch squat -> test-only unavailable placeholder -> squat clears in-progress state
+  reg.register({
+    id: 'test_unimplemented_placeholder',
+    displayName: 'Test Unimplemented Exercise',
+    requiredLandmarks: [11, 12],
+    requiredMeasurements: [ExerciseMeasurementKey.LEFT_ELBOW_ANGLE],
+    supportedCameraViews: [CameraView.SIDE],
+    isImplemented: false,
+    createTracker: null,
+    resetBehavior: {
+      onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+      onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+      onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+    },
+    stages: [],
+  });
+  manager.selectExercise('test_unimplemented_placeholder');
   manager.selectExercise(ExerciseId.SQUAT);
   assert(manager.getSnapshot().repetition.reps === 0, 'Switching via placeholder isolates squat session');
 }
@@ -585,7 +638,23 @@ console.log('\n=== TEST SUITE 3: Exercise Switching & State Isolation ===');
 // ===========================================================================
 console.log('\n=== TEST SUITE 4: Tracking Loss & Reset Behavior ===');
 {
-  const manager = new ExerciseTrackerManager();
+  const testRegWithPlaceholder = createDefaultExerciseRegistry();
+  testRegWithPlaceholder.register({
+    id: 'test_unimplemented_placeholder',
+    displayName: 'Test Unimplemented Exercise',
+    requiredLandmarks: [11, 12],
+    requiredMeasurements: [ExerciseMeasurementKey.LEFT_ELBOW_ANGLE],
+    supportedCameraViews: [CameraView.SIDE],
+    isImplemented: false,
+    createTracker: null,
+    resetBehavior: {
+      onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+      onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+      onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+    },
+    stages: [],
+  });
+  const manager = new ExerciseTrackerManager({ registry: testRegWithPlaceholder });
   let t = runSquatRep(manager, 0.0, 32);
   assert(manager.getSnapshot().repetition.reps === 1, '1 squat rep completed');
 
