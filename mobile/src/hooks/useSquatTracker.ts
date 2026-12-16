@@ -2,28 +2,17 @@
  * React hook connecting reliable smoothed joint angles, torso inclination measurement,
  * squat state machine, and repetition counter.
  *
- * Keeps movement detection, technique measurement, and counting independent from camera hardware and UI.
+ * Delegates internally to `SquatExerciseTracker` while preserving the existing
+ * `UseSquatTrackerResult` API for backward compatibility.
  */
 
-import { useRef, useMemo, useCallback } from 'react';
-import type { Landmark, Dims } from '../types/pose';
-import { JointAngleMeasurement } from '../utils/angles';
-import {
-  SquatStage,
-  SquatStageConfig,
-  SquatStageResult,
-  SquatStageDetector,
-} from '../utils/squatStage';
-import {
-  SquatCounterResult,
-  SquatRepCounter,
-} from '../utils/squatCounter';
-import {
-  TorsoInclinationResult,
-  measureTorsoInclination,
-  CameraView,
-} from '../utils/torsoInclination';
-import { AngleSmoother } from '../utils/smoothing';
+import { useRef, useState, useMemo, useCallback } from 'react';
+import type { Landmark, Dims } from '../types/pose.ts';
+import type { JointAngleMeasurement } from '../utils/angles.ts';
+import type { SquatStageConfig, SquatStageResult } from '../utils/squatStage.ts';
+import type { SquatCounterResult } from '../utils/squatCounter.ts';
+import type { TorsoInclinationResult } from '../utils/torsoInclination.ts';
+import { SquatExerciseTracker } from '../exercises/squatTrackerAdapter.ts';
 
 export interface UseSquatTrackerOptions {
   config?: Partial<SquatStageConfig>;
@@ -46,91 +35,63 @@ export function useSquatTracker(
   frameDimensions: Dims | null = null,
   options: UseSquatTrackerOptions = {}
 ): UseSquatTrackerResult {
-  const detectorRef = useRef<SquatStageDetector>(new SquatStageDetector(options.config));
-  const counterRef = useRef<SquatRepCounter>(new SquatRepCounter());
-  const torsoSmootherRef = useRef<AngleSmoother>(new AngleSmoother(options.torsoAlpha ?? 0.45));
-  const bottomTorsoAngleRef = useRef<number | null>(null);
+  const trackerRef = useRef<SquatExerciseTracker>(
+    new SquatExerciseTracker({
+      stageConfig: options.config,
+      torsoAlpha: options.torsoAlpha,
+    })
+  );
+
+  const [revision, setRevision] = useState<number>(0);
+
+  const lastInputsRef = useRef<{
+    measurements: JointAngleMeasurement[];
+    landmarks: Landmark[] | null;
+    frameDimensions: Dims | null;
+  } | null>(null);
 
   const resetReps = useCallback(() => {
-    counterRef.current.reset();
-    bottomTorsoAngleRef.current = null;
+    trackerRef.current.resetReps();
+    setRevision((prev) => prev + 1);
   }, []);
 
   const resetTracking = useCallback(() => {
-    detectorRef.current.reset();
-    counterRef.current.update('UNKNOWN');
-    torsoSmootherRef.current.reset('Torso');
-    bottomTorsoAngleRef.current = null;
+    trackerRef.current.resetInProgressRep();
+    setRevision((prev) => prev + 1);
   }, []);
 
   const resetAll = useCallback(() => {
-    detectorRef.current.reset();
-    counterRef.current.reset();
-    torsoSmootherRef.current.resetAll();
-    bottomTorsoAngleRef.current = null;
+    trackerRef.current.resetSession();
+    setRevision((prev) => prev + 1);
   }, []);
 
   const { stageResult, counterResult, torsoResult, bottomTorsoAngle } = useMemo(() => {
-    const nowSec = performance.now() / 1000.0;
+    const inputsChanged =
+      lastInputsRef.current === null ||
+      lastInputsRef.current.measurements !== measurements ||
+      lastInputsRef.current.landmarks !== landmarks ||
+      lastInputsRef.current.frameDimensions !== frameDimensions;
 
-    // 1. Extract smoothed knee and hip angles if reliable
-    let leftKnee: number | null = null;
-    let rightKnee: number | null = null;
-    let leftHip: number | null = null;
-    let rightHip: number | null = null;
-
-    for (const m of measurements) {
-      if (m.key === 'L-Knee' && m.reliability.isReliable) {
-        leftKnee = m.smoothedAngle;
-      } else if (m.key === 'R-Knee' && m.reliability.isReliable) {
-        rightKnee = m.smoothedAngle;
-      } else if (m.key === 'L-Hip' && m.reliability.isReliable) {
-        leftHip = m.smoothedAngle;
-      } else if (m.key === 'R-Hip' && m.reliability.isReliable) {
-        rightHip = m.smoothedAngle;
-      }
-    }
-
-    // 2. Update squat movement stage state machine
-    const stageRes = detectorRef.current.update(
-      leftKnee,
-      rightKnee,
-      leftHip,
-      rightHip,
-      nowSec
-    );
-
-    // 3. Update repetition counter
-    const counterRes = counterRef.current.update(stageRes);
-
-    // 4. Measure torso inclination angle and camera viewpoint
-    const frameW = frameDimensions?.width ?? 0;
-    const frameH = frameDimensions?.height ?? 0;
-    const torsoRes = measureTorsoInclination(
-      landmarks ?? [],
-      frameW,
-      frameH,
-      torsoSmootherRef.current
-    );
-
-    // 5. Track torso inclination at the BOTTOM of the squat
-    if (stageRes.stage === 'BOTTOM') {
-      const currentTorso = torsoRes.smoothedAngle ?? torsoRes.rawAngle;
-      if (torsoRes.isReliable && currentTorso !== null) {
-        bottomTorsoAngleRef.current = Math.round(currentTorso);
-      }
-    } else if (stageRes.stage === 'STANDING' && !counterRes.isCounting) {
-      // Rep completed or idle in standing
-      // Keep previous rep's bottom angle until next rep starts, or reset if idle
-    }
+    const snapshot = inputsChanged
+      ? (() => {
+          lastInputsRef.current = { measurements, landmarks, frameDimensions };
+          const nowSec = performance.now() / 1000.0;
+          return trackerRef.current.update({
+            landmarks,
+            frameDimensions,
+            jointAngles: measurements,
+            timestampSec: nowSec,
+          });
+        })()
+      : trackerRef.current.getSnapshot();
 
     return {
-      stageResult: stageRes,
-      counterResult: counterRes,
-      torsoResult: torsoRes,
-      bottomTorsoAngle: bottomTorsoAngleRef.current,
+      stageResult: snapshot.measurements.stageResult,
+      counterResult: snapshot.measurements.counterResult,
+      torsoResult: snapshot.measurements.torsoResult,
+      bottomTorsoAngle: snapshot.measurements.bottomTorsoAngle,
     };
-  }, [measurements, landmarks, frameDimensions]);
+  }, [measurements, landmarks, frameDimensions, revision]);
 
   return {
     stageResult,

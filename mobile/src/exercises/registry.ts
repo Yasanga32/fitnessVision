@@ -1,0 +1,297 @@
+/**
+ * Centralized Exercise Registry.
+ *
+ * Registers independent exercise definitions, required landmarks/measurements,
+ * supported camera viewpoints, reset policies, and tracker factories.
+ */
+
+import {
+  ExerciseId,
+  ExerciseMeasurementKey,
+  ExerciseResetPolicy,
+  ExerciseSelectionReason,
+} from '../types/exercise.ts';
+import type {
+  ExerciseDefinition,
+  ExerciseSelectionReason as ExerciseSelectionReasonType,
+  ExerciseTracker,
+  ExerciseTypeId,
+} from '../types/exercise.ts';
+import {
+  LEFT_ANKLE,
+  LEFT_ELBOW,
+  LEFT_HIP,
+  LEFT_KNEE,
+  LEFT_SHOULDER,
+  LEFT_WRIST,
+  RIGHT_ANKLE,
+  RIGHT_ELBOW,
+  RIGHT_HIP,
+  RIGHT_KNEE,
+  RIGHT_SHOULDER,
+  RIGHT_WRIST,
+} from '../utils/angles.ts';
+import { SquatStage } from '../utils/squatStage.ts';
+import { CameraView } from '../utils/torsoInclination.ts';
+import {
+  SquatExerciseTracker,
+  type SquatExerciseMeasurements,
+  type SquatExerciseTrackerOptions,
+} from './squatTrackerAdapter.ts';
+
+export type TrackerCreationResult<
+  TStage extends string = string,
+  TMeasurements = Record<string, unknown>,
+> =
+  | {
+      ok: true;
+      tracker: ExerciseTracker<TStage, TMeasurements>;
+      definition: ExerciseDefinition<TStage, TMeasurements>;
+    }
+  | {
+      ok: false;
+      reason: ExerciseSelectionReasonType;
+      definition?: ExerciseDefinition<TStage, TMeasurements>;
+      message: string;
+    };
+
+export const SQUAT_EXERCISE_DEFINITION: ExerciseDefinition<
+  SquatStage,
+  SquatExerciseMeasurements,
+  SquatExerciseTrackerOptions
+> = {
+  id: ExerciseId.SQUAT,
+  displayName: 'Squat',
+  description:
+    'Rule-based squat stage detection, repetition counting, and 2D torso inclination tracking.',
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    RIGHT_SHOULDER,
+    LEFT_HIP,
+    RIGHT_HIP,
+    LEFT_KNEE,
+    RIGHT_KNEE,
+    LEFT_ANKLE,
+    RIGHT_ANKLE,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_KNEE_ANGLE,
+    ExerciseMeasurementKey.RIGHT_KNEE_ANGLE,
+    ExerciseMeasurementKey.LEFT_HIP_ANGLE,
+    ExerciseMeasurementKey.RIGHT_HIP_ANGLE,
+  ],
+  optionalMeasurements: [ExerciseMeasurementKey.TORSO_INCLINATION],
+  supportedCameraViews: [
+    CameraView.SIDE,
+    CameraView.THREE_QUARTER,
+    CameraView.FRONT,
+  ],
+  isImplemented: true,
+  createTracker: (options?: SquatExerciseTrackerOptions) =>
+    new SquatExerciseTracker(options),
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [
+    SquatStage.STANDING,
+    SquatStage.DESCENDING,
+    SquatStage.BOTTOM,
+    SquatStage.ASCENDING,
+    SquatStage.UNKNOWN,
+  ],
+};
+
+export const BICEP_CURL_PLACEHOLDER_DEFINITION: ExerciseDefinition = {
+  id: ExerciseId.BICEP_CURL,
+  displayName: 'Bicep Curl',
+  description: 'Placeholder registration for STEP 6.1.2 bicep curl tracking.',
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    RIGHT_SHOULDER,
+    LEFT_ELBOW,
+    RIGHT_ELBOW,
+    LEFT_WRIST,
+    RIGHT_WRIST,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_ELBOW_ANGLE,
+    ExerciseMeasurementKey.RIGHT_ELBOW_ANGLE,
+  ],
+  optionalMeasurements: [ExerciseMeasurementKey.TORSO_INCLINATION],
+  supportedCameraViews: [
+    CameraView.SIDE,
+    CameraView.THREE_QUARTER,
+    CameraView.FRONT,
+  ],
+  isImplemented: false,
+  createTracker: null,
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [],
+};
+
+export const PUSH_UP_PLACEHOLDER_DEFINITION: ExerciseDefinition = {
+  id: ExerciseId.PUSH_UP,
+  displayName: 'Push-Up',
+  description: 'Placeholder registration for future push-up tracking.',
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    RIGHT_SHOULDER,
+    LEFT_ELBOW,
+    RIGHT_ELBOW,
+    LEFT_WRIST,
+    RIGHT_WRIST,
+    LEFT_HIP,
+    RIGHT_HIP,
+    LEFT_KNEE,
+    RIGHT_KNEE,
+    LEFT_ANKLE,
+    RIGHT_ANKLE,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_ELBOW_ANGLE,
+    ExerciseMeasurementKey.RIGHT_ELBOW_ANGLE,
+    ExerciseMeasurementKey.LEFT_HIP_ANGLE,
+    ExerciseMeasurementKey.RIGHT_HIP_ANGLE,
+  ],
+  optionalMeasurements: [ExerciseMeasurementKey.TORSO_INCLINATION],
+  supportedCameraViews: [CameraView.SIDE, CameraView.THREE_QUARTER],
+  isImplemented: false,
+  createTracker: null,
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [],
+};
+
+export class ExerciseRegistry {
+  private definitions = new Map<
+    ExerciseTypeId,
+    ExerciseDefinition<any, any, any>
+  >();
+
+  register<
+    TStage extends string = string,
+    TMeasurements = Record<string, unknown>,
+    TOptions = unknown,
+  >(
+    definition: ExerciseDefinition<TStage, TMeasurements, TOptions>,
+    options: { overwrite?: boolean } = {}
+  ): void {
+    if (!definition.id || definition.id.trim().length === 0) {
+      throw new Error('Exercise definition must specify a non-empty id.');
+    }
+    if (!definition.displayName || definition.displayName.trim().length === 0) {
+      throw new Error(
+        `Exercise "${definition.id}" must specify a non-empty displayName.`
+      );
+    }
+    if (
+      definition.isImplemented &&
+      typeof definition.createTracker !== 'function'
+    ) {
+      throw new Error(
+        `Implemented exercise "${definition.id}" must provide a createTracker factory.`
+      );
+    }
+    if (!options.overwrite && this.definitions.has(definition.id)) {
+      throw new Error(
+        `Exercise "${definition.id}" is already registered. Pass { overwrite: true } to replace it.`
+      );
+    }
+
+    const normalized: ExerciseDefinition<TStage, TMeasurements, TOptions> = {
+      ...definition,
+      createTracker: definition.isImplemented ? definition.createTracker : null,
+    };
+    this.definitions.set(definition.id, normalized);
+  }
+
+  unregister(id: ExerciseTypeId): boolean {
+    return this.definitions.delete(id);
+  }
+
+  get(id: ExerciseTypeId): ExerciseDefinition<any, any, any> | undefined {
+    return this.definitions.get(id);
+  }
+
+  has(id: ExerciseTypeId): boolean {
+    return this.definitions.has(id);
+  }
+
+  isAvailable(id: ExerciseTypeId): boolean {
+    const def = this.definitions.get(id);
+    return (
+      def !== undefined &&
+      def.isImplemented === true &&
+      typeof def.createTracker === 'function'
+    );
+  }
+
+  listAll(): ExerciseDefinition<any, any, any>[] {
+    return Array.from(this.definitions.values());
+  }
+
+  listAvailable(): ExerciseDefinition<any, any, any>[] {
+    return this.listAll().filter(
+      (def) => def.isImplemented && typeof def.createTracker === 'function'
+    );
+  }
+
+  tryCreateTracker(
+    id: ExerciseTypeId,
+    options?: unknown
+  ): TrackerCreationResult<any, any> {
+    const def = this.definitions.get(id);
+    if (!def) {
+      return {
+        ok: false,
+        reason: ExerciseSelectionReason.NOT_REGISTERED,
+        message: `Exercise "${id}" is not registered.`,
+      };
+    }
+
+    if (!def.isImplemented || typeof def.createTracker !== 'function') {
+      return {
+        ok: false,
+        reason: ExerciseSelectionReason.NOT_IMPLEMENTED,
+        definition: def,
+        message: `Exercise "${def.displayName}" (${def.id}) is registered as a placeholder and not yet implemented.`,
+      };
+    }
+
+    return {
+      ok: true,
+      tracker: def.createTracker(options),
+      definition: def,
+    };
+  }
+
+  createTracker(
+    id: ExerciseTypeId,
+    options?: unknown
+  ): ExerciseTracker<any, any> {
+    const result = this.tryCreateTracker(id, options);
+    if (!result.ok) {
+      throw new Error(result.message);
+    }
+    return result.tracker;
+  }
+}
+
+export function createDefaultExerciseRegistry(): ExerciseRegistry {
+  const registry = new ExerciseRegistry();
+  registry.register(SQUAT_EXERCISE_DEFINITION);
+  registry.register(BICEP_CURL_PLACEHOLDER_DEFINITION);
+  registry.register(PUSH_UP_PLACEHOLDER_DEFINITION);
+  return registry;
+}
+
+export const defaultExerciseRegistry = createDefaultExerciseRegistry();

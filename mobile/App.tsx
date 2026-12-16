@@ -19,7 +19,12 @@ import {
 } from 'react-native-vision-camera';
 import { usePoseTracker } from './src/hooks/usePoseTracker';
 import { useJointAngles } from './src/hooks/useJointAngles';
-import { useSquatTracker } from './src/hooks/useSquatTracker';
+import { useExerciseTracker } from './src/hooks/useExerciseTracker';
+import { ExerciseId } from './src/types/exercise';
+import {
+  createEmptySquatMeasurements,
+  isSquatExerciseOutput,
+} from './src/exercises/squatTrackerAdapter';
 import { PoseSkeletonOverlay, Dims } from './src/components/PoseSkeletonOverlay';
 import { PoseAngleLabelsOverlay } from './src/components/PoseAngleLabelsOverlay';
 import { SquatDashboardOverlay } from './src/components/SquatDashboardOverlay';
@@ -61,15 +66,23 @@ export default function App() {
     minPresence: 0.5,
   });
 
-  // Detect squat movement stages, count completed repetitions, and track torso inclination
+  // Track active exercise (defaults to Squat) via modular exercise lifecycle hook
+  const {
+    output: exerciseOutput,
+    resetReps,
+    resetInProgressRep,
+  } = useExerciseTracker(measurements, landmarks, frameDimensions, {
+    initialExerciseId: ExerciseId.SQUAT,
+  });
+
   const {
     stageResult,
     counterResult,
     torsoResult,
     bottomTorsoAngle,
-    resetReps,
-    resetTracking: resetSquatTracking,
-  } = useSquatTracker(measurements, landmarks, frameDimensions);
+  } = isSquatExerciseOutput(exerciseOutput)
+    ? exerciseOutput.measurements
+    : createEmptySquatMeasurements();
 
   // Opt-in Real-World Torso Observation Telemetry Recorder (STEP 5.3)
   const recorderRef = useRef<TorsoObservationRecorder>(new TorsoObservationRecorder());
@@ -145,11 +158,11 @@ export default function App() {
       if (!active) {
         resetPose();
         resetSmoother();
-        resetSquatTracking();
+        resetInProgressRep();
       }
     });
     return () => subscription.remove();
-  }, [resetPose, resetSmoother, resetSquatTracking]);
+  }, [resetPose, resetSmoother, resetInProgressRep]);
 
   // Request camera permission on mount if not yet granted
   useEffect(() => {
@@ -162,9 +175,9 @@ export default function App() {
   const toggleCameraPosition = useCallback(() => {
     resetPose();
     resetSmoother();
-    resetSquatTracking();
+    resetInProgressRep();
     setCameraPosition((prev) => (prev === 'front' ? 'back' : 'front'));
-  }, [resetPose, resetSmoother, resetSquatTracking]);
+  }, [resetPose, resetSmoother, resetInProgressRep]);
 
   // Capture preview layout dimensions for coordinate transformation
   const handleLayout = useCallback(
