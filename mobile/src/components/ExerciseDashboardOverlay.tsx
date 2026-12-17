@@ -44,6 +44,8 @@ const STAGE_COLOR_MAP: Record<string, string> = {
   OPENING: '#00E5FF',
   OPEN: '#FFD600',
   CLOSING: '#76FF03',
+  PRESSING: '#00E5FF',
+  RAISING: '#00E5FF',
   DESCENDING: '#00E5FF',
   CURLING: '#00E5FF',
   BOTTOM: '#FFD600',
@@ -168,7 +170,9 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
   const sideConfig =
     viewModel.kind === 'jumping_jack'
       ? null
-      : viewModel.kind === 'bicep_curl'
+      : viewModel.kind === 'bicep_curl' ||
+          viewModel.kind === 'shoulder_press' ||
+          viewModel.kind === 'lateral_raise'
         ? {
             selected: viewModel.selectedArm,
             leftLabel: 'Left Arm',
@@ -211,39 +215,47 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
                   };
 
   const primaryMetricLabel =
-    viewModel.kind === 'bicep_curl'
+    viewModel.kind === 'bicep_curl' || viewModel.kind === 'shoulder_press'
       ? `ACTIVE ELBOW (${viewModel.selectedArm})`
-      : viewModel.kind === 'push_up'
-        ? `ACTIVE ELBOW (${viewModel.selectedSide})`
-        : viewModel.kind === 'plank'
-          ? `BODY LINE (${viewModel.selectedSide})`
-          : viewModel.kind === 'glute_bridge'
-            ? `ACTIVE HIP (${viewModel.selectedSide})`
-            : viewModel.kind === 'lunge'
-              ? `LEAD KNEE (${viewModel.selectedLeadLeg})`
-              : viewModel.kind === 'calf_raise'
-                ? `HEEL LIFT (${viewModel.selectedSide})`
-                : 'STANCE WIDTH';
+      : viewModel.kind === 'lateral_raise'
+        ? `ARM ELEVATION (${viewModel.selectedArm})`
+        : viewModel.kind === 'push_up'
+          ? `ACTIVE ELBOW (${viewModel.selectedSide})`
+          : viewModel.kind === 'plank'
+            ? `BODY LINE (${viewModel.selectedSide})`
+            : viewModel.kind === 'glute_bridge'
+              ? `ACTIVE HIP (${viewModel.selectedSide})`
+              : viewModel.kind === 'lunge'
+                ? `LEAD KNEE (${viewModel.selectedLeadLeg})`
+                : viewModel.kind === 'calf_raise'
+                  ? `HEEL LIFT (${viewModel.selectedSide})`
+                  : 'STANCE WIDTH';
 
   const primaryMetricValue =
-    viewModel.kind === 'bicep_curl' || viewModel.kind === 'push_up'
+    viewModel.kind === 'bicep_curl' ||
+    viewModel.kind === 'push_up' ||
+    viewModel.kind === 'shoulder_press'
       ? viewModel.activeElbowText
-      : viewModel.kind === 'plank'
-        ? viewModel.bodyLineText
-        : viewModel.kind === 'glute_bridge'
-          ? viewModel.activeHipText
-          : viewModel.kind === 'lunge'
-            ? viewModel.leadKneeText
-            : viewModel.kind === 'calf_raise'
-              ? viewModel.heelElevationText
-              : viewModel.stanceWidthText;
+      : viewModel.kind === 'lateral_raise'
+        ? viewModel.upperArmText
+        : viewModel.kind === 'plank'
+          ? viewModel.bodyLineText
+          : viewModel.kind === 'glute_bridge'
+            ? viewModel.activeHipText
+            : viewModel.kind === 'lunge'
+              ? viewModel.leadKneeText
+              : viewModel.kind === 'calf_raise'
+                ? viewModel.heelElevationText
+                : viewModel.stanceWidthText;
 
   const badgePresentation =
     viewModel.kind === 'push_up' ||
     viewModel.kind === 'plank' ||
     viewModel.kind === 'glute_bridge' ||
     viewModel.kind === 'calf_raise' ||
-    viewModel.kind === 'jumping_jack'
+    viewModel.kind === 'jumping_jack' ||
+    viewModel.kind === 'shoulder_press' ||
+    viewModel.kind === 'lateral_raise'
       ? viewModel.eligibilityBadge
       : viewModel.kind === 'lunge'
         ? viewModel.stanceBadge
@@ -389,6 +401,14 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
             ) : viewModel.kind === 'jumping_jack' ? (
               <Text style={styles.secondaryMetricText}>
                 Arms (L/R): {viewModel.armsElevationText}
+              </Text>
+            ) : viewModel.kind === 'shoulder_press' ? (
+              <Text style={styles.secondaryMetricText}>
+                Arm: {viewModel.upperArmText} | Wrist: {viewModel.wristHeightText}
+              </Text>
+            ) : viewModel.kind === 'lateral_raise' ? (
+              <Text style={styles.secondaryMetricText}>
+                Elbow: {viewModel.activeElbowText}
               </Text>
             ) : (
               <Text style={styles.secondaryMetricText}>

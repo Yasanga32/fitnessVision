@@ -23,6 +23,8 @@ export const ExerciseId = {
   LUNGE: 'lunge',
   CALF_RAISE: 'calf_raise',
   JUMPING_JACK: 'jumping_jack',
+  SHOULDER_PRESS: 'shoulder_press',
+  LATERAL_RAISE: 'lateral_raise',
   UNKNOWN: 'unknown',
 } as const;
 

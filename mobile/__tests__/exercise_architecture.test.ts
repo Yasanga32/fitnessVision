@@ -363,10 +363,10 @@ console.log('=== TEST SUITE 1: Exercise Registry Behavior ===');
   const all = defaultExerciseRegistry.listAll();
   const available = defaultExerciseRegistry.listAvailable();
 
-  assert(all.length === 8, 'Default registry contains 8 registered exercises');
+  assert(all.length === 10, 'Default registry contains 10 registered exercises');
   assert(
-    available.length === 8,
-    'Default registry has 8 implemented exercises (squat, bicep_curl, push_up, plank, glute_bridge, lunge, calf_raise, jumping_jack)'
+    available.length === 10,
+    'Default registry has 10 implemented exercises (squat, bicep_curl, push_up, plank, glute_bridge, lunge, calf_raise, jumping_jack, shoulder_press, lateral_raise)'
   );
   assert(defaultExerciseRegistry.has(ExerciseId.SQUAT), 'Squat is registered');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.SQUAT), 'Squat is available/implemented');

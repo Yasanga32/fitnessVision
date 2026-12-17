@@ -135,8 +135,8 @@ console.log('=== SUITE 1: Exercise Selector Availability Logic ===');
     defaultExerciseRegistry.listAll(),
     ExerciseId.SQUAT
   );
-  assert(opts.length === 8, 'Selector exposes all 8 registered exercises');
-  assert(opts.every((o) => !o.disabled && o.isImplemented), 'All 8 implemented exercises are enabled');
+  assert(opts.length === 10, 'Selector exposes all 10 registered exercises');
+  assert(opts.every((o) => !o.disabled && o.isImplemented), 'All 10 implemented exercises are enabled');
   assert(
     opts.find((o) => o.id === ExerciseId.SQUAT)?.isActive === true &&
       opts.find((o) => o.id === ExerciseId.BICEP_CURL)?.isActive === false &&

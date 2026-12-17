@@ -30,6 +30,8 @@ import { PlankExerciseTracker } from './plankTracker.ts';
 import { GluteBridgeExerciseTracker } from './gluteBridgeTracker.ts';
 import { LungeExerciseTracker } from './lungeTracker.ts';
 import { CalfRaiseExerciseTracker } from './calfRaiseTracker.ts';
+import { ShoulderPressExerciseTracker } from './shoulderPressTracker.ts';
+import { LateralRaiseExerciseTracker } from './lateralRaiseTracker.ts';
 import { defaultExerciseRegistry, type ExerciseRegistry } from './registry.ts';
 
 export interface ExerciseTrackerManagerOptions {
@@ -269,7 +271,9 @@ export class ExerciseTrackerManager {
       this.activeTracker instanceof PlankExerciseTracker ||
       this.activeTracker instanceof GluteBridgeExerciseTracker ||
       this.activeTracker instanceof LungeExerciseTracker ||
-      this.activeTracker instanceof CalfRaiseExerciseTracker
+      this.activeTracker instanceof CalfRaiseExerciseTracker ||
+      this.activeTracker instanceof ShoulderPressExerciseTracker ||
+      this.activeTracker instanceof LateralRaiseExerciseTracker
     ) {
       const changed = this.activeTracker.setSelectedSide(side);
       if (changed) {
@@ -298,7 +302,9 @@ export class ExerciseTrackerManager {
       this.activeTracker instanceof PlankExerciseTracker ||
       this.activeTracker instanceof GluteBridgeExerciseTracker ||
       this.activeTracker instanceof LungeExerciseTracker ||
-      this.activeTracker instanceof CalfRaiseExerciseTracker
+      this.activeTracker instanceof CalfRaiseExerciseTracker ||
+      this.activeTracker instanceof ShoulderPressExerciseTracker ||
+      this.activeTracker instanceof LateralRaiseExerciseTracker
     ) {
       return this.activeTracker.getSelectedSide();
     }

@@ -465,7 +465,7 @@ console.log('=== SUITE 3: Stationary Split-Stance Lunge Tracker ===');
 // ===========================================================================
 console.log('=== SUITE 4: Integration, Persistence, Voice, Dashboard & Feedback ===');
 {
-  assert(defaultExerciseRegistry.listAll().length === 8, 'Registry has 8 total exercises');
+  assert(defaultExerciseRegistry.listAll().length === 10, 'Registry has 10 total exercises');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.PLANK), 'Plank is available');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.GLUTE_BRIDGE), 'Glute Bridge is available');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.LUNGE), 'Lunge is available');

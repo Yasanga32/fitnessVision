@@ -13,9 +13,11 @@ import { isBicepCurlExerciseOutput } from '../exercises/bicepCurlTracker.ts';
 import { isCalfRaiseExerciseOutput } from '../exercises/calfRaiseTracker.ts';
 import { isGluteBridgeExerciseOutput } from '../exercises/gluteBridgeTracker.ts';
 import { isJumpingJackExerciseOutput } from '../exercises/jumpingJackTracker.ts';
+import { isLateralRaiseExerciseOutput } from '../exercises/lateralRaiseTracker.ts';
 import { isLungeExerciseOutput } from '../exercises/lungeTracker.ts';
 import { isPlankExerciseOutput } from '../exercises/plankTracker.ts';
 import { isPushUpExerciseOutput } from '../exercises/pushUpTracker.ts';
+import { isShoulderPressExerciseOutput } from '../exercises/shoulderPressTracker.ts';
 import { isSquatExerciseOutput } from '../exercises/squatTrackerAdapter.ts';
 import {
   ExerciseId,
@@ -34,9 +36,11 @@ import {
 import { CalfRaiseEligibilityStatus } from '../utils/calfRaisePosition.ts';
 import { GluteBridgeEligibilityStatus } from '../utils/gluteBridgePosition.ts';
 import { JumpingJackEligibilityStatus } from '../utils/jumpingJackMetrics.ts';
+import { LateralRaiseEligibilityStatus } from '../utils/lateralRaiseMetrics.ts';
 import { LungeStanceStatus } from '../utils/lungeStage.ts';
 import { PlankEligibilityStatus } from '../utils/plankPosition.ts';
 import { PushUpEligibilityStatus } from '../utils/pushUpPosition.ts';
+import { ShoulderPressEligibilityStatus } from '../utils/shoulderPressMetrics.ts';
 
 function operationalMeta(
   variant: string,
@@ -1143,6 +1147,223 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
     },
   };
 
+  // -------------------------------------------------------------------------
+  // 9. Standing Dumbbell Shoulder Press Operational Rules
+  // -------------------------------------------------------------------------
+
+  const shoulderPressPositionUnavailable: FeedbackRule = {
+    id: 'shoulder_press.position_unavailable',
+    displayName: 'Shoulder Press Position Unavailable',
+    category: FeedbackCategory.CAMERA_GUIDANCE,
+    exerciseId: ExerciseId.SHOULDER_PRESS,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta(
+      'single_arm_standing_shoulder_press',
+      [CameraView.FRONT, CameraView.THREE_QUARTER],
+      [],
+    ),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: false,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isShoulderPressExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      if (
+        ctx.output.measurements.positionEligibility.status !==
+        ShoulderPressEligibilityStatus.ELIGIBLE
+      ) {
+        return {
+          semanticId: 'shoulder_press.position_unavailable',
+          title: 'Position Cannot Be Assessed',
+          message:
+            'Stand upright in front or 45° view with your selected arm clearly visible.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+        };
+      }
+      return null;
+    },
+  };
+
+  const shoulderPressCycleCompleted: FeedbackRule = {
+    id: 'shoulder_press.cycle_completed',
+    displayName: 'Shoulder Press Movement Cycle Completed',
+    category: FeedbackCategory.MOVEMENT_EVENT,
+    exerciseId: ExerciseId.SHOULDER_PRESS,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: true,
+    validation: operationalMeta(
+      'single_arm_standing_shoulder_press',
+      [CameraView.FRONT, CameraView.THREE_QUARTER],
+      [],
+    ),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.NEUTRAL_OBSERVATION,
+      timing: {
+        entryDebounceMs: 0,
+        exitDebounceMs: 0,
+        cooldownMs: 0,
+        minDisplayDurationMs: 900,
+        maxDisplayDurationMs: 2200,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (!ctx.output || !isShoulderPressExerciseOutput(ctx.output)) return null;
+      const newRep = detectNewCycleRep(
+        ExerciseId.SHOULDER_PRESS,
+        ctx.expectedTrackerGeneration,
+        ctx.output.repetition.reps,
+      );
+      if (newRep === null) return null;
+      return {
+        semanticId: 'shoulder_press.cycle_completed',
+        title: `Rep ${newRep} Recorded (${ctx.output.measurements.selectedSide})`,
+        message: 'Configured shoulder press movement cycle completed.',
+        availability: FeedbackAvailabilityStatus.AVAILABLE,
+        isPersistentStatus: false,
+        dependsOnLiveMeasurement: false,
+        eventKey: `cycle:shoulder_press:${ctx.expectedTrackerGeneration}:${newRep}`,
+      };
+    },
+  };
+
+  // -------------------------------------------------------------------------
+  // 10. Standing Dumbbell Lateral Raise Operational Rules
+  // -------------------------------------------------------------------------
+
+  const lateralRaiseFrontViewRecommended: FeedbackRule = {
+    id: 'lateral_raise.front_view_recommended',
+    displayName: 'Front View Recommended for Lateral Raise',
+    category: FeedbackCategory.CAMERA_GUIDANCE,
+    exerciseId: ExerciseId.LATERAL_RAISE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('single_arm_standing_lateral_raise', [CameraView.FRONT], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isLateralRaiseExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      if (ctx.output.measurements.isFrontViewRecommended) {
+        return {
+          semanticId: 'lateral_raise.front_view_recommended',
+          title: 'Front View Recommended',
+          message:
+            'Front camera view recommended for lateral raises so lateral arm elevation is clearly visible.',
+          availability: FeedbackAvailabilityStatus.UNSUPPORTED_CAMERA_VIEW,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+        };
+      }
+      if (
+        ctx.output.measurements.positionEligibility.status !==
+        LateralRaiseEligibilityStatus.ELIGIBLE
+      ) {
+        return {
+          semanticId: 'lateral_raise.front_view_recommended',
+          title: 'Position Cannot Be Assessed',
+          message:
+            'Stand upright in front view with your selected arm clearly visible.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+        };
+      }
+      return null;
+    },
+  };
+
+  const lateralRaiseCycleCompleted: FeedbackRule = {
+    id: 'lateral_raise.cycle_completed',
+    displayName: 'Lateral Raise Movement Cycle Completed',
+    category: FeedbackCategory.MOVEMENT_EVENT,
+    exerciseId: ExerciseId.LATERAL_RAISE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: true,
+    validation: operationalMeta('single_arm_standing_lateral_raise', [CameraView.FRONT], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.NEUTRAL_OBSERVATION,
+      timing: {
+        entryDebounceMs: 0,
+        exitDebounceMs: 0,
+        cooldownMs: 0,
+        minDisplayDurationMs: 900,
+        maxDisplayDurationMs: 2200,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (!ctx.output || !isLateralRaiseExerciseOutput(ctx.output)) return null;
+      const newRep = detectNewCycleRep(
+        ExerciseId.LATERAL_RAISE,
+        ctx.expectedTrackerGeneration,
+        ctx.output.repetition.reps,
+      );
+      if (newRep === null) return null;
+      return {
+        semanticId: 'lateral_raise.cycle_completed',
+        title: `Rep ${newRep} Recorded (${ctx.output.measurements.selectedSide})`,
+        message: 'Configured lateral raise movement cycle completed.',
+        availability: FeedbackAvailabilityStatus.AVAILABLE,
+        isPersistentStatus: false,
+        dependsOnLiveMeasurement: false,
+        eventKey: `cycle:lateral_raise:${ctx.expectedTrackerGeneration}:${newRep}`,
+      };
+    },
+  };
+
   return [
     squatTorsoCannotAssess,
     squatCycleCompleted,
@@ -1162,6 +1383,10 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
     jumpingJackFrontViewRecommended,
     jumpingJackBilateralUnavailable,
     jumpingJackCycleCompleted,
+    shoulderPressPositionUnavailable,
+    shoulderPressCycleCompleted,
+    lateralRaiseFrontViewRecommended,
+    lateralRaiseCycleCompleted,
     experimentalSquatTorsoExample,
     experimentalBicepCurlExample,
     experimentalPushUpExample,

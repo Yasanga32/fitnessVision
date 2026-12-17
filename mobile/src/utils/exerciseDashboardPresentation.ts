@@ -50,12 +50,22 @@ import {
   isJumpingJackExerciseOutput,
   type JumpingJackMeasurements,
 } from '../exercises/jumpingJackTracker.ts';
+import {
+  isShoulderPressExerciseOutput,
+  type ShoulderPressMeasurements,
+} from '../exercises/shoulderPressTracker.ts';
+import {
+  isLateralRaiseExerciseOutput,
+  type LateralRaiseMeasurements,
+} from '../exercises/lateralRaiseTracker.ts';
 import { PushUpEligibilityStatus } from './pushUpPosition.ts';
 import { PlankEligibilityStatus } from './plankPosition.ts';
 import { GluteBridgeEligibilityStatus } from './gluteBridgePosition.ts';
 import { LungeStanceStatus } from './lungeStage.ts';
 import { CalfRaiseEligibilityStatus } from './calfRaisePosition.ts';
 import { JumpingJackEligibilityStatus } from './jumpingJackMetrics.ts';
+import { ShoulderPressEligibilityStatus } from './shoulderPressMetrics.ts';
+import { LateralRaiseEligibilityStatus } from './lateralRaiseMetrics.ts';
 import { CameraView } from './torsoInclination.ts';
 import type { TorsoObservationRecorder } from './torsoValidation.ts';
 
@@ -226,6 +236,41 @@ export interface JumpingJackDashboardViewModel {
   sessionNote: string;
 }
 
+export interface ShoulderPressDashboardViewModel {
+  kind: 'shoulder_press';
+  exerciseId: typeof ExerciseId.SHOULDER_PRESS;
+  exerciseName: string;
+  stage: string;
+  reps: number;
+  isInProgress: boolean;
+  selectedArm: AnatomicalSide;
+  activeElbowText: string;
+  upperArmText: string;
+  wristHeightText: string;
+  eligibilityBadge: EligibilityBadgePresentation;
+  cameraGuidance: string;
+  trackingStatus: TrackingStatusPresentation;
+  diagnosticRows: DiagnosticRow[];
+  sessionNote: string;
+}
+
+export interface LateralRaiseDashboardViewModel {
+  kind: 'lateral_raise';
+  exerciseId: typeof ExerciseId.LATERAL_RAISE;
+  exerciseName: string;
+  stage: string;
+  reps: number;
+  isInProgress: boolean;
+  selectedArm: AnatomicalSide;
+  upperArmText: string;
+  activeElbowText: string;
+  eligibilityBadge: EligibilityBadgePresentation;
+  cameraGuidance: string;
+  trackingStatus: TrackingStatusPresentation;
+  diagnosticRows: DiagnosticRow[];
+  sessionNote: string;
+}
+
 export interface UnsupportedDashboardViewModel {
   kind: 'unsupported';
   exerciseId: ExerciseTypeId;
@@ -246,6 +291,8 @@ export type ExerciseDashboardViewModel =
   | LungeDashboardViewModel
   | CalfRaiseDashboardViewModel
   | JumpingJackDashboardViewModel
+  | ShoulderPressDashboardViewModel
+  | LateralRaiseDashboardViewModel
   | UnsupportedDashboardViewModel;
 
 export const SESSION_SWITCH_NOTICE =
@@ -263,6 +310,8 @@ const EXERCISE_ICONS: Record<string, string> = {
   [ExerciseId.LUNGE]: '🦵',
   [ExerciseId.CALF_RAISE]: '🦶',
   [ExerciseId.JUMPING_JACK]: '⭐',
+  [ExerciseId.SHOULDER_PRESS]: '🙌',
+  [ExerciseId.LATERAL_RAISE]: '🪽',
 };
 
 /**
@@ -550,6 +599,53 @@ export function getTrackingStatusPresentation(
       return {
         label: 'Position not recognized',
         detail: 'Stand upright facing the camera to track jumping jacks.',
+        tone: 'warning',
+      };
+    }
+  }
+
+  if (isShoulderPressExerciseOutput(output)) {
+    const elig = output.measurements.positionEligibility.status;
+    if (elig === ShoulderPressEligibilityStatus.NOT_ELIGIBLE) {
+      return {
+        label: 'Position not recognized',
+        detail: 'Stand upright facing the camera to track shoulder press cycles.',
+        tone: 'warning',
+      };
+    }
+    if (elig === ShoulderPressEligibilityStatus.CANNOT_ASSESS) {
+      return {
+        label: 'Selected arm not clearly visible',
+        detail:
+          'Keep selected shoulder, elbow, wrist, and hip visible in front or 45° view.',
+        tone: 'warning',
+      };
+    }
+  }
+
+  if (isLateralRaiseExerciseOutput(output)) {
+    if (output.measurements.isFrontViewRecommended) {
+      return {
+        label: 'Front view recommended',
+        detail:
+          'Face the camera directly so lateral arm abduction is visible in 2D.',
+        tone: 'warning',
+      };
+    }
+    const elig = output.measurements.positionEligibility.status;
+    if (elig === LateralRaiseEligibilityStatus.NOT_ELIGIBLE) {
+      return {
+        label: 'Position not recognized',
+        detail:
+          'Stand upright with a straight or slightly soft elbow in front view.',
+        tone: 'warning',
+      };
+    }
+    if (elig === LateralRaiseEligibilityStatus.CANNOT_ASSESS) {
+      return {
+        label: 'Selected arm not clearly visible',
+        detail:
+          'Keep selected shoulder, elbow, wrist, and hip visible in front view.',
         tone: 'warning',
       };
     }
@@ -1138,6 +1234,131 @@ export function buildExerciseDashboardViewModel(
       stanceWidthText,
       eligibilityBadge,
       cameraGuidance: 'Front view preferred · Coordinated arms & legs (Experimental)',
+      trackingStatus,
+      diagnosticRows,
+      sessionNote: SESSION_SWITCH_NOTICE,
+    };
+  }
+
+  if (isShoulderPressExerciseOutput(output)) {
+    const m: ShoulderPressMeasurements = output.measurements;
+    const stage = maskLiveMeasurements ? CommonMovementStage.UNKNOWN : output.stage.stage;
+    const eligibilityStatus = maskLiveMeasurements
+      ? ShoulderPressEligibilityStatus.CANNOT_ASSESS
+      : m.positionEligibility.status;
+    const eligibilityBadge = getGenericEligibilityPresentation(eligibilityStatus);
+    const activeElbowText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.activeElbowAngleDeg, output.reliability.isReliableForStaging);
+    const upperArmText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.upperArmElevationDeg, m.upperArmElevationDeg !== null);
+    const wristHeightText =
+      !maskLiveMeasurements &&
+      m.wristRelativeHeightRatio !== null &&
+      Number.isFinite(m.wristRelativeHeightRatio)
+        ? `${Math.round(m.wristRelativeHeightRatio * 100)}%`
+        : '--';
+    const camView = m.positionEligibility.cameraView;
+
+    const diagnosticRows: DiagnosticRow[] = [
+      {
+        label: 'ARM & ELIGIBILITY',
+        value: `Single-Arm (${m.selectedSide}) · ${eligibilityStatus}`,
+        isWarning: eligibilityStatus !== ShoulderPressEligibilityStatus.ELIGIBLE,
+      },
+      {
+        label: 'ELBOW / UPPER ARM',
+        value: `Elb: ${activeElbowText} | Arm: ${upperArmText}`,
+      },
+      {
+        label: 'WRIST HEIGHT',
+        value: `${wristHeightText} torso above shoulder`,
+      },
+      {
+        label: 'CAMERA VIEW',
+        value: `${camView} (Front / 45° preferred)`,
+        isWarning: camView === CameraView.SIDE,
+      },
+    ];
+    if (output.reliability.reasons.length > 0) {
+      diagnosticRows.push({
+        label: 'DIAGNOSTIC',
+        value: output.reliability.reasons[0],
+        isWarning: true,
+      });
+    }
+
+    return {
+      kind: 'shoulder_press',
+      exerciseId: ExerciseId.SHOULDER_PRESS,
+      exerciseName: activeDefinition?.displayName ?? 'Shoulder Press',
+      stage,
+      reps: output.repetition.reps,
+      isInProgress: maskLiveMeasurements ? false : output.repetition.isInProgress,
+      selectedArm: m.selectedSide,
+      activeElbowText,
+      upperArmText,
+      wristHeightText,
+      eligibilityBadge,
+      cameraGuidance: 'Front or 45° view preferred · Single-arm press (Experimental)',
+      trackingStatus,
+      diagnosticRows,
+      sessionNote: SESSION_SWITCH_NOTICE,
+    };
+  }
+
+  if (isLateralRaiseExerciseOutput(output)) {
+    const m: LateralRaiseMeasurements = output.measurements;
+    const stage = maskLiveMeasurements ? CommonMovementStage.UNKNOWN : output.stage.stage;
+    const eligibilityStatus = maskLiveMeasurements
+      ? LateralRaiseEligibilityStatus.CANNOT_ASSESS
+      : m.positionEligibility.status;
+    const eligibilityBadge = getGenericEligibilityPresentation(eligibilityStatus);
+    const upperArmText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.upperArmElevationDeg, output.reliability.isReliableForStaging);
+    const activeElbowText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.activeElbowAngleDeg, m.activeElbowAngleDeg !== null);
+    const camView = m.positionEligibility.cameraView;
+
+    const diagnosticRows: DiagnosticRow[] = [
+      {
+        label: 'ARM & ELIGIBILITY',
+        value: `Single-Arm (${m.selectedSide}) · ${eligibilityStatus}`,
+        isWarning: eligibilityStatus !== LateralRaiseEligibilityStatus.ELIGIBLE,
+      },
+      {
+        label: 'UPPER ARM / ELBOW',
+        value: `Arm: ${upperArmText} | Elb: ${activeElbowText}`,
+      },
+      {
+        label: 'CAMERA VIEW',
+        value: `${camView} (Front preferred)`,
+        isWarning: camView !== CameraView.FRONT,
+      },
+    ];
+    if (output.reliability.reasons.length > 0) {
+      diagnosticRows.push({
+        label: 'DIAGNOSTIC',
+        value: output.reliability.reasons[0],
+        isWarning: true,
+      });
+    }
+
+    return {
+      kind: 'lateral_raise',
+      exerciseId: ExerciseId.LATERAL_RAISE,
+      exerciseName: activeDefinition?.displayName ?? 'Lateral Raise',
+      stage,
+      reps: output.repetition.reps,
+      isInProgress: maskLiveMeasurements ? false : output.repetition.isInProgress,
+      selectedArm: m.selectedSide,
+      upperArmText,
+      activeElbowText,
+      eligibilityBadge,
+      cameraGuidance: 'Front view preferred · Single-arm lateral raise (Experimental)',
       trackingStatus,
       diagnosticRows,
       sessionNote: SESSION_SWITCH_NOTICE,

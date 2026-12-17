@@ -79,6 +79,20 @@ import {
   type JumpingJackExerciseTrackerOptions,
   type JumpingJackMeasurements,
 } from './jumpingJackTracker.ts';
+import { ShoulderPressStage } from '../utils/shoulderPressStage.ts';
+import {
+  DEFAULT_SHOULDER_PRESS_SIDE,
+  ShoulderPressExerciseTracker,
+  type ShoulderPressExerciseTrackerOptions,
+  type ShoulderPressMeasurements,
+} from './shoulderPressTracker.ts';
+import { LateralRaiseStage } from '../utils/lateralRaiseStage.ts';
+import {
+  DEFAULT_LATERAL_RAISE_SIDE,
+  LateralRaiseExerciseTracker,
+  type LateralRaiseExerciseTrackerOptions,
+  type LateralRaiseMeasurements,
+} from './lateralRaiseTracker.ts';
 import {
   DEFAULT_PLANK_SIDE,
   PlankExerciseTracker,
@@ -671,6 +685,110 @@ export const JUMPING_JACK_EXERCISE_DEFINITION: ExerciseDefinition<
   ],
 };
 
+export const SHOULDER_PRESS_EXERCISE_DEFINITION: ExerciseDefinition<
+  ShoulderPressStage,
+  ShoulderPressMeasurements,
+  ShoulderPressExerciseTrackerOptions
+> = {
+  id: ExerciseId.SHOULDER_PRESS,
+  displayName: 'Shoulder Press',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    RIGHT_SHOULDER,
+    LEFT_ELBOW,
+    RIGHT_ELBOW,
+    LEFT_WRIST,
+    RIGHT_WRIST,
+    LEFT_HIP,
+    RIGHT_HIP,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_ELBOW_ANGLE,
+    ExerciseMeasurementKey.RIGHT_ELBOW_ANGLE,
+  ],
+  supportedCameraViews: [CameraView.FRONT, CameraView.THREE_QUARTER],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.FRONT],
+    unvalidatedViews: [CameraView.FRONT, CameraView.THREE_QUARTER, CameraView.SIDE],
+    notes: 'FRONT or 45-degree view preferred for single-arm standing dumbbell shoulder press.',
+  },
+  armConfiguration: {
+    supportedArms: [AnatomicalSide.LEFT, AnatomicalSide.RIGHT],
+    defaultArm: DEFAULT_SHOULDER_PRESS_SIDE,
+    supportedModes: [ArmTrackingMode.SINGLE_ARM],
+    defaultMode: ArmTrackingMode.SINGLE_ARM,
+    requiresOnlySelectedArmInSingleMode: true,
+  },
+  isImplemented: true,
+  createTracker: (options?: ShoulderPressExerciseTrackerOptions) =>
+    new ShoulderPressExerciseTracker(options),
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [
+    ShoulderPressStage.LOWERED,
+    ShoulderPressStage.PRESSING,
+    ShoulderPressStage.EXTENDED,
+    ShoulderPressStage.LOWERING,
+    ShoulderPressStage.UNKNOWN,
+  ],
+};
+
+export const LATERAL_RAISE_EXERCISE_DEFINITION: ExerciseDefinition<
+  LateralRaiseStage,
+  LateralRaiseMeasurements,
+  LateralRaiseExerciseTrackerOptions
+> = {
+  id: ExerciseId.LATERAL_RAISE,
+  displayName: 'Lateral Raise',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    RIGHT_SHOULDER,
+    LEFT_ELBOW,
+    RIGHT_ELBOW,
+    LEFT_WRIST,
+    RIGHT_WRIST,
+    LEFT_HIP,
+    RIGHT_HIP,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_ELBOW_ANGLE,
+    ExerciseMeasurementKey.RIGHT_ELBOW_ANGLE,
+  ],
+  supportedCameraViews: [CameraView.FRONT, CameraView.THREE_QUARTER],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.FRONT],
+    unvalidatedViews: [CameraView.FRONT, CameraView.THREE_QUARTER, CameraView.SIDE],
+    notes: 'FRONT view preferred for single-arm standing dumbbell lateral raise so abduction lies in the image plane.',
+  },
+  armConfiguration: {
+    supportedArms: [AnatomicalSide.LEFT, AnatomicalSide.RIGHT],
+    defaultArm: DEFAULT_LATERAL_RAISE_SIDE,
+    supportedModes: [ArmTrackingMode.SINGLE_ARM],
+    defaultMode: ArmTrackingMode.SINGLE_ARM,
+    requiresOnlySelectedArmInSingleMode: true,
+  },
+  isImplemented: true,
+  createTracker: (options?: LateralRaiseExerciseTrackerOptions) =>
+    new LateralRaiseExerciseTracker(options),
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [
+    LateralRaiseStage.LOWERED,
+    LateralRaiseStage.RAISING,
+    LateralRaiseStage.RAISED,
+    LateralRaiseStage.LOWERING,
+    LateralRaiseStage.UNKNOWN,
+  ],
+};
+
 export function createDefaultExerciseRegistry(): ExerciseRegistry {
   const registry = new ExerciseRegistry();
   registry.register(SQUAT_EXERCISE_DEFINITION);
@@ -681,6 +799,8 @@ export function createDefaultExerciseRegistry(): ExerciseRegistry {
   registry.register(LUNGE_EXERCISE_DEFINITION);
   registry.register(CALF_RAISE_EXERCISE_DEFINITION);
   registry.register(JUMPING_JACK_EXERCISE_DEFINITION);
+  registry.register(SHOULDER_PRESS_EXERCISE_DEFINITION);
+  registry.register(LATERAL_RAISE_EXERCISE_DEFINITION);
   return registry;
 }
 

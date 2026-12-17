@@ -53,16 +53,18 @@ Located under `doc/exercise_recognition/` (standard-library Python only):
 - Recruit multiple consenting adult participants across separate sessions, camera angles (`SIDE`, `THREE_QUARTER`, `FRONT`), movement speeds, clothing/backgrounds, natural tracking interruptions, and representative `unknown` movements.
 - Conduct independent annotation review before training; evaluate strictly on held-out participants without assuming any fixed sample count guarantees accuracy.
 
-## Future Taxonomy Expansion (STEP 6.3.1 / 6.3.1c — Home Workout Batches 1 & 2)
+## Future Taxonomy Expansion (STEP 6.3.1 / 6.3.1c / 6.3.2 — 10-Exercise Home Workout Library)
 
-Five additional selectable home-workout exercises are now implemented in the mobile tracker engine:
+Seven additional selectable home-workout exercises are now implemented in the mobile tracker engine alongside Squat, Bicep Curl, and Push-Up:
 - **Forearm Plank** (`plank`, `HOLD_DURATION` mode — timestamp-based hold duration, stages `READY`, `HOLDING`, `INTERRUPTED`, `UNKNOWN`)
 - **Glute Bridge** (`glute_bridge`, `REPETITIONS` mode — stages `LOWERED -> RISING -> RAISED -> LOWERING -> LOWERED`)
 - **Stationary Split-Stance Lunge** (`lunge`, `REPETITIONS` mode — explicit lead-leg selection, stages `TOP -> DESCENDING -> BOTTOM -> ASCENDING -> TOP`)
 - **Standing Calf Raise** (`calf_raise`, `REPETITIONS` mode — side-view foot-relative heel elevation, stages `LOWERED -> RISING -> RAISED -> LOWERING -> LOWERED`)
 - **Standard Jumping Jack** (`jumping_jack`, `REPETITIONS` mode — front-view coordinated bilateral arms & legs, stages `CLOSED -> OPENING -> OPEN -> CLOSING -> CLOSED`; unsupported variations such as step jacks, half jacks, seated jacks, and one-arm jacks are excluded)
+- **Standing Dumbbell Shoulder Press** (`shoulder_press`, `REPETITIONS` mode — explicit single-arm left/right selection, stages `LOWERED -> PRESSING -> EXTENDED -> LOWERING -> LOWERED`)
+- **Standing Dumbbell Lateral Raise** (`lateral_raise`, `REPETITIONS` mode — explicit single-arm left/right selection in front view, stages `LOWERED -> RAISING -> RAISED -> LOWERING -> LOWERED`)
 
 **Backward-compatibility guarantee:**
 - The existing four-label ML dataset schema and Python training pipeline (`squat`, `bicep_curl`, `push_up`, `unknown`) remain **unchanged and backward-compatible**.
-- No production classifier currently recognizes `plank`, `glute_bridge`, `lunge`, `calf_raise`, or `jumping_jack`, and no model has been retrained on synthetic fixtures.
-- Future expansion of automatic recognition to include Batch 1 & Batch 2 exercises will require a versioned dataset taxonomy bump, real multi-participant consenting-adult recordings across required camera views (including front view for jumping jacks and side view with foot visibility for calf raises), and held-out participant evaluation before any production deployment.
+- No production classifier currently recognizes `plank`, `glute_bridge`, `lunge`, `calf_raise`, `jumping_jack`, `shoulder_press`, or `lateral_raise`, and no model has been retrained on synthetic fixtures.
+- Future expansion of automatic recognition to include the full 10-exercise library will require a versioned dataset taxonomy bump, real multi-participant consenting-adult recordings across required camera views, and held-out participant evaluation before any production deployment.

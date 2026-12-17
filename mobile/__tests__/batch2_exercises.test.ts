@@ -452,8 +452,8 @@ console.log('=== SUITE 2: Standard Jumping Jack Tracker ===');
 // ===========================================================================
 console.log('=== SUITE 3: Registry, Workout, Dashboard & Feedback Integration ===');
 {
-  assert(defaultExerciseRegistry.listAll().length === 8, 'Registry has 8 registered exercises');
-  assert(defaultExerciseRegistry.listAvailable().length === 8, 'Registry has 8 implemented exercises');
+  assert(defaultExerciseRegistry.listAll().length === 10, 'Registry has 10 registered exercises');
+  assert(defaultExerciseRegistry.listAvailable().length === 10, 'Registry has 10 implemented exercises');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.CALF_RAISE), 'Calf Raise is available');
   assert(defaultExerciseRegistry.isAvailable(ExerciseId.JUMPING_JACK), 'Jumping Jack is available');
 

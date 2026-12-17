@@ -99,10 +99,11 @@ npm run test:torso    # Runs torso unit tests, Python parity verification, and v
 npm run test:squat    # Runs squat unit tests and Python parity verification
 npm run test:batch1   # Runs Batch 1 home-workout tracker tests (Plank, Glute Bridge, Lunge)
 npm run test:batch2   # Runs Batch 2 home-workout tracker tests (Calf Raise, Jumping Jack)
+npm run test:batch3   # Runs Batch 3 home-workout tracker tests (Shoulder Press, Lateral Raise)
 ```
 
-### Supported Home-Workout Exercises (STEP 6.3.1c)
-All 8 selectable exercises share the single on-device MediaPipe Pose pipeline and are registered in `ExerciseRegistry`:
+### Supported Home-Workout Exercises (STEP 6.3.2 — 10-Exercise Library Complete)
+All 10 selectable exercises share the single on-device MediaPipe Pose pipeline and are registered in `ExerciseRegistry`:
 1. **Squat** (`squat`, `REPETITIONS`) — knee/hip cycle counting + 2D torso inclination & opt-in telemetry.
 2. **Bicep Curl** (`bicep_curl`, `REPETITIONS`) — explicit single-arm left/right elbow tracking.
 3. **Push-Up** (`push_up`, `REPETITIONS`) — standard floor push-up position gate + elbow cycle counting.
@@ -111,8 +112,10 @@ All 8 selectable exercises share the single on-device MediaPipe Pose pipeline an
 6. **Stationary Lunge** (`lunge`, `REPETITIONS`) — stationary split-stance lunge with explicit lead-leg selection and `UNSUPPORTED_VARIATION` vs `CANNOT_ASSESS` distinction.
 7. **Calf Raise** (`calf_raise`, `REPETITIONS`) — side-view standing calf raise using foot-relative heel elevation (`heelLiftPx / footLengthPx`) with explicit foot-landmark availability checks.
 8. **Jumping Jack** (`jumping_jack`, `REPETITIONS`) — front-view bilateral jumping jack requiring coordinated arm elevation and stance-width opening/closing (rejects arm-only and leg-only movements).
+9. **Shoulder Press** (`shoulder_press`, `REPETITIONS`) — explicit single-arm standing dumbbell shoulder press using shared elbow angle, upper-arm elevation, and wrist height relative to torso.
+10. **Lateral Raise** (`lateral_raise`, `REPETITIONS`) — explicit single-arm standing dumbbell lateral raise in front view using upper-arm abduction relative to torso and soft/straight elbow validation.
 
-> All Batch 1 & Batch 2 movement and position thresholds are explicitly **provisional engineering defaults** pending physical Android validation. No unvalidated biomechanical corrective coaching or safety claims are enabled.
+> All Batch 1–3 movement and position thresholds are explicitly **provisional engineering defaults** pending physical Android validation. Pose tracking cannot verify dumbbell presence, weight, grip, joint loading, or exercise safety, and no unvalidated biomechanical corrective coaching is enabled.
 
 ---
 
