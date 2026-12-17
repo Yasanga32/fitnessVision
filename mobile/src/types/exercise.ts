@@ -21,6 +21,8 @@ export const ExerciseId = {
   PLANK: 'plank',
   GLUTE_BRIDGE: 'glute_bridge',
   LUNGE: 'lunge',
+  CALF_RAISE: 'calf_raise',
+  JUMPING_JACK: 'jumping_jack',
   UNKNOWN: 'unknown',
 } as const;
 

@@ -61,6 +61,25 @@ import {
   type PushUpMeasurements,
 } from './pushUpTracker.ts';
 import {
+  LEFT_FOOT_INDEX,
+  LEFT_HEEL,
+  RIGHT_FOOT_INDEX,
+  RIGHT_HEEL,
+} from '../utils/calfRaisePosition.ts';
+import { CalfRaiseStage } from '../utils/calfRaiseStage.ts';
+import {
+  CalfRaiseExerciseTracker,
+  DEFAULT_CALF_RAISE_SIDE,
+  type CalfRaiseExerciseTrackerOptions,
+  type CalfRaiseMeasurements,
+} from './calfRaiseTracker.ts';
+import { JumpingJackStage } from '../utils/jumpingJackStage.ts';
+import {
+  JumpingJackExerciseTracker,
+  type JumpingJackExerciseTrackerOptions,
+  type JumpingJackMeasurements,
+} from './jumpingJackTracker.ts';
+import {
   DEFAULT_PLANK_SIDE,
   PlankExerciseTracker,
   PlankStage,
@@ -554,6 +573,104 @@ export const LUNGE_EXERCISE_DEFINITION: ExerciseDefinition<
   ],
 };
 
+export const CALF_RAISE_EXERCISE_DEFINITION: ExerciseDefinition<
+  CalfRaiseStage,
+  CalfRaiseMeasurements,
+  CalfRaiseExerciseTrackerOptions
+> = {
+  id: ExerciseId.CALF_RAISE,
+  displayName: 'Calf Raise',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    RIGHT_SHOULDER,
+    LEFT_HIP,
+    RIGHT_HIP,
+    LEFT_KNEE,
+    RIGHT_KNEE,
+    LEFT_ANKLE,
+    RIGHT_ANKLE,
+    LEFT_HEEL,
+    RIGHT_HEEL,
+    LEFT_FOOT_INDEX,
+    RIGHT_FOOT_INDEX,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_KNEE_ANGLE,
+    ExerciseMeasurementKey.RIGHT_KNEE_ANGLE,
+  ],
+  supportedCameraViews: [CameraView.SIDE],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.SIDE],
+    unvalidatedViews: [CameraView.SIDE, CameraView.THREE_QUARTER, CameraView.FRONT],
+    notes: 'SIDE camera view preferred for observing 2D heel elevation relative to foot length.',
+  },
+  armConfiguration: {
+    supportedArms: [AnatomicalSide.LEFT, AnatomicalSide.RIGHT],
+    defaultArm: DEFAULT_CALF_RAISE_SIDE,
+    supportedModes: [ArmTrackingMode.SINGLE_ARM],
+    defaultMode: ArmTrackingMode.SINGLE_ARM,
+    requiresOnlySelectedArmInSingleMode: true,
+  },
+  isImplemented: true,
+  createTracker: (options?: CalfRaiseExerciseTrackerOptions) =>
+    new CalfRaiseExerciseTracker(options),
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [
+    CalfRaiseStage.LOWERED,
+    CalfRaiseStage.RISING,
+    CalfRaiseStage.RAISED,
+    CalfRaiseStage.LOWERING,
+    CalfRaiseStage.UNKNOWN,
+  ],
+};
+
+export const JUMPING_JACK_EXERCISE_DEFINITION: ExerciseDefinition<
+  JumpingJackStage,
+  JumpingJackMeasurements,
+  JumpingJackExerciseTrackerOptions
+> = {
+  id: ExerciseId.JUMPING_JACK,
+  displayName: 'Jumping Jack',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    RIGHT_SHOULDER,
+    LEFT_WRIST,
+    RIGHT_WRIST,
+    LEFT_HIP,
+    RIGHT_HIP,
+    LEFT_ANKLE,
+    RIGHT_ANKLE,
+  ],
+  requiredMeasurements: [],
+  supportedCameraViews: [CameraView.FRONT],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.FRONT],
+    unvalidatedViews: [CameraView.FRONT, CameraView.THREE_QUARTER, CameraView.SIDE],
+    notes: 'FRONT camera view preferred for bilateral arm elevation and stance width tracking.',
+  },
+  isImplemented: true,
+  createTracker: (options?: JumpingJackExerciseTrackerOptions) =>
+    new JumpingJackExerciseTracker(options),
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [
+    JumpingJackStage.CLOSED,
+    JumpingJackStage.OPENING,
+    JumpingJackStage.OPEN,
+    JumpingJackStage.CLOSING,
+    JumpingJackStage.UNKNOWN,
+  ],
+};
+
 export function createDefaultExerciseRegistry(): ExerciseRegistry {
   const registry = new ExerciseRegistry();
   registry.register(SQUAT_EXERCISE_DEFINITION);
@@ -562,6 +679,8 @@ export function createDefaultExerciseRegistry(): ExerciseRegistry {
   registry.register(PLANK_EXERCISE_DEFINITION);
   registry.register(GLUTE_BRIDGE_EXERCISE_DEFINITION);
   registry.register(LUNGE_EXERCISE_DEFINITION);
+  registry.register(CALF_RAISE_EXERCISE_DEFINITION);
+  registry.register(JUMPING_JACK_EXERCISE_DEFINITION);
   return registry;
 }
 

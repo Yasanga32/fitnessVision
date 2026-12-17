@@ -40,6 +40,10 @@ const STAGE_COLOR_MAP: Record<string, string> = {
   LOWERED: '#00E676',
   RISING: '#00E5FF',
   RAISED: '#FFD600',
+  CLOSED: '#00E676',
+  OPENING: '#00E5FF',
+  OPEN: '#FFD600',
+  CLOSING: '#76FF03',
   DESCENDING: '#00E5FF',
   CURLING: '#00E5FF',
   BOTTOM: '#FFD600',
@@ -162,40 +166,49 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
   const isPlank = viewModel.kind === 'plank';
 
   const sideConfig =
-    viewModel.kind === 'bicep_curl'
-      ? {
-          selected: viewModel.selectedArm,
-          leftLabel: 'Left Arm',
-          rightLabel: 'Right Arm',
-          badge: 'SINGLE-ARM',
-        }
-      : viewModel.kind === 'lunge'
+    viewModel.kind === 'jumping_jack'
+      ? null
+      : viewModel.kind === 'bicep_curl'
         ? {
-            selected: viewModel.selectedLeadLeg,
-            leftLabel: 'Left Lead',
-            rightLabel: 'Right Lead',
-            badge: 'SPLIT-STANCE',
+            selected: viewModel.selectedArm,
+            leftLabel: 'Left Arm',
+            rightLabel: 'Right Arm',
+            badge: 'SINGLE-ARM',
           }
-        : viewModel.kind === 'plank'
+        : viewModel.kind === 'lunge'
           ? {
-              selected: viewModel.selectedSide,
-              leftLabel: 'Left Side',
-              rightLabel: 'Right Side',
-              badge: 'HOLD',
+              selected: viewModel.selectedLeadLeg,
+              leftLabel: 'Left Lead',
+              rightLabel: 'Right Lead',
+              badge: 'SPLIT-STANCE',
             }
-          : viewModel.kind === 'glute_bridge'
+          : viewModel.kind === 'plank'
             ? {
                 selected: viewModel.selectedSide,
                 leftLabel: 'Left Side',
                 rightLabel: 'Right Side',
-                badge: 'SUPINE',
+                badge: 'HOLD',
               }
-            : {
-                selected: viewModel.selectedSide,
-                leftLabel: 'Left Side',
-                rightLabel: 'Right Side',
-                badge: 'FLOOR',
-              };
+            : viewModel.kind === 'glute_bridge'
+              ? {
+                  selected: viewModel.selectedSide,
+                  leftLabel: 'Left Side',
+                  rightLabel: 'Right Side',
+                  badge: 'SUPINE',
+                }
+              : viewModel.kind === 'calf_raise'
+                ? {
+                    selected: viewModel.selectedSide,
+                    leftLabel: 'Left Side',
+                    rightLabel: 'Right Side',
+                    badge: 'STANDING',
+                  }
+                : {
+                    selected: viewModel.selectedSide,
+                    leftLabel: 'Left Side',
+                    rightLabel: 'Right Side',
+                    badge: 'FLOOR',
+                  };
 
   const primaryMetricLabel =
     viewModel.kind === 'bicep_curl'
@@ -206,7 +219,11 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
           ? `BODY LINE (${viewModel.selectedSide})`
           : viewModel.kind === 'glute_bridge'
             ? `ACTIVE HIP (${viewModel.selectedSide})`
-            : `LEAD KNEE (${viewModel.selectedLeadLeg})`;
+            : viewModel.kind === 'lunge'
+              ? `LEAD KNEE (${viewModel.selectedLeadLeg})`
+              : viewModel.kind === 'calf_raise'
+                ? `HEEL LIFT (${viewModel.selectedSide})`
+                : 'STANCE WIDTH';
 
   const primaryMetricValue =
     viewModel.kind === 'bicep_curl' || viewModel.kind === 'push_up'
@@ -215,12 +232,18 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
         ? viewModel.bodyLineText
         : viewModel.kind === 'glute_bridge'
           ? viewModel.activeHipText
-          : viewModel.leadKneeText;
+          : viewModel.kind === 'lunge'
+            ? viewModel.leadKneeText
+            : viewModel.kind === 'calf_raise'
+              ? viewModel.heelElevationText
+              : viewModel.stanceWidthText;
 
   const badgePresentation =
     viewModel.kind === 'push_up' ||
     viewModel.kind === 'plank' ||
-    viewModel.kind === 'glute_bridge'
+    viewModel.kind === 'glute_bridge' ||
+    viewModel.kind === 'calf_raise' ||
+    viewModel.kind === 'jumping_jack'
       ? viewModel.eligibilityBadge
       : viewModel.kind === 'lunge'
         ? viewModel.stanceBadge
@@ -264,15 +287,17 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
           </TouchableOpacity>
         </View>
 
-        {/* Arm / Body Side / Lead Leg Configuration Control */}
-        <SideSelectorControl
-          selectedSide={sideConfig.selected}
-          leftLabel={sideConfig.leftLabel}
-          rightLabel={sideConfig.rightLabel}
-          modeBadge={sideConfig.badge}
-          disabled={disableSideSelection}
-          onSelectSide={onSelectSide}
-        />
+        {/* Arm / Body Side / Lead Leg Configuration Control (omitted for bilateral exercises) */}
+        {sideConfig ? (
+          <SideSelectorControl
+            selectedSide={sideConfig.selected}
+            leftLabel={sideConfig.leftLabel}
+            rightLabel={sideConfig.rightLabel}
+            modeBadge={sideConfig.badge}
+            disabled={disableSideSelection}
+            onSelectSide={onSelectSide}
+          />
+        ) : null}
 
         {/* Middle Section: Exercise-Specific Measurements */}
         <View style={styles.metricsSection}>
@@ -355,7 +380,15 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
               </Text>
             ) : viewModel.kind === 'lunge' ? (
               <Text style={styles.secondaryMetricText}>
-                Trail Knee: {viewModel.trailKneeText} | Hip: {viewModel.leadHipText}
+                Split: {viewModel.trailKneeText} | Hip: {viewModel.leadHipText}
+              </Text>
+            ) : viewModel.kind === 'calf_raise' ? (
+              <Text style={styles.secondaryMetricText}>
+                Foot Pitch: {viewModel.footPitchText}
+              </Text>
+            ) : viewModel.kind === 'jumping_jack' ? (
+              <Text style={styles.secondaryMetricText}>
+                Arms (L/R): {viewModel.armsElevationText}
               </Text>
             ) : (
               <Text style={styles.secondaryMetricText}>

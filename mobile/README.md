@@ -98,18 +98,21 @@ Or run individual test modules:
 npm run test:torso    # Runs torso unit tests, Python parity verification, and validation edge cases
 npm run test:squat    # Runs squat unit tests and Python parity verification
 npm run test:batch1   # Runs Batch 1 home-workout tracker tests (Plank, Glute Bridge, Lunge)
+npm run test:batch2   # Runs Batch 2 home-workout tracker tests (Calf Raise, Jumping Jack)
 ```
 
-### Supported Home-Workout Exercises (STEP 6.3.1)
-All 6 selectable exercises share the single on-device MediaPipe Pose pipeline and are registered in `ExerciseRegistry`:
+### Supported Home-Workout Exercises (STEP 6.3.1c)
+All 8 selectable exercises share the single on-device MediaPipe Pose pipeline and are registered in `ExerciseRegistry`:
 1. **Squat** (`squat`, `REPETITIONS`) — knee/hip cycle counting + 2D torso inclination & opt-in telemetry.
 2. **Bicep Curl** (`bicep_curl`, `REPETITIONS`) — explicit single-arm left/right elbow tracking.
 3. **Push-Up** (`push_up`, `REPETITIONS`) — standard floor push-up position gate + elbow cycle counting.
 4. **Forearm Plank** (`plank`, `HOLD_DURATION`) — timestamp-based hold duration timer with gap-safe pause; never treats seconds as repetitions.
 5. **Glute Bridge** (`glute_bridge`, `REPETITIONS`) — supine position gate + hip-angle cycle counting.
 6. **Stationary Lunge** (`lunge`, `REPETITIONS`) — stationary split-stance lunge with explicit lead-leg selection and `UNSUPPORTED_VARIATION` vs `CANNOT_ASSESS` distinction.
+7. **Calf Raise** (`calf_raise`, `REPETITIONS`) — side-view standing calf raise using foot-relative heel elevation (`heelLiftPx / footLengthPx`) with explicit foot-landmark availability checks.
+8. **Jumping Jack** (`jumping_jack`, `REPETITIONS`) — front-view bilateral jumping jack requiring coordinated arm elevation and stance-width opening/closing (rejects arm-only and leg-only movements).
 
-> All Batch 1 movement and position thresholds are explicitly **provisional engineering defaults** pending physical Android validation. No unvalidated biomechanical corrective coaching or safety claims are enabled.
+> All Batch 1 & Batch 2 movement and position thresholds are explicitly **provisional engineering defaults** pending physical Android validation. No unvalidated biomechanical corrective coaching or safety claims are enabled.
 
 ---
 

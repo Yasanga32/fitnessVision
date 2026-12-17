@@ -10,7 +10,9 @@
  */
 
 import { isBicepCurlExerciseOutput } from '../exercises/bicepCurlTracker.ts';
+import { isCalfRaiseExerciseOutput } from '../exercises/calfRaiseTracker.ts';
 import { isGluteBridgeExerciseOutput } from '../exercises/gluteBridgeTracker.ts';
+import { isJumpingJackExerciseOutput } from '../exercises/jumpingJackTracker.ts';
 import { isLungeExerciseOutput } from '../exercises/lungeTracker.ts';
 import { isPlankExerciseOutput } from '../exercises/plankTracker.ts';
 import { isPushUpExerciseOutput } from '../exercises/pushUpTracker.ts';
@@ -29,7 +31,9 @@ import {
   type FeedbackRule,
   type FeedbackValidationMetadata,
 } from '../types/feedback.ts';
+import { CalfRaiseEligibilityStatus } from '../utils/calfRaisePosition.ts';
 import { GluteBridgeEligibilityStatus } from '../utils/gluteBridgePosition.ts';
+import { JumpingJackEligibilityStatus } from '../utils/jumpingJackMetrics.ts';
 import { LungeStanceStatus } from '../utils/lungeStage.ts';
 import { PlankEligibilityStatus } from '../utils/plankPosition.ts';
 import { PushUpEligibilityStatus } from '../utils/pushUpPosition.ts';
@@ -838,6 +842,307 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
     },
   };
 
+  // -------------------------------------------------------------------------
+  // 7. Standing Calf Raise Operational Rules
+  // -------------------------------------------------------------------------
+
+  const calfRaiseFootUnavailable: FeedbackRule = {
+    id: 'calf_raise.foot_landmarks_unavailable',
+    displayName: 'Calf Raise Foot Landmarks Unavailable',
+    category: FeedbackCategory.MEASUREMENT_AVAILABILITY,
+    exerciseId: ExerciseId.CALF_RAISE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('standing_calf_raise', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isCalfRaiseExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      if (ctx.output.measurements.footLandmarksUnavailable) {
+        return {
+          semanticId: 'calf_raise.foot_landmarks_unavailable',
+          title: 'Selected Foot Not Clearly Visible',
+          message:
+            'Required foot landmarks unavailable. Keep selected ankle, heel, and toe in side view.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+        };
+      }
+      return null;
+    },
+  };
+
+  const calfRaisePositionCannotAssess: FeedbackRule = {
+    id: 'calf_raise.position_cannot_assess',
+    displayName: 'Calf Raise Position Cannot Be Assessed',
+    category: FeedbackCategory.CAMERA_GUIDANCE,
+    exerciseId: ExerciseId.CALF_RAISE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('standing_calf_raise', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: false,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isCalfRaiseExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      if (
+        !ctx.output.measurements.footLandmarksUnavailable &&
+        ctx.output.measurements.positionEligibility.status !==
+          CalfRaiseEligibilityStatus.ELIGIBLE
+      ) {
+        return {
+          semanticId: 'calf_raise.position_cannot_assess',
+          title: 'Position Cannot Be Assessed',
+          message:
+            'Stand upright with straight legs in side view to track standing calf raises.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+        };
+      }
+      return null;
+    },
+  };
+
+  const calfRaiseCycleCompleted: FeedbackRule = {
+    id: 'calf_raise.cycle_completed',
+    displayName: 'Calf Raise Movement Cycle Completed',
+    category: FeedbackCategory.MOVEMENT_EVENT,
+    exerciseId: ExerciseId.CALF_RAISE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: true,
+    validation: operationalMeta('standing_calf_raise', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.NEUTRAL_OBSERVATION,
+      timing: {
+        entryDebounceMs: 0,
+        exitDebounceMs: 0,
+        cooldownMs: 0,
+        minDisplayDurationMs: 900,
+        maxDisplayDurationMs: 2200,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (!ctx.output || !isCalfRaiseExerciseOutput(ctx.output)) return null;
+      const newRep = detectNewCycleRep(
+        ExerciseId.CALF_RAISE,
+        ctx.expectedTrackerGeneration,
+        ctx.output.repetition.reps,
+      );
+      if (newRep === null) return null;
+      return {
+        semanticId: 'calf_raise.cycle_completed',
+        title: `Rep ${newRep} Recorded`,
+        message: 'Configured calf raise movement cycle completed.',
+        availability: FeedbackAvailabilityStatus.AVAILABLE,
+        isPersistentStatus: false,
+        dependsOnLiveMeasurement: false,
+        eventKey: `cycle:calf_raise:${ctx.expectedTrackerGeneration}:${newRep}`,
+      };
+    },
+  };
+
+  // -------------------------------------------------------------------------
+  // 8. Standard Jumping Jack Operational Rules
+  // -------------------------------------------------------------------------
+
+  const jumpingJackFrontViewRecommended: FeedbackRule = {
+    id: 'jumping_jack.front_view_recommended',
+    displayName: 'Front View Recommended for Jumping Jacks',
+    category: FeedbackCategory.CAMERA_GUIDANCE,
+    exerciseId: ExerciseId.JUMPING_JACK,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('standard_jumping_jack', [CameraView.FRONT], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isJumpingJackExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      if (ctx.output.measurements.isFrontViewRecommended) {
+        return {
+          semanticId: 'jumping_jack.front_view_recommended',
+          title: 'Front View Recommended',
+          message:
+            'Front camera view recommended for jumping jacks so both arms and legs are visible.',
+          availability: FeedbackAvailabilityStatus.UNSUPPORTED_CAMERA_VIEW,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+        };
+      }
+      return null;
+    },
+  };
+
+  const jumpingJackBilateralUnavailable: FeedbackRule = {
+    id: 'jumping_jack.bilateral_landmarks_unavailable',
+    displayName: 'Jumping Jack Bilateral Landmarks Unavailable',
+    category: FeedbackCategory.MEASUREMENT_AVAILABILITY,
+    exerciseId: ExerciseId.JUMPING_JACK,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('standard_jumping_jack', [CameraView.FRONT], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isJumpingJackExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      if (
+        ctx.output.measurements.bilateralLandmarksUnavailable ||
+        ctx.output.measurements.bilateralEvaluation.status ===
+          JumpingJackEligibilityStatus.NOT_ELIGIBLE
+      ) {
+        return {
+          semanticId: 'jumping_jack.bilateral_landmarks_unavailable',
+          title: ctx.output.measurements.bilateralLandmarksUnavailable
+            ? 'Required Bilateral Landmarks Unavailable'
+            : 'Position Cannot Be Assessed',
+          message: ctx.output.measurements.bilateralLandmarksUnavailable
+            ? 'Keep both shoulders, wrists, hips, and ankles visible in front view.'
+            : 'Stand upright facing the camera to track jumping jacks.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+        };
+      }
+      return null;
+    },
+  };
+
+  const jumpingJackCycleCompleted: FeedbackRule = {
+    id: 'jumping_jack.cycle_completed',
+    displayName: 'Jumping Jack Movement Cycle Completed',
+    category: FeedbackCategory.MOVEMENT_EVENT,
+    exerciseId: ExerciseId.JUMPING_JACK,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: true,
+    validation: operationalMeta('standard_jumping_jack', [CameraView.FRONT], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.NEUTRAL_OBSERVATION,
+      timing: {
+        entryDebounceMs: 0,
+        exitDebounceMs: 0,
+        cooldownMs: 0,
+        minDisplayDurationMs: 900,
+        maxDisplayDurationMs: 2200,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (!ctx.output || !isJumpingJackExerciseOutput(ctx.output)) return null;
+      const newRep = detectNewCycleRep(
+        ExerciseId.JUMPING_JACK,
+        ctx.expectedTrackerGeneration,
+        ctx.output.repetition.reps,
+      );
+      if (newRep === null) return null;
+      return {
+        semanticId: 'jumping_jack.cycle_completed',
+        title: `Rep ${newRep} Recorded`,
+        message: 'Configured jumping jack movement cycle completed.',
+        availability: FeedbackAvailabilityStatus.AVAILABLE,
+        isPersistentStatus: false,
+        dependsOnLiveMeasurement: false,
+        eventKey: `cycle:jumping_jack:${ctx.expectedTrackerGeneration}:${newRep}`,
+      };
+    },
+  };
+
   return [
     squatTorsoCannotAssess,
     squatCycleCompleted,
@@ -851,6 +1156,12 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
     gluteBridgeCycleCompleted,
     lungeUnsupportedVariation,
     lungeCycleCompleted,
+    calfRaiseFootUnavailable,
+    calfRaisePositionCannotAssess,
+    calfRaiseCycleCompleted,
+    jumpingJackFrontViewRecommended,
+    jumpingJackBilateralUnavailable,
+    jumpingJackCycleCompleted,
     experimentalSquatTorsoExample,
     experimentalBicepCurlExample,
     experimentalPushUpExample,

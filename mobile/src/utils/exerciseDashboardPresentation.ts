@@ -42,10 +42,20 @@ import {
   isLungeExerciseOutput,
   type LungeMeasurements,
 } from '../exercises/lungeTracker.ts';
+import {
+  isCalfRaiseExerciseOutput,
+  type CalfRaiseMeasurements,
+} from '../exercises/calfRaiseTracker.ts';
+import {
+  isJumpingJackExerciseOutput,
+  type JumpingJackMeasurements,
+} from '../exercises/jumpingJackTracker.ts';
 import { PushUpEligibilityStatus } from './pushUpPosition.ts';
 import { PlankEligibilityStatus } from './plankPosition.ts';
 import { GluteBridgeEligibilityStatus } from './gluteBridgePosition.ts';
 import { LungeStanceStatus } from './lungeStage.ts';
+import { CalfRaiseEligibilityStatus } from './calfRaisePosition.ts';
+import { JumpingJackEligibilityStatus } from './jumpingJackMetrics.ts';
 import { CameraView } from './torsoInclination.ts';
 import type { TorsoObservationRecorder } from './torsoValidation.ts';
 
@@ -183,6 +193,39 @@ export interface LungeDashboardViewModel {
   sessionNote: string;
 }
 
+export interface CalfRaiseDashboardViewModel {
+  kind: 'calf_raise';
+  exerciseId: typeof ExerciseId.CALF_RAISE;
+  exerciseName: string;
+  stage: string;
+  reps: number;
+  isInProgress: boolean;
+  selectedSide: AnatomicalSide;
+  heelElevationText: string;
+  footPitchText: string;
+  eligibilityBadge: EligibilityBadgePresentation;
+  cameraGuidance: string;
+  trackingStatus: TrackingStatusPresentation;
+  diagnosticRows: DiagnosticRow[];
+  sessionNote: string;
+}
+
+export interface JumpingJackDashboardViewModel {
+  kind: 'jumping_jack';
+  exerciseId: typeof ExerciseId.JUMPING_JACK;
+  exerciseName: string;
+  stage: string;
+  reps: number;
+  isInProgress: boolean;
+  armsElevationText: string;
+  stanceWidthText: string;
+  eligibilityBadge: EligibilityBadgePresentation;
+  cameraGuidance: string;
+  trackingStatus: TrackingStatusPresentation;
+  diagnosticRows: DiagnosticRow[];
+  sessionNote: string;
+}
+
 export interface UnsupportedDashboardViewModel {
   kind: 'unsupported';
   exerciseId: ExerciseTypeId;
@@ -201,6 +244,8 @@ export type ExerciseDashboardViewModel =
   | PlankDashboardViewModel
   | GluteBridgeDashboardViewModel
   | LungeDashboardViewModel
+  | CalfRaiseDashboardViewModel
+  | JumpingJackDashboardViewModel
   | UnsupportedDashboardViewModel;
 
 export const SESSION_SWITCH_NOTICE =
@@ -216,6 +261,8 @@ const EXERCISE_ICONS: Record<string, string> = {
   [ExerciseId.PLANK]: '🧘',
   [ExerciseId.GLUTE_BRIDGE]: '🌉',
   [ExerciseId.LUNGE]: '🦵',
+  [ExerciseId.CALF_RAISE]: '🦶',
+  [ExerciseId.JUMPING_JACK]: '⭐',
 };
 
 /**
@@ -446,6 +493,63 @@ export function getTrackingStatusPresentation(
         label: 'Cannot assess stance',
         detail:
           'Keep hips, knees, and ankles visible in side view to track split-stance lunges.',
+        tone: 'warning',
+      };
+    }
+  }
+
+  if (isCalfRaiseExerciseOutput(output)) {
+    const elig = output.measurements.positionEligibility.status;
+    if (output.measurements.footLandmarksUnavailable) {
+      return {
+        label: 'Selected foot not clearly visible',
+        detail:
+          'Keep selected-side ankle, heel, and toe clearly visible in side view.',
+        tone: 'warning',
+      };
+    }
+    if (elig === CalfRaiseEligibilityStatus.NOT_ELIGIBLE) {
+      return {
+        label: 'Position not recognized',
+        detail:
+          'Stand upright with straight legs in side view to track standing calf raises.',
+        tone: 'warning',
+      };
+    }
+    if (elig === CalfRaiseEligibilityStatus.CANNOT_ASSESS) {
+      return {
+        label: 'Cannot assess position',
+        detail:
+          'Keep selected-side body and foot landmarks visible in side view.',
+        tone: 'warning',
+      };
+    }
+  }
+
+  if (isJumpingJackExerciseOutput(output)) {
+    if (output.measurements.isFrontViewRecommended) {
+      return {
+        label: 'Front view recommended',
+        detail:
+          'Face the camera directly so both arms and legs are separated horizontally.',
+        tone: 'warning',
+      };
+    }
+    if (output.measurements.bilateralLandmarksUnavailable) {
+      return {
+        label: 'Required bilateral landmarks unavailable',
+        detail:
+          'Step back so both shoulders, wrists, hips, and ankles remain in frame.',
+        tone: 'warning',
+      };
+    }
+    if (
+      output.measurements.bilateralEvaluation.status ===
+      JumpingJackEligibilityStatus.NOT_ELIGIBLE
+    ) {
+      return {
+        label: 'Position not recognized',
+        detail: 'Stand upright facing the camera to track jumping jacks.',
         tone: 'warning',
       };
     }
@@ -901,6 +1005,139 @@ export function buildExerciseDashboardViewModel(
       leadHipText,
       stanceBadge,
       cameraGuidance: 'Side view preferred · Stationary split-stance lunge (Experimental)',
+      trackingStatus,
+      diagnosticRows,
+      sessionNote: SESSION_SWITCH_NOTICE,
+    };
+  }
+
+  if (isCalfRaiseExerciseOutput(output)) {
+    const m: CalfRaiseMeasurements = output.measurements;
+    const stage = maskLiveMeasurements ? CommonMovementStage.UNKNOWN : output.stage.stage;
+    const eligibilityStatus = maskLiveMeasurements
+      ? CalfRaiseEligibilityStatus.CANNOT_ASSESS
+      : m.positionEligibility.status;
+    const eligibilityBadge = getGenericEligibilityPresentation(eligibilityStatus);
+    const heelElevationText =
+      !maskLiveMeasurements &&
+      m.smoothedHeelElevationRatio !== null &&
+      Number.isFinite(m.smoothedHeelElevationRatio)
+        ? `${Math.round(m.smoothedHeelElevationRatio * 100)}%`
+        : '--';
+    const footPitchText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.footPitchDeg, m.footPitchDeg !== null);
+    const camView = m.positionEligibility.cameraView;
+
+    const diagnosticRows: DiagnosticRow[] = [
+      {
+        label: 'SIDE & ELIGIBILITY',
+        value: `${m.selectedSide} · ${eligibilityStatus}`,
+        isWarning: eligibilityStatus !== CalfRaiseEligibilityStatus.ELIGIBLE,
+      },
+      {
+        label: 'HEEL LIFT / PITCH',
+        value: `Lift: ${heelElevationText} | Pitch: ${footPitchText}`,
+      },
+      {
+        label: 'FOOT LANDMARKS',
+        value: m.footLandmarksUnavailable ? 'Unavailable' : 'Visible',
+        isWarning: m.footLandmarksUnavailable,
+      },
+      {
+        label: 'CAMERA VIEW',
+        value: `${camView} (Side preferred)`,
+        isWarning: camView !== CameraView.SIDE,
+      },
+    ];
+    if (output.reliability.reasons.length > 0) {
+      diagnosticRows.push({
+        label: 'DIAGNOSTIC',
+        value: output.reliability.reasons[0],
+        isWarning: true,
+      });
+    }
+
+    return {
+      kind: 'calf_raise',
+      exerciseId: ExerciseId.CALF_RAISE,
+      exerciseName: activeDefinition?.displayName ?? 'Calf Raise',
+      stage,
+      reps: output.repetition.reps,
+      isInProgress: maskLiveMeasurements ? false : output.repetition.isInProgress,
+      selectedSide: m.selectedSide,
+      heelElevationText,
+      footPitchText,
+      eligibilityBadge,
+      cameraGuidance: 'Side view preferred · Standing calf raise (Experimental)',
+      trackingStatus,
+      diagnosticRows,
+      sessionNote: SESSION_SWITCH_NOTICE,
+    };
+  }
+
+  if (isJumpingJackExerciseOutput(output)) {
+    const m: JumpingJackMeasurements = output.measurements;
+    const stage = maskLiveMeasurements ? CommonMovementStage.UNKNOWN : output.stage.stage;
+    const eligibilityStatus = maskLiveMeasurements
+      ? JumpingJackEligibilityStatus.CANNOT_ASSESS
+      : m.bilateralEvaluation.status;
+    const eligibilityBadge = getGenericEligibilityPresentation(eligibilityStatus);
+    const lArm = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.leftArmElevationDeg, m.leftArmElevationDeg !== null);
+    const rArm = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.rightArmElevationDeg, m.rightArmElevationDeg !== null);
+    const armsElevationText =
+      lArm === '--' || rArm === '--' ? '--' : `${lArm} / ${rArm}`;
+    const stanceWidthText =
+      !maskLiveMeasurements &&
+      m.stanceWidthRatio !== null &&
+      Number.isFinite(m.stanceWidthRatio)
+        ? `${m.stanceWidthRatio.toFixed(2)}x`
+        : '--';
+    const camView = m.bilateralEvaluation.cameraView;
+
+    const diagnosticRows: DiagnosticRow[] = [
+      {
+        label: 'BILATERAL STATUS',
+        value: `${eligibilityStatus} · ${camView}`,
+        isWarning: eligibilityStatus !== JumpingJackEligibilityStatus.ELIGIBLE,
+      },
+      {
+        label: 'L / R ARMS',
+        value: `L: ${lArm} | R: ${rArm}`,
+      },
+      {
+        label: 'STANCE WIDTH',
+        value: `${stanceWidthText} shoulder width`,
+      },
+      {
+        label: 'CAMERA VIEW',
+        value: `${camView} (Front preferred)`,
+        isWarning: camView !== CameraView.FRONT,
+      },
+    ];
+    if (output.reliability.reasons.length > 0) {
+      diagnosticRows.push({
+        label: 'DIAGNOSTIC',
+        value: output.reliability.reasons[0],
+        isWarning: true,
+      });
+    }
+
+    return {
+      kind: 'jumping_jack',
+      exerciseId: ExerciseId.JUMPING_JACK,
+      exerciseName: activeDefinition?.displayName ?? 'Jumping Jack',
+      stage,
+      reps: output.repetition.reps,
+      isInProgress: maskLiveMeasurements ? false : output.repetition.isInProgress,
+      armsElevationText,
+      stanceWidthText,
+      eligibilityBadge,
+      cameraGuidance: 'Front view preferred · Coordinated arms & legs (Experimental)',
       trackingStatus,
       diagnosticRows,
       sessionNote: SESSION_SWITCH_NOTICE,
