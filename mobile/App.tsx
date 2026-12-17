@@ -48,6 +48,7 @@ import { ExerciseFeedbackBanner } from './src/components/ExerciseFeedbackBanner'
 import { UnfinishedWorkoutBanner } from './src/components/UnfinishedWorkoutBanner';
 import { WorkoutActiveBanner } from './src/components/WorkoutActiveBanner';
 import { WorkoutSetupModal } from './src/components/WorkoutSetupModal';
+import { WorkoutProgramModal } from './src/components/WorkoutProgramModal';
 import { WorkoutSummaryModal } from './src/components/WorkoutSummaryModal';
 import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
 import { VoiceSettingsModal } from './src/components/VoiceSettingsModal';
@@ -63,6 +64,7 @@ export default function App() {
   const [cameraPosition, setCameraPosition] = useState<'front' | 'back'>('front');
   const [isActive, setIsActive] = useState<boolean>(true);
   const [viewDimensions, setViewDimensions] = useState<Dims>({ width: 0, height: 0 });
+  const [showWorkoutPrograms, setShowWorkoutPrograms] = useState<boolean>(false);
   const [showWorkoutSetup, setShowWorkoutSetup] = useState<boolean>(false);
   const [showWorkoutHistory, setShowWorkoutHistory] = useState<boolean>(false);
   const [showVoiceSettings, setShowVoiceSettings] = useState<boolean>(false);
@@ -220,6 +222,10 @@ export default function App() {
     trackerGeneration,
     getTrackerGeneration,
     isStale: diagnostics.isStale || readiness.isCountingBlocked,
+    isReadinessConfirmed: !readiness.isCountingBlocked,
+    readinessRawState: readiness.isSetupOverlayVisible
+      ? readiness.snapshot.rawState
+      : undefined,
     onSyncTrackerToExercise: handleSyncTrackerToWorkoutExercise,
     onResetTrackerForSet: handleResetTrackerForSet,
     onSetTrackerSide: setActiveSide,
@@ -497,7 +503,7 @@ export default function App() {
                       styles.headerActionBtnDisabled,
                   ]}
                   disabled={!workout.isHydrated || workout.pendingRecovery !== null}
-                  onPress={() => setShowWorkoutSetup(true)}
+                  onPress={() => setShowWorkoutPrograms(true)}
                   activeOpacity={0.8}
                   accessibilityRole="button"
                   accessibilityLabel="Start a new workout"
@@ -718,6 +724,14 @@ export default function App() {
           </TouchableOpacity>
         </View>
       </SafeAreaView>
+
+      {/* Guided Workout Program Selector Modal (STEP 6.3.5) */}
+      <WorkoutProgramModal
+        visible={showWorkoutPrograms}
+        onClose={() => setShowWorkoutPrograms(false)}
+        onStartProgram={workout.startNewWorkout}
+        onOpenCustomWorkout={() => setShowWorkoutSetup(true)}
+      />
 
       {/* Workout Setup Modal */}
       <WorkoutSetupModal

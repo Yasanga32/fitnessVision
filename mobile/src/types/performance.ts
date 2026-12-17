@@ -70,7 +70,10 @@ export interface RepetitionPerformanceRecord {
 
 export interface HoldPerformanceSummary {
   exerciseId: ExerciseTypeId;
+  targetHoldDurationSec?: number;
   totalHoldDurationSec: number;
+  longestUninterruptedHoldSec: number;
+  manualHoldDurationSec?: number;
   holdSegmentCount: number;
   trackingInterruptions: number;
   observedMinAlignmentDeg: number | null;

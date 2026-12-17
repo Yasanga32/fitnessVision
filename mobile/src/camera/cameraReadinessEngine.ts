@@ -283,11 +283,14 @@ export class CameraReadinessEngine {
         } else if (primarySpan > profile.maxRequiredSpanRatio || clipped) {
           rawState = CameraReadinessState.BODY_FRAMING_INSUFFICIENT;
           reasons.push('Required body region is too close to the frame border.');
-        } else if (
-          detectedView !== CameraView.UNKNOWN &&
-          !profile.acceptableCameraViews.includes(detectedView)
-        ) {
-          // 4. Camera view suitability (only when detected view is known)
+        } else if (detectedView === CameraView.UNKNOWN) {
+          // Uncertain camera view is never treated as a confirmed suitable view
+          rawState = CameraReadinessState.TRACKING_UNSTABLE;
+          reasons.push(
+            'Camera viewpoint uncertain; hold steady for clear view classification.',
+          );
+        } else if (!profile.acceptableCameraViews.includes(detectedView)) {
+          // 4. Camera view suitability
           rawState = CameraReadinessState.CAMERA_VIEW_UNSUITABLE;
           reasons.push(
             `Detected ${detectedView} view; preferred ${profile.preferredCameraViews.join('/')}.`,

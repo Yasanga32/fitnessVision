@@ -59,9 +59,16 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
     <Modal visible transparent animationType="slide" onRequestClose={onDone}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
-          <Text style={styles.title}>Workout Summary</Text>
+          <Text style={styles.title}>
+            Workout Summary
+            {summary.completionKind === 'PARTIAL' ? ' (Partial)' : ''}
+          </Text>
           <Text style={styles.subtitle}>
-            {summary.name} · {formatWorkoutTimestamp(summary.finishedAtMs)}
+            {summary.programName ?? summary.name} ·{' '}
+            {formatWorkoutTimestamp(summary.finishedAtMs)}
+            {(summary.exercisesSkippedCount ?? 0) > 0
+              ? ` · ${summary.exercisesSkippedCount} skipped`
+              : ''}
           </Text>
 
           {/* Save Status Banner */}
@@ -143,10 +150,12 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                     {ex.selectedSide ? ` (${ex.selectedSide})` : ''}
                   </Text>
                   <Text style={styles.exTotals}>
-                    {ex.completedSetsCount} sets ·{' '}
-                    {ex.trackingMode === ExerciseTrackingMode.HOLD_DURATION
-                      ? `${(ex.totalHoldDurationSec ?? 0).toFixed(1)}s hold`
-                      : `${ex.totalReps} reps`}
+                      {ex.completedSetsCount} sets ·{' '}
+                      {ex.trackingMode === ExerciseTrackingMode.HOLD_DURATION
+                        ? `${(ex.totalHoldDurationSec ?? 0).toFixed(1)}s hold`
+                        : `${ex.totalReps} reps`}
+                      {(ex.manualReps ?? 0) > 0 ? ` (+${ex.manualReps} manual)` : ''}
+                      {ex.skipped ? ' · SKIPPED' : ''}
                   </Text>
                 </View>
                 {ex.sets.length === 0 ? (
@@ -158,10 +167,22 @@ export const WorkoutSummaryModal: React.FC<WorkoutSummaryModalProps> = ({
                       {s.trackingMode === ExerciseTrackingMode.HOLD_DURATION
                         ? `${(s.actualHoldDurationSec ?? 0).toFixed(1)}s/${s.targetHoldDurationSec ?? 0}s hold`
                         : `${s.actualReps}/${s.targetReps} reps`}
+                      {s.isManualCompletion
+                        ? s.trackingMode === ExerciseTrackingMode.HOLD_DURATION
+                          ? ` (+${s.manualHoldDurationSec ?? 0}s manual)`
+                          : ` (+${s.manualReps ?? 0} manual)`
+                        : ''}
                       {s.selectedSide ? ` · ${s.selectedSide}` : ''} · {s.status}
                     </Text>
                   ))
                 )}
+                {ex.performanceSummary ? (
+                  <Text style={styles.setRowText}>
+                    {ex.performanceSummary.holdSummary
+                      ? `Observed Hold: longest ${ex.performanceSummary.holdSummary.longestUninterruptedHoldSec.toFixed(1)}s · interruptions ${ex.performanceSummary.holdSummary.trackingInterruptions} · availability ${Math.round(ex.performanceSummary.overallMeasurementAvailabilityRatio * 100)}%`
+                      : `Observed: avg ${ex.performanceSummary.averageRepDurationSec !== null ? `${ex.performanceSummary.averageRepDurationSec.toFixed(1)}s/rep` : '--'} · ROM ${ex.performanceSummary.averageObservedRangeOfMotion !== null ? `${ex.performanceSummary.averageObservedRangeOfMotion}${ex.performanceSummary.rangeUnit === 'deg' ? '°' : ''}` : '--'} · availability ${Math.round(ex.performanceSummary.overallMeasurementAvailabilityRatio * 100)}%`}
+                  </Text>
+                ) : null}
               </View>
             ))}
           </ScrollView>

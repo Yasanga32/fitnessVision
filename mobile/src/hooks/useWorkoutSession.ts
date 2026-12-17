@@ -37,6 +37,10 @@ export interface UseWorkoutSessionParams {
   trackerGeneration: number;
   getTrackerGeneration: () => number;
   isStale: boolean;
+  /** Explicit readiness confirmation flag (STEP 6.3.5 ingestion audit). */
+  isReadinessConfirmed?: boolean;
+  /** Raw un-debounced camera readiness state for ingestion gating. */
+  readinessRawState?: string;
   onSyncTrackerToExercise: (
     exerciseId: ExerciseTypeId,
     selectedSide?: AnatomicalSide | null,
@@ -93,6 +97,8 @@ export function useWorkoutSession(
     trackerGeneration,
     getTrackerGeneration,
     isStale,
+    isReadinessConfirmed,
+    readinessRawState,
     onSyncTrackerToExercise,
     onResetTrackerForSet,
     onSetTrackerSide,
@@ -203,7 +209,11 @@ export function useWorkoutSession(
     const result = managerRef.current!.ingestTrackerOutput(
       exerciseOutput,
       trackerGeneration,
-      { isStale },
+      {
+        isStale,
+        isReadinessConfirmed,
+        readinessRawState,
+      },
     );
     const hasRepUpdate = result.deltaReps > 0;
     const hasHoldUpdate = (result.deltaHoldSec ?? 0) > 0;
@@ -226,6 +236,8 @@ export function useWorkoutSession(
     exerciseOutput,
     trackerGeneration,
     isStale,
+    isReadinessConfirmed,
+    readinessRawState,
     session?.status,
     persistSnapshotIfUnfinished,
   ]);

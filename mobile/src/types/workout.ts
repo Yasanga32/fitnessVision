@@ -102,6 +102,12 @@ export interface WorkoutSet {
   activeDurationMs: number;
   status: WorkoutSetStatus;
   trackingInterruptions: number;
+  /** True when the user manually recorded completion without AI tracking. */
+  isManualCompletion?: boolean;
+  /** Manually recorded repetitions (kept strictly separate from AI-tracked actualReps). */
+  manualReps?: number;
+  /** Manually recorded hold duration in seconds (separate from AI-tracked actualHoldDurationSec). */
+  manualHoldDurationSec?: number;
   repCountDisclaimer: string;
 }
 
@@ -116,6 +122,7 @@ export interface WorkoutExercise {
   targetHoldDurationSec?: number;
   selectedSide: AnatomicalSide | null;
   restDurationSec: number;
+  skipped?: boolean;
   completedSets: WorkoutSet[];
 }
 
@@ -160,6 +167,8 @@ export interface WorkoutSession {
   schemaVersion: number;
   id: string;
   name: string;
+  programId?: string | null;
+  programName?: string | null;
   status: WorkoutSessionStatus;
   createdAtMs: number;
   startedAtMs: number | null;
@@ -191,8 +200,11 @@ export interface WorkoutExerciseSummary {
   targetHoldDurationSec?: number;
   completedSetsCount: number;
   cancelledSetsCount: number;
+  skipped?: boolean;
   totalReps: number;
   totalHoldDurationSec?: number;
+  manualReps?: number;
+  manualHoldDurationSec?: number;
   /** Optional compact performance analytics summary (no raw frames/landmarks). */
   performanceSummary?: ExercisePerformanceSummary | null;
   sets: WorkoutSet[];
@@ -202,7 +214,12 @@ export interface WorkoutSummary {
   schemaVersion: number;
   workoutId: string;
   name: string;
+  programId?: string | null;
+  programName?: string | null;
   status: 'COMPLETED' | 'CANCELLED';
+  completionKind?: 'FULL' | 'PARTIAL';
+  exercisesCompletedCount?: number;
+  exercisesSkippedCount?: number;
   startedAtMs: number;
   finishedAtMs: number;
   totalElapsedMs: number;
@@ -213,6 +230,8 @@ export interface WorkoutSummary {
   totalCancelledSets: number;
   totalReps: number;
   totalHoldDurationSec?: number;
+  totalManualReps?: number;
+  totalManualHoldDurationSec?: number;
   exercises: WorkoutExerciseSummary[];
   repCountDisclaimer: string;
 }

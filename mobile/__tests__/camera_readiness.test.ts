@@ -351,6 +351,7 @@ console.log('=== SUITE 2: Camera Readiness State Machine ===');
   );
 
   // Uncertain camera view (UNKNOWN) does NOT trigger false CAMERA_VIEW_UNSUITABLE
+  // and is NOT treated as a confirmed suitable/READY view (yields TRACKING_UNSTABLE)
   const unknownViewMock = {
     ...jjSideMock,
     reliability: {
@@ -373,8 +374,9 @@ console.log('=== SUITE 2: Camera Readiness State Machine ===');
     timestampMs: 3400,
   });
   assert(
-    uncertainSnap.state === CameraReadinessState.STABILIZING,
-    'Uncertain camera view (UNKNOWN) does not falsely trigger CAMERA_VIEW_UNSUITABLE',
+    uncertainSnap.state === CameraReadinessState.TRACKING_UNSTABLE &&
+      !uncertainSnap.isReady,
+    'Uncertain camera view (UNKNOWN) is not treated as suitable/READY and does not falsely trigger CAMERA_VIEW_UNSUITABLE',
   );
 }
 

@@ -412,4 +412,75 @@ export class VoiceFeedbackChannel implements FeedbackDeliveryChannel {
       dedupeKey,
     });
   }
+
+  /**
+   * Announces guided workout transitions (upcoming exercise, selected side,
+   * countdown, set completed, rest started, next exercise, workout completed)
+   * using the existing SpeechController priority, cooldown, and cancellation.
+   */
+  public announceGuidedTransition(input: {
+    type:
+      | 'UPCOMING_EXERCISE'
+      | 'COUNTDOWN'
+      | 'SET_COMPLETED'
+      | 'REST_STARTED'
+      | 'NEXT_EXERCISE'
+      | 'WORKOUT_COMPLETED';
+    exerciseName?: string;
+    selectedSide?: string | null;
+    countdownSec?: number;
+    restDurationSec?: number;
+    scopeKey: string;
+    eventKey: string;
+    cancelObsolete?: boolean;
+  }): boolean {
+    const settings = this.controller.getSettings();
+    if (!settings.enabled || !settings.workoutAnnouncementsEnabled) {
+      return false;
+    }
+    if (input.cancelObsolete) {
+      this.controller.cancelAll();
+    }
+    const sideText = input.selectedSide
+      ? `, ${input.selectedSide.toLowerCase()} side`
+      : '';
+    let text = '';
+    switch (input.type) {
+      case 'UPCOMING_EXERCISE':
+        text = `Up next: ${input.exerciseName ?? 'exercise'}${sideText}.`;
+        break;
+      case 'COUNTDOWN':
+        text = `${input.countdownSec ?? 3}`;
+        break;
+      case 'SET_COMPLETED':
+        text = 'Set completed.';
+        break;
+      case 'REST_STARTED':
+        text = input.restDurationSec
+          ? `Rest started for ${input.restDurationSec} seconds.`
+          : 'Rest started.';
+        break;
+      case 'NEXT_EXERCISE':
+        text = `Next exercise: ${input.exerciseName ?? 'exercise'}${sideText}.`;
+        break;
+      case 'WORKOUT_COMPLETED':
+        text = 'Workout completed. Great job.';
+        break;
+    }
+
+    const now = this.clock();
+    const dedupeKey = `guided:${input.type}:${input.eventKey}`;
+    return this.controller.enqueue({
+      eventId: dedupeKey,
+      semanticId: `guided.${input.type.toLowerCase()}`,
+      text,
+      category: FeedbackCategory.WORKOUT_EVENT,
+      priority: FeedbackPriority.WORKOUT_MILESTONE,
+      enqueuedAtMs: now,
+      expiresAtMs: now + this.timing.maxMilestonePendingAgeMs,
+      dependsOnLiveMeasurement: false,
+      scopeKey: input.scopeKey,
+      dedupeKey,
+    });
+  }
 }

@@ -186,6 +186,12 @@ For the 10-exercise measurement profiles, repetition performance analyzer, struc
 For the 10-exercise camera positioning profiles, readiness state machine, and provisional framing thresholds (STEP 6.3.4), see:
 👉 [CAMERA_READINESS.md](./CAMERA_READINESS.md)
 
+For the 6 guided home-workout program templates, unilateral block scheduling, and ingestion-level readiness gating (STEP 6.3.5), see:
+👉 [GUIDED_WORKOUTS.md](./GUIDED_WORKOUTS.md)
+
+For the end-to-end live workout performance analytics pipeline, durable persistence schema, and historical aggregation utilities (STEP 6.3.6), see:
+👉 [WORKOUT_PERFORMANCE_ANALYTICS.md](./WORKOUT_PERFORMANCE_ANALYTICS.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

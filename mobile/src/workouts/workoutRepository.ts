@@ -106,6 +106,18 @@ function isValidWorkoutSet(value: unknown): boolean {
   );
 }
 
+function isValidPerformanceSummary(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.exerciseId === 'string' &&
+    isFiniteNonNeg(value.completedCyclesCount) &&
+    isFiniteNonNeg(value.incompleteCyclesCount) &&
+    isFiniteNonNeg(value.totalTrackingInterruptions) &&
+    isFiniteNonNeg(value.overallMeasurementAvailabilityRatio)
+  );
+}
+
 function isValidWorkoutSummary(value: unknown): value is WorkoutSummary {
   if (!isRecord(value)) return false;
   if (
@@ -137,7 +149,8 @@ function isValidWorkoutSummary(value: unknown): value is WorkoutSummary {
       !isFiniteNonNeg(ex.completedSetsCount) ||
       !isFiniteNonNeg(ex.totalReps) ||
       !Array.isArray(ex.sets) ||
-      !ex.sets.every(isValidWorkoutSet)
+      !ex.sets.every(isValidWorkoutSet) ||
+      !isValidPerformanceSummary(ex.performanceSummary)
     ) {
       return false;
     }

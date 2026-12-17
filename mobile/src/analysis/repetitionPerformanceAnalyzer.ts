@@ -51,6 +51,8 @@ export class RepetitionPerformanceAnalyzer {
   private boundExerciseId: ExerciseTypeId | null = null;
   private boundGeneration: number | null = null;
   private lastObservedReps = 0;
+  private lastIngestedTimestampSec: number | null = null;
+  private lastObservedHoldSec = 0;
   private activeCycle: ActiveCycleBuffer | null = null;
   private completedRecords: RepetitionPerformanceRecord[] = [];
   private incompleteRecords: RepetitionPerformanceRecord[] = [];
@@ -61,6 +63,8 @@ export class RepetitionPerformanceAnalyzer {
 
   // Hold-duration specific accumulators (kept strictly separate from reps)
   private holdTotalSec = 0;
+  private currentUninterruptedHoldSec = 0;
+  private longestUninterruptedHoldSec = 0;
   private holdSegmentCount = 0;
   private wasHolding = false;
   private holdMinAlignDeg: number | null = null;
@@ -70,6 +74,8 @@ export class RepetitionPerformanceAnalyzer {
     this.boundExerciseId = null;
     this.boundGeneration = null;
     this.lastObservedReps = 0;
+    this.lastIngestedTimestampSec = null;
+    this.lastObservedHoldSec = 0;
     this.activeCycle = null;
     this.completedRecords = [];
     this.incompleteRecords = [];
@@ -78,6 +84,8 @@ export class RepetitionPerformanceAnalyzer {
     this.totalInterruptions = 0;
     this.lastWasReliable = true;
     this.holdTotalSec = 0;
+    this.currentUninterruptedHoldSec = 0;
+    this.longestUninterruptedHoldSec = 0;
     this.holdSegmentCount = 0;
     this.wasHolding = false;
     this.holdMinAlignDeg = null;
@@ -101,6 +109,7 @@ export class RepetitionPerformanceAnalyzer {
     }
     this.activeCycle = null;
     this.wasHolding = false;
+    this.currentUninterruptedHoldSec = 0;
   }
 
   public ingest(
@@ -125,18 +134,34 @@ export class RepetitionPerformanceAnalyzer {
       this.boundExerciseId = options.expectedExerciseId;
       this.boundGeneration = options.expectedTrackerGeneration;
       this.lastObservedReps = output.repetition.reps;
+      this.lastObservedHoldSec = output.repetition.holdDurationSec ?? 0;
+      this.lastIngestedTimestampSec = null;
       this.lastWasReliable = true;
       this.wasHolding = false;
+      this.currentUninterruptedHoldSec = 0;
     }
 
     const snapshot = extractExerciseMeasurementSnapshot(output, options);
     const ts = snapshot.timestampSec;
+
+    // Process each accepted tracker frame at most once (deduplicate repeated React renders)
+    if (
+      this.lastIngestedTimestampSec !== null &&
+      ts === this.lastIngestedTimestampSec &&
+      output.repetition.reps === this.lastObservedReps &&
+      (output.repetition.holdDurationSec ?? 0) === this.lastObservedHoldSec
+    ) {
+      return null;
+    }
+    this.lastIngestedTimestampSec = ts;
+
     this.totalFrames += 1;
     if (snapshot.isReliableForAnalysis) {
       this.reliableFrames += 1;
     }
     if (this.lastWasReliable && !snapshot.isReliableForAnalysis) {
       this.totalInterruptions += 1;
+      this.currentUninterruptedHoldSec = 0;
       if (this.activeCycle) {
         this.activeCycle.interruptions += 1;
       }
@@ -146,14 +171,26 @@ export class RepetitionPerformanceAnalyzer {
     // 1. HOLD_DURATION exercises (Plank) — never populate repetition records
     if (snapshot.trackingMode === ExerciseTrackingMode.HOLD_DURATION) {
       const isHolding = Boolean(output.repetition.isHolding);
+      const rawHold = output.repetition.holdDurationSec ?? 0;
+      const deltaHold = Math.max(0, rawHold - this.lastObservedHoldSec);
+      this.lastObservedHoldSec = rawHold;
+
       if (isHolding && !this.wasHolding) {
         this.holdSegmentCount += 1;
+        this.currentUninterruptedHoldSec = 0;
+      }
+      if (!isHolding) {
+        this.currentUninterruptedHoldSec = 0;
+      } else if (deltaHold > 0) {
+        this.currentUninterruptedHoldSec =
+          Math.round((this.currentUninterruptedHoldSec + deltaHold) * 1000) /
+          1000;
+        if (this.currentUninterruptedHoldSec > this.longestUninterruptedHoldSec) {
+          this.longestUninterruptedHoldSec = this.currentUninterruptedHoldSec;
+        }
       }
       this.wasHolding = isHolding;
-      this.holdTotalSec = Math.max(
-        this.holdTotalSec,
-        output.repetition.holdDurationSec ?? 0,
-      );
+      this.holdTotalSec = Math.max(this.holdTotalSec, rawHold);
       const alignMetric = snapshot.measurements.find(
         (m) => m.key === 'shoulder_hip_alignment' && m.status === ExerciseMeasurementStatus.AVAILABLE,
       );
@@ -291,6 +328,8 @@ export class RepetitionPerformanceAnalyzer {
       const holdSummary: HoldPerformanceSummary = {
         exerciseId,
         totalHoldDurationSec: Math.round(this.holdTotalSec * 1000) / 1000,
+        longestUninterruptedHoldSec:
+          Math.round(this.longestUninterruptedHoldSec * 1000) / 1000,
         holdSegmentCount: this.holdSegmentCount,
         trackingInterruptions: this.totalInterruptions,
         observedMinAlignmentDeg: this.holdMinAlignDeg,

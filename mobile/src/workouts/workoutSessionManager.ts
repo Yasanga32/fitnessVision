@@ -12,6 +12,8 @@
 
 import { defaultExerciseRegistry } from '../exercises/registry.ts';
 import type { ExerciseRegistry } from '../exercises/registry.ts';
+import { RepetitionPerformanceAnalyzer } from '../analysis/repetitionPerformanceAnalyzer.ts';
+import type { ExercisePerformanceSummary } from '../types/performance.ts';
 import {
   ExerciseTrackingMode,
   type AnatomicalSide,
@@ -50,6 +52,8 @@ export interface WorkoutSessionManagerOptions {
 
 export interface CreateWorkoutOptions {
   name?: string;
+  programId?: string | null;
+  programName?: string | null;
   exercises?: WorkoutExerciseConfiguration[];
 }
 
@@ -63,6 +67,10 @@ export interface WorkoutActionResult {
 
 export interface IngestTrackerOutputOptions {
   isStale?: boolean;
+  /** When explicitly false, blocks ingestion (e.g., during setup, countdown, or recovery). */
+  isReadinessConfirmed?: boolean;
+  /** Raw un-debounced camera readiness state; if supplied and not READY, blocks ingestion. */
+  readinessRawState?: string;
 }
 
 export interface IngestTrackerResult {
@@ -136,6 +144,11 @@ export class WorkoutSessionManager {
   private lastObservedTrackerReps = 0;
   private lastObservedHoldDurationSec = 0;
   private lastTrackingReliable = true;
+  // Live per-exercise-instance performance analyzers (STEP 6.3.6)
+  private readonly exerciseAnalyzers = new Map<
+    string,
+    RepetitionPerformanceAnalyzer
+  >();
 
   constructor(options: WorkoutSessionManagerOptions = {}) {
     this.clock = options.clock ?? (() => Date.now());
@@ -260,12 +273,15 @@ export class WorkoutSessionManager {
 
     this.restTimer.reset(0);
     this.cachedSummary = null;
+    this.exerciseAnalyzers.clear();
     this.clearTrackerBinding();
 
     this.session = {
       schemaVersion: WORKOUT_SCHEMA_VERSION,
       id: workoutId,
       name,
+      programId: options.programId ?? null,
+      programName: options.programName ?? null,
       status: WorkoutSessionStatus.IDLE,
       createdAtMs: now,
       startedAtMs: null,
@@ -628,12 +644,20 @@ export class WorkoutSessionManager {
       };
     }
 
-    if (options.isStale) {
+    if (
+      options.isStale ||
+      options.isReadinessConfirmed === false ||
+      (options.readinessRawState !== undefined &&
+        options.readinessRawState !== 'READY')
+    ) {
       return {
         accepted: false,
-        reason: 'Ignored stale tracker output.',
+        reason: options.isStale
+          ? 'Ignored stale tracker output.'
+          : 'Ignored tracker output while camera readiness is not confirmed.',
         deltaReps: 0,
-        targetReached: activeSet.actualReps >= activeSet.targetReps,
+        deltaHoldSec: 0,
+        targetReached: false,
         session: this.getSession(),
       };
     }
@@ -687,6 +711,18 @@ export class WorkoutSessionManager {
       activeSet.trackingInterruptions += 1;
     }
     this.lastTrackingReliable = currentlyReliable;
+
+    // Live observational performance analysis (STEP 6.3.6 — strictly read-only)
+    let analyzer = this.exerciseAnalyzers.get(activeExercise.instanceId);
+    if (!analyzer) {
+      analyzer = new RepetitionPerformanceAnalyzer();
+      this.exerciseAnalyzers.set(activeExercise.instanceId, analyzer);
+    }
+    analyzer.ingest(output, {
+      expectedExerciseId: activeExercise.exerciseId,
+      expectedTrackerGeneration: trackerGeneration,
+      outputTrackerGeneration: trackerGeneration,
+    });
 
     // Handle HOLD_DURATION exercises without ever treating seconds as repetitions
     const isHoldMode =
@@ -1618,10 +1654,92 @@ export class WorkoutSessionManager {
   }
 
   private clearTrackerBinding(): void {
+    if (this.session) {
+      const activeEx = this.session.exercises[this.session.activeExerciseIndex];
+      if (activeEx) {
+        this.exerciseAnalyzers.get(activeEx.instanceId)?.abortActiveCycle();
+      }
+    }
     this.expectedTrackerGeneration = null;
     this.lastObservedTrackerReps = 0;
     this.lastObservedHoldDurationSec = 0;
     this.lastTrackingReliable = true;
+  }
+
+  /**
+   * Manually record a completed set when AI tracking is unavailable, keeping
+   * manually recorded counts strictly separate from AI-tracked `actualReps`
+   * and `actualHoldDurationSec`.
+   */
+  public completeSetManually(manualValues: {
+    manualReps?: number;
+    manualHoldDurationSec?: number;
+    startRest?: boolean;
+  } = {}): WorkoutActionResult {
+    if (!this.session || !this.session.activeSet) {
+      return {
+        ok: false,
+        reason: 'No active set to complete manually.',
+        session: this.getSession(),
+      };
+    }
+    const activeExercise = this.session.exercises[this.session.activeExerciseIndex];
+    if (!activeExercise) {
+      return { ok: false, reason: 'No active exercise.', session: this.getSession() };
+    }
+    const isHold =
+      activeExercise.trackingMode === ExerciseTrackingMode.HOLD_DURATION;
+    this.session.activeSet.isManualCompletion = true;
+    this.session.activeSet.manualReps = isHold
+      ? 0
+      : clampNonNegativeInt(
+          manualValues.manualReps,
+          activeExercise.targetRepsPerSet,
+        );
+    this.session.activeSet.manualHoldDurationSec = isHold
+      ? clampNonNegativeInt(
+          manualValues.manualHoldDurationSec,
+          activeExercise.targetHoldDurationSec ?? 30,
+        )
+      : 0;
+    return this.completeSet({ startRest: manualValues.startRest ?? true });
+  }
+
+  /**
+   * Skip the current exercise (only when not in ACTIVE_SET) and advance to the
+   * next scheduled exercise if available.
+   */
+  public skipCurrentExercise(): WorkoutActionResult {
+    if (!this.session) {
+      return { ok: false, reason: 'No workout session exists.', session: null };
+    }
+    if (
+      this.session.status === WorkoutSessionStatus.ACTIVE_SET ||
+      this.session.status === WorkoutSessionStatus.COMPLETED ||
+      this.session.status === WorkoutSessionStatus.CANCELLED
+    ) {
+      return {
+        ok: false,
+        reason: `Cannot skip exercise while workout status is ${this.session.status}.`,
+        session: this.getSession(),
+      };
+    }
+    const current = this.session.exercises[this.session.activeExerciseIndex];
+    if (!current) {
+      return { ok: false, reason: 'No active exercise to skip.', session: this.getSession() };
+    }
+    const now = this.clock();
+    if (this.session.status === WorkoutSessionStatus.RESTING) {
+      this.closeRestSegment(now);
+      this.restTimer.skip();
+      this.session.restTimer = this.restTimer.getState();
+      this.session.status = WorkoutSessionStatus.READY;
+    }
+    current.skipped = true;
+    if (this.session.activeExerciseIndex + 1 < this.session.exercises.length) {
+      this.session.activeExerciseIndex += 1;
+    }
+    return { ok: true, session: this.getSession() };
   }
 
   private buildSummary(session: WorkoutSession): WorkoutSummary {
@@ -1641,6 +1759,33 @@ export class WorkoutSessionManager {
             0,
           ) * 1000,
         ) / 1000;
+      const manualRepsForExercise = completedForExercise.reduce(
+        (sum, s) => sum + (s.manualReps ?? 0),
+        0,
+      );
+      const manualHoldForExercise =
+        Math.round(
+          completedForExercise.reduce(
+            (sum, s) => sum + (s.manualHoldDurationSec ?? 0),
+            0,
+          ) * 1000,
+        ) / 1000;
+      const analyzer = this.exerciseAnalyzers.get(ex.instanceId);
+      let performanceSummary: ExercisePerformanceSummary | null = null;
+      if (analyzer) {
+        const mode = ex.trackingMode ?? ExerciseTrackingMode.REPETITIONS;
+        const rawSummary = analyzer.getSummary(ex.exerciseId, mode);
+        if (rawSummary.holdSummary) {
+          rawSummary.holdSummary.targetHoldDurationSec =
+            ex.targetHoldDurationSec ?? 0;
+          rawSummary.holdSummary.manualHoldDurationSec = manualHoldForExercise;
+          rawSummary.holdSummary.totalHoldDurationSec = Math.max(
+            rawSummary.holdSummary.totalHoldDurationSec,
+            holdSecForExercise,
+          );
+        }
+        performanceSummary = rawSummary;
+      }
       return {
         instanceId: ex.instanceId,
         exerciseId: ex.exerciseId,
@@ -1652,8 +1797,12 @@ export class WorkoutSessionManager {
         targetHoldDurationSec: ex.targetHoldDurationSec ?? 0,
         completedSetsCount: completedForExercise.length,
         cancelledSetsCount: cancelledForExercise.length,
+        skipped: Boolean(ex.skipped),
         totalReps: repsForExercise,
         totalHoldDurationSec: holdSecForExercise,
+        manualReps: manualRepsForExercise,
+        manualHoldDurationSec: manualHoldForExercise,
+        performanceSummary,
         sets: [...completedForExercise, ...cancelledForExercise],
       };
     });
@@ -1666,13 +1815,38 @@ export class WorkoutSessionManager {
           0,
         ) * 1000,
       ) / 1000;
+    const totalManualReps = session.completedSets.reduce(
+      (sum, s) => sum + (s.manualReps ?? 0),
+      0,
+    );
+    const totalManualHoldDurationSec =
+      Math.round(
+        session.completedSets.reduce(
+          (sum, s) => sum + (s.manualHoldDurationSec ?? 0),
+          0,
+        ) * 1000,
+      ) / 1000;
+    const exercisesSkippedCount = exerciseSummaries.filter((e) => e.skipped).length;
+    const exercisesCompletedCount = exerciseSummaries.filter(
+      (e) => !e.skipped && e.completedSetsCount > 0,
+    ).length;
+    const isFull =
+      session.status !== WorkoutSessionStatus.CANCELLED &&
+      exercisesSkippedCount === 0 &&
+      exerciseSummaries.length > 0 &&
+      exercisesCompletedCount === exerciseSummaries.length;
 
     return {
       schemaVersion: WORKOUT_SCHEMA_VERSION,
       workoutId: session.id,
       name: session.name,
+      programId: session.programId ?? null,
+      programName: session.programName ?? null,
       status:
         session.status === WorkoutSessionStatus.CANCELLED ? 'CANCELLED' : 'COMPLETED',
+      completionKind: isFull ? 'FULL' : 'PARTIAL',
+      exercisesCompletedCount,
+      exercisesSkippedCount,
       startedAtMs: session.startedAtMs ?? session.createdAtMs,
       finishedAtMs: session.finishedAtMs ?? this.clock(),
       totalElapsedMs: session.durations.totalElapsedMs,
@@ -1683,6 +1857,8 @@ export class WorkoutSessionManager {
       totalCancelledSets: session.cancelledSets.length,
       totalReps,
       totalHoldDurationSec,
+      totalManualReps,
+      totalManualHoldDurationSec,
       exercises: exerciseSummaries,
       repCountDisclaimer: WORKOUT_REP_DISCLAIMER,
     };
