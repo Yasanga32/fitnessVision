@@ -8,6 +8,7 @@ import {
   StatusBar,
   AppState,
   AppStateStatus,
+  BackHandler,
   LayoutChangeEvent,
   Share,
 } from 'react-native';
@@ -49,10 +50,23 @@ import { UnfinishedWorkoutBanner } from './src/components/UnfinishedWorkoutBanne
 import { WorkoutActiveBanner } from './src/components/WorkoutActiveBanner';
 import { WorkoutSetupModal } from './src/components/WorkoutSetupModal';
 import { WorkoutProgramModal } from './src/components/WorkoutProgramModal';
+import { ExerciseLibraryModal } from './src/components/ExerciseLibraryModal';
 import { WorkoutSummaryModal } from './src/components/WorkoutSummaryModal';
 import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
 import { VoiceSettingsModal } from './src/components/VoiceSettingsModal';
 import { DatasetCollectionModal } from './src/components/DatasetCollectionModal';
+import { BottomTabBar } from './src/components/BottomTabBar';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { WorkoutsScreen } from './src/screens/WorkoutsScreen';
+import { ProgressScreen } from './src/screens/ProgressScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import {
+  AppTab,
+  evaluateTabTransition,
+  resolveAndroidBackAction,
+  shouldActivateCamera,
+} from './src/navigation/appNavigation';
+import type { CreateWorkoutOptions } from './src/workouts/workoutSessionManager';
 import {
   buildExerciseSelectorOptions,
   prepareTelemetryForExerciseSwitch,
@@ -64,7 +78,12 @@ export default function App() {
   const [cameraPosition, setCameraPosition] = useState<'front' | 'back'>('front');
   const [isActive, setIsActive] = useState<boolean>(true);
   const [viewDimensions, setViewDimensions] = useState<Dims>({ width: 0, height: 0 });
+  const [activeTab, setActiveTab] = useState<AppTab>(AppTab.HOME);
+  const [navNotice, setNavNotice] = useState<string | null>(null);
+  const [showSkeletonOverlay, setShowSkeletonOverlay] = useState<boolean>(true);
+  const [showAngleLabels, setShowAngleLabels] = useState<boolean>(true);
   const [showWorkoutPrograms, setShowWorkoutPrograms] = useState<boolean>(false);
+  const [showExerciseLibrary, setShowExerciseLibrary] = useState<boolean>(false);
   const [showWorkoutSetup, setShowWorkoutSetup] = useState<boolean>(false);
   const [showWorkoutHistory, setShowWorkoutHistory] = useState<boolean>(false);
   const [showVoiceSettings, setShowVoiceSettings] = useState<boolean>(false);
@@ -346,12 +365,81 @@ export default function App() {
     return () => subscription.remove();
   }, [resetPose, resetSmoother, resetInProgressRep]);
 
-  // Request camera permission on mount if not yet granted
+  // Request camera permission ONLY when the user enters AI Trainer
   useEffect(() => {
-    if (!hasPermission) {
+    if (activeTab === AppTab.AI_TRAINER && !hasPermission) {
       requestPermission();
     }
-  }, [hasPermission, requestPermission]);
+  }, [activeTab, hasPermission, requestPermission]);
+
+  const handleSelectTab = useCallback(
+    (targetTab: AppTab) => {
+      const transition = evaluateTabTransition(
+        activeTab,
+        targetTab,
+        workout.isActiveSet,
+      );
+      if (!transition.allowed) {
+        setNavNotice(transition.blockedReason ?? null);
+        return;
+      }
+      setNavNotice(null);
+      if (activeTab === AppTab.AI_TRAINER && targetTab !== AppTab.AI_TRAINER) {
+        resetPose();
+        resetSmoother();
+        resetInProgressRep();
+      }
+      setActiveTab(transition.nextTab);
+    },
+    [
+      activeTab,
+      workout.isActiveSet,
+      resetPose,
+      resetSmoother,
+      resetInProgressRep,
+    ],
+  );
+
+  // Android hardware back-button handling with active-set protection
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const back = resolveAndroidBackAction(activeTab, workout.isActiveSet);
+      if (back.blockedReason) {
+        setNavNotice(back.blockedReason);
+      } else {
+        setNavNotice(null);
+        if (back.nextTab !== activeTab) {
+          setActiveTab(back.nextTab);
+        }
+      }
+      return back.handled;
+    });
+    return () => sub.remove();
+  }, [activeTab, workout.isActiveSet]);
+
+  const handleLaunchProgramToTrainer = useCallback(
+    (options: CreateWorkoutOptions) => {
+      workout.startNewWorkout(options);
+      setNavNotice(null);
+      setActiveTab(AppTab.AI_TRAINER);
+    },
+    [workout],
+  );
+
+  const handleTrackExerciseFromLibrary = useCallback(
+    (targetExerciseId: ExerciseTypeId) => {
+      handleSelectExercise(targetExerciseId);
+      setNavNotice(null);
+      setActiveTab(AppTab.AI_TRAINER);
+    },
+    [handleSelectExercise],
+  );
+
+  const cameraIsActive = shouldActivateCamera({
+    activeTab,
+    isAppForeground: isActive,
+    hasCameraPermission: hasPermission,
+  });
 
   // Switch between front and back camera and reset active tracking state
   const toggleCameraPosition = useCallback(() => {
@@ -381,355 +469,369 @@ export default function App() {
 
   const activeAnglesCount = measurements.filter((m) => m.smoothedAngle !== null).length;
 
-  // 1. Permission Denied / Not Granted State
-  if (!hasPermission) {
-    return (
-      <SafeAreaView style={styles.fallbackContainer}>
-        <StatusBar barStyle="light-content" backgroundColor="#121212" />
-        <View style={styles.fallbackCard}>
-          <Text style={styles.fallbackIcon}>📷</Text>
-          <Text style={styles.fallbackTitle}>Camera Permission Required</Text>
-          <Text style={styles.fallbackDescription}>
-            fitnessVision requires camera access to preview your video and track workout movements in real time.
-          </Text>
-
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={requestPermission}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.actionButtonText}>Grant Camera Permission</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.hintText}>
-            If previously denied with "Don't ask again", please enable camera access in:
-            {'\n'}Settings &gt; Apps &gt; fitnessVision &gt; Permissions
-          </Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  // 2. Camera Device Unavailable State (e.g. emulator without camera or hardware error)
-  if (device == null) {
-    return (
-      <SafeAreaView style={styles.fallbackContainer}>
-        <StatusBar barStyle="light-content" backgroundColor="#121212" />
-        <View style={styles.fallbackCard}>
-          <Text style={styles.fallbackIcon}>⚠️</Text>
-          <Text style={styles.fallbackTitle}>Camera Unavailable</Text>
-          <Text style={styles.fallbackDescription}>
-            No {cameraPosition} camera was detected on this device.
-            {'\n\n'}
-            If running on an Android Emulator, make sure a Virtual Camera or WebCam is configured in the AVD settings.
-          </Text>
-
-          <TouchableOpacity
-            style={styles.secondaryButton}
-            onPress={toggleCameraPosition}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.secondaryButtonText}>
-              Try {cameraPosition === 'front' ? 'Back' : 'Front'} Camera
+  const renderAITrainerContent = () => {
+    if (!hasPermission) {
+      return (
+        <SafeAreaView style={styles.fallbackContainer}>
+          <StatusBar barStyle="light-content" backgroundColor="#0D0F12" />
+          <View style={styles.fallbackCard}>
+            <Text style={styles.fallbackIcon}>📷</Text>
+            <Text style={styles.fallbackTitle}>Camera Permission Required</Text>
+            <Text style={styles.fallbackDescription}>
+              fitnessVision requires camera access only when using AI Trainer to track workout movements on-device.
             </Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
 
-  // 3. Active Camera Preview + On-Device MediaPipe Pose Tracking, Angles & Squat Counter
-  return (
-    <View style={styles.container} onLayout={handleLayout}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={requestPermission}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.actionButtonText}>Grant Camera Permission</Text>
+            </TouchableOpacity>
 
-      {/* Fullscreen Camera Preview with Frame Processor */}
-      <Camera
-        style={StyleSheet.absoluteFill}
-        device={device}
-        isActive={isActive}
-        frameProcessor={frameProcessor}
-        resizeMode="cover"
-      />
+            <Text style={styles.hintText}>
+              If previously denied with "Don't ask again", enable camera access in:
+              {'\n'}Settings &gt; Apps &gt; fitnessVision &gt; Permissions
+            </Text>
+          </View>
+        </SafeAreaView>
+      );
+    }
 
-      {/* Real-Time MediaPipe Skeleton SVG Overlay */}
-      <PoseSkeletonOverlay
-        landmarks={landmarks}
-        viewDimensions={viewDimensions}
-        frameDimensions={frameDimensions}
-        isMirrored={cameraPosition === 'front'}
-        minVisibility={0.5}
-        minPresence={0.5}
-      />
+    if (device == null) {
+      return (
+        <SafeAreaView style={styles.fallbackContainer}>
+          <StatusBar barStyle="light-content" backgroundColor="#0D0F12" />
+          <View style={styles.fallbackCard}>
+            <Text style={styles.fallbackIcon}>⚠️</Text>
+            <Text style={styles.fallbackTitle}>Camera Unavailable</Text>
+            <Text style={styles.fallbackDescription}>
+              No {cameraPosition} camera was detected on this device.
+            </Text>
 
-      {/* Real-Time 2D Joint Angles Overlay */}
-      <PoseAngleLabelsOverlay
-        measurements={measurements}
-        viewDimensions={viewDimensions}
-        frameDimensions={frameDimensions}
-        isMirrored={cameraPosition === 'front'}
-      />
-
-      {/* Pre-Exercise Camera Setup & Readiness Overlay (STEP 6.3.4) */}
-      <ExerciseReadinessOverlay
-        visible={readiness.isSetupOverlayVisible}
-        snapshot={readiness.snapshot}
-        phase={readiness.phase}
-        countdownRemainingSec={readiness.countdownRemainingSec}
-        onStartNow={readiness.startExerciseNow}
-        onStartCountdown={() => readiness.startWithCountdown(3)}
-        onRetry={readiness.retrySetup}
-        onCancel={readiness.cancelSetup}
-      />
-
-      {/* Floating HUD & Controls Overlay */}
-      <SafeAreaView style={styles.overlayContainer} pointerEvents="box-none">
-        {/* Top Section: Compact Header + Exercise Selector + Dynamic Dashboard */}
-        <View style={styles.topStack} pointerEvents="box-none">
-          {/* Top Header */}
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.headerTitle}>fitnessVision</Text>
-              <Text style={styles.headerSubtitle}>
-                {activeDefinition?.displayName ?? 'Exercise'} · Experimental Tracking
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={toggleCameraPosition}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.secondaryButtonText}>
+                Try {cameraPosition === 'front' ? 'Back' : 'Front'} Camera
               </Text>
-            </View>
-            <View style={styles.headerActions}>
-              {!workout.isWorkoutActive ? (
-                <TouchableOpacity
-                  style={[
-                    styles.headerActionBtnPrimary,
-                    (!workout.isHydrated || workout.pendingRecovery !== null) &&
-                      styles.headerActionBtnDisabled,
-                  ]}
-                  disabled={!workout.isHydrated || workout.pendingRecovery !== null}
-                  onPress={() => setShowWorkoutPrograms(true)}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Start a new workout"
-                  accessibilityState={{
-                    disabled: !workout.isHydrated || workout.pendingRecovery !== null,
-                  }}
-                >
-                  <Text style={styles.headerActionPrimaryText}>+ Workout</Text>
-                </TouchableOpacity>
-              ) : null}
-              <TouchableOpacity
-                style={styles.headerActionBtn}
-                onPress={voice.toggleVoiceEnabled}
-                onLongPress={() => setShowVoiceSettings(true)}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  voice.settings.enabled
-                    ? 'Mute voice coaching (long press for settings)'
-                    : 'Enable voice coaching (long press for settings)'
-                }
-              >
-                <Text style={styles.headerActionText}>
-                  {voice.settings.enabled ? '🔊' : '🔇'}
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      );
+    }
+
+    return (
+      <View style={styles.container} onLayout={handleLayout}>
+        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
+        {/* Fullscreen Camera Preview — mounted & active ONLY on AI Trainer tab */}
+        <Camera
+          style={StyleSheet.absoluteFill}
+          device={device}
+          isActive={cameraIsActive}
+          frameProcessor={frameProcessor}
+          resizeMode="cover"
+        />
+
+        {/* Toggleable MediaPipe Skeleton SVG Overlay */}
+        {showSkeletonOverlay ? (
+          <PoseSkeletonOverlay
+            landmarks={landmarks}
+            viewDimensions={viewDimensions}
+            frameDimensions={frameDimensions}
+            isMirrored={cameraPosition === 'front'}
+            minVisibility={0.5}
+            minPresence={0.5}
+          />
+        ) : null}
+
+        {/* Toggleable 2D Joint Angles Overlay */}
+        {showAngleLabels ? (
+          <PoseAngleLabelsOverlay
+            measurements={measurements}
+            viewDimensions={viewDimensions}
+            frameDimensions={frameDimensions}
+            isMirrored={cameraPosition === 'front'}
+          />
+        ) : null}
+
+        {/* Pre-Exercise Camera Setup & Readiness Overlay (STEP 6.3.4) */}
+        <ExerciseReadinessOverlay
+          visible={readiness.isSetupOverlayVisible}
+          snapshot={readiness.snapshot}
+          phase={readiness.phase}
+          countdownRemainingSec={readiness.countdownRemainingSec}
+          onStartNow={readiness.startExerciseNow}
+          onStartCountdown={() => readiness.startWithCountdown(3)}
+          onRetry={readiness.retrySetup}
+          onCancel={readiness.cancelSetup}
+        />
+
+        {/* Floating HUD & Controls Overlay */}
+        <SafeAreaView style={styles.overlayContainer} pointerEvents="box-none">
+          <View style={styles.topStack} pointerEvents="box-none">
+            <View style={styles.header}>
+              <View>
+                <Text style={styles.headerTitle}>AI Trainer</Text>
+                <Text style={styles.headerSubtitle}>
+                  {activeDefinition?.displayName ?? 'Exercise'} · On-Device Tracking
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.headerActionBtn}
-                onPress={readiness.beginSetup}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Open camera positioning setup"
-              >
-                <Text style={styles.headerActionText}>Setup</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.headerActionBtn}
-                onPress={() => setShowVoiceSettings(true)}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Open voice coaching settings"
-              >
-                <Text style={styles.headerActionText}>Voice</Text>
-              </TouchableOpacity>
-              {dataset.researchMode.enabled && !workout.isWorkoutActive ? (
+              </View>
+              <View style={styles.headerActions}>
+                {!workout.isWorkoutActive ? (
+                  <TouchableOpacity
+                    style={styles.headerActionBtn}
+                    onPress={() => setShowExerciseLibrary(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.headerActionText}>Library</Text>
+                  </TouchableOpacity>
+                ) : null}
                 <TouchableOpacity
                   style={styles.headerActionBtn}
-                  onPress={() => setShowDatasetModal(true)}
+                  onPress={readiness.beginSetup}
                   activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open opt-in research dataset collector"
                 >
-                  <Text style={styles.headerActionText}>Data</Text>
+                  <Text style={styles.headerActionText}>Setup</Text>
                 </TouchableOpacity>
-              ) : null}
-              <TouchableOpacity
-                style={styles.headerActionBtn}
-                onPress={() => setShowWorkoutHistory(true)}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel="Open local workout history"
-              >
-                <Text style={styles.headerActionText}>
-                  History{workout.history.length > 0 ? ` (${workout.history.length})` : ''}
+                <TouchableOpacity
+                  style={styles.headerActionBtn}
+                  onPress={() => setShowSkeletonOverlay((prev) => !prev)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.headerActionText}>
+                    {showSkeletonOverlay ? 'Skel ON' : 'Skel OFF'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.headerActionBtn}
+                  onPress={voice.toggleVoiceEnabled}
+                  onLongPress={() => setShowVoiceSettings(true)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.headerActionText}>
+                    {voice.settings.enabled ? '🔊' : '🔇'}
+                  </Text>
+                </TouchableOpacity>
+                {dataset.researchMode.enabled && !workout.isWorkoutActive ? (
+                  <TouchableOpacity
+                    style={styles.headerActionBtn}
+                    onPress={() => setShowDatasetModal(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.headerActionText}>Data</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+
+            {navNotice ? (
+              <Text style={styles.errorText}>⚠️ {navNotice}</Text>
+            ) : null}
+
+            {/* Active Managed Workout Controls & Rest Timer */}
+            {workout.isWorkoutActive && workout.session ? (
+              <WorkoutActiveBanner
+                session={workout.session}
+                liveDurations={workout.liveDurations}
+                onStartSet={workout.startSet}
+                onCompleteSet={() => workout.completeSet()}
+                onCompleteSetManually={() => workout.completeSetManually()}
+                onCancelSet={workout.cancelActiveSet}
+                onSkipRest={workout.skipRest}
+                onAddRestTime={workout.addRestTime}
+                onPause={workout.pauseWorkout}
+                onResume={workout.resumeWorkout}
+                onNextExercise={workout.moveToNextExercise}
+                onSkipExercise={workout.skipCurrentExercise}
+                onFinishWorkout={() => {
+                  void workout.finishWorkout();
+                }}
+                onDiscardWorkout={() => {
+                  void workout.discardWorkout();
+                }}
+              />
+            ) : null}
+
+            {/* Registry-Driven Exercise Selector */}
+            {!workout.isWorkoutActive ? (
+              <ExerciseSelector
+                options={selectorOptions}
+                onSelectExercise={handleSelectExercise}
+              />
+            ) : (
+              <ExerciseSelector
+                options={selectorOptions}
+                onSelectExercise={handleSelectExercise}
+                disabled={true}
+                disabledHint={
+                  workout.isActiveSet
+                    ? 'Complete or cancel active set before changing exercises'
+                    : 'Use workout controls above to move between workout exercises'
+                }
+              />
+            )}
+
+            {/* Real-Time Visual Feedback Banner */}
+            <ExerciseFeedbackBanner evaluation={feedback.result} />
+
+            {/* Dynamic Exercise-Specific Dashboard */}
+            <ExerciseDashboardOverlay
+              output={exerciseOutput}
+              activeDefinition={activeDefinition}
+              isPersonDetected={isTracking}
+              isStale={diagnostics.isStale}
+              cameraPosition={cameraPosition}
+              disableSideSelection={workout.isActiveSet}
+              onSelectSide={handleSideSelection}
+              onResetReps={resetReps}
+              isRecording={isRecording}
+              recordedFrameCount={recordedCount}
+              onStartRecording={handleStartRecording}
+              onStopRecording={handleStopRecording}
+              onExportCSV={handleExportCSV}
+              onExportJSON={handleExportJSON}
+            />
+          </View>
+
+          {/* Engineering Diagnostics HUD — development builds only */}
+          {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+            <View style={styles.hudCard} pointerEvents="none">
+              <View style={styles.statusRow}>
+                <View
+                  style={[
+                    styles.statusIndicator,
+                    isTracking && !diagnostics.isStale
+                      ? styles.statusTracking
+                      : styles.statusSearching,
+                  ]}
+                />
+                <Text style={styles.statusText}>
+                  {isTracking
+                    ? diagnostics.isStale
+                      ? 'TRACKING PAUSED (STALE)'
+                      : `TRACKING ACTIVE (${activeAnglesCount}/6 ANGLES)`
+                    : 'SEARCHING FOR PERSON...'}
                 </Text>
-              </TouchableOpacity>
+              </View>
+              <View style={styles.metricsRow}>
+                <View style={styles.metricItem}>
+                  <Text style={styles.metricLabel}>POSE FPS</Text>
+                  <Text style={styles.metricValue}>
+                    {poseFps > 0 ? `${poseFps}` : '--'}
+                  </Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricItem}>
+                  <Text style={styles.metricLabel}>INFERENCE</Text>
+                  <Text style={styles.metricValue}>
+                    {inferenceTimeMs > 0 ? `${inferenceTimeMs}ms` : '--'}
+                  </Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricItem}>
+                  <Text style={styles.metricLabel}>DROPS</Text>
+                  <Text style={styles.metricValue}>
+                    {diagnostics.droppedFramesCount}
+                  </Text>
+                </View>
+              </View>
+              {poseError ? (
+                <Text style={styles.errorText}>⚠️ {poseError}</Text>
+              ) : null}
             </View>
+          ) : null}
+
+          {/* Bottom Switch Button */}
+          <View style={styles.bottomControls} pointerEvents="box-none">
+            <TouchableOpacity
+              style={styles.switchButton}
+              onPress={toggleCameraPosition}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.switchButtonText}>
+                🔄 Switch to {cameraPosition === 'front' ? 'Back' : 'Front'} Camera
+              </Text>
+            </TouchableOpacity>
           </View>
+        </SafeAreaView>
+      </View>
+    );
+  };
 
-          {/* Unfinished Workout Recovery Banner */}
-          {!workout.isWorkoutActive ? (
-            <UnfinishedWorkoutBanner
-              session={workout.pendingRecovery}
-              recoveryError={workout.recoveryError}
-              onResume={workout.resumeRecoveredWorkout}
-              onDiscard={() => {
-                void workout.discardRecoveredWorkout();
-              }}
-            />
-          ) : null}
-
-          {/* Active Managed Workout Controls & Rest Timer */}
-          {workout.isWorkoutActive && workout.session ? (
-            <WorkoutActiveBanner
-              session={workout.session}
-              liveDurations={workout.liveDurations}
-              onStartSet={workout.startSet}
-              onCompleteSet={() => workout.completeSet()}
-              onCancelSet={workout.cancelActiveSet}
-              onSkipRest={workout.skipRest}
-              onAddRestTime={workout.addRestTime}
-              onPause={workout.pauseWorkout}
-              onResume={workout.resumeWorkout}
-              onNextExercise={workout.moveToNextExercise}
-              onFinishWorkout={() => {
-                void workout.finishWorkout();
-              }}
-              onDiscardWorkout={() => {
-                void workout.discardWorkout();
-              }}
-            />
-          ) : null}
-
-          {/* Registry-Driven Exercise Selector (hidden or locked during managed workout) */}
-          {!workout.isWorkoutActive ? (
-            <ExerciseSelector
-              options={selectorOptions}
-              onSelectExercise={handleSelectExercise}
-            />
-          ) : (
-            <ExerciseSelector
-              options={selectorOptions}
-              onSelectExercise={handleSelectExercise}
-              disabled={true}
-              disabledHint={
-                workout.isActiveSet
-                  ? 'Complete or cancel active set before changing exercises'
-                  : 'Use workout controls above to move between workout exercises'
-              }
-            />
-          )}
-
-          {/* Real-Time Visual Feedback Banner (STEP 6.1.6) */}
-          <ExerciseFeedbackBanner evaluation={feedback.result} />
-
-          {/* Dynamic Exercise-Specific Dashboard */}
-          <ExerciseDashboardOverlay
-            output={exerciseOutput}
-            activeDefinition={activeDefinition}
-            isPersonDetected={isTracking}
-            isStale={diagnostics.isStale}
-            cameraPosition={cameraPosition}
-            disableSideSelection={workout.isActiveSet}
-            onSelectSide={handleSideSelection}
-            onResetReps={resetReps}
-            isRecording={isRecording}
-            recordedFrameCount={recordedCount}
-            onStartRecording={handleStartRecording}
-            onStopRecording={handleStopRecording}
-            onExportCSV={handleExportCSV}
-            onExportJSON={handleExportJSON}
+  return (
+    <SafeAreaView style={styles.appShell}>
+      <StatusBar barStyle="light-content" backgroundColor="#0D0F12" />
+      <View style={styles.screenArea}>
+        {activeTab === AppTab.HOME ? (
+          <HomeScreen
+            history={workout.history}
+            pendingRecovery={workout.pendingRecovery}
+            onQuickStartTrainer={() => handleSelectTab(AppTab.AI_TRAINER)}
+            onStartProgram={handleLaunchProgramToTrainer}
+            onResumeRecovery={() => {
+              workout.resumeRecoveredWorkout();
+              setActiveTab(AppTab.AI_TRAINER);
+            }}
+            onDiscardRecovery={() => {
+              void workout.discardRecoveredWorkout();
+            }}
+            onOpenWorkoutsTab={() => handleSelectTab(AppTab.WORKOUTS)}
+            onOpenProgressTab={() => handleSelectTab(AppTab.PROGRESS)}
           />
-        </View>
+        ) : activeTab === AppTab.WORKOUTS ? (
+          <WorkoutsScreen
+            onStartProgram={handleLaunchProgramToTrainer}
+            onOpenCustomWorkout={() => setShowWorkoutSetup(true)}
+            onOpenExerciseLibrary={() => setShowExerciseLibrary(true)}
+          />
+        ) : activeTab === AppTab.AI_TRAINER ? (
+          renderAITrainerContent()
+        ) : activeTab === AppTab.PROGRESS ? (
+          <ProgressScreen
+            history={workout.history}
+            isLoading={workout.isLoadingHistory}
+            error={workout.historyError}
+            onOpenFullHistory={() => setShowWorkoutHistory(true)}
+          />
+        ) : (
+          <ProfileScreen
+            voiceEnabled={voice.settings.enabled}
+            showSkeletonOverlay={showSkeletonOverlay}
+            showAngleLabels={showAngleLabels}
+            storageBackendName={workout.storageInfo.backendName}
+            isPersistentStorage={workout.storageInfo.isPersistent}
+            historyCount={workout.history.length}
+            onToggleVoice={voice.toggleVoiceEnabled}
+            onOpenVoiceSettings={() => setShowVoiceSettings(true)}
+            onToggleSkeletonOverlay={setShowSkeletonOverlay}
+            onToggleAngleLabels={setShowAngleLabels}
+            onOpenWorkoutHistory={() => setShowWorkoutHistory(true)}
+          />
+        )}
+      </View>
 
-        {/* Live Performance & Pipeline Diagnostics HUD */}
-        <View style={styles.hudCard} pointerEvents="none">
-          {/* Tracking Status Indicator */}
-          <View style={styles.statusRow}>
-            <View
-              style={[
-                styles.statusIndicator,
-                isTracking && !diagnostics.isStale
-                  ? styles.statusTracking
-                  : styles.statusSearching,
-              ]}
-            />
-            <Text style={styles.statusText}>
-              {isTracking
-                ? diagnostics.isStale
-                  ? 'TRACKING PAUSED (STALE)'
-                  : `TRACKING ACTIVE (${activeAnglesCount}/6 ANGLES)`
-                : 'SEARCHING FOR PERSON...'}
-            </Text>
-          </View>
+      <BottomTabBar
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        hasActiveWorkout={workout.isWorkoutActive}
+      />
 
-          {/* Performance Metrics: Pose FPS, Inference Latency, Pipeline Latency & Drops */}
-          <View style={styles.metricsRow}>
-            <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>POSE FPS</Text>
-              <Text style={styles.metricValue}>
-                {poseFps > 0 ? `${poseFps}` : '--'}
-              </Text>
-            </View>
-
-            <View style={styles.metricDivider} />
-
-            <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>INFERENCE</Text>
-              <Text style={styles.metricValue}>
-                {inferenceTimeMs > 0 ? `${inferenceTimeMs}ms` : '--'}
-              </Text>
-            </View>
-
-            <View style={styles.metricDivider} />
-
-            <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>PIPELINE</Text>
-              <Text style={styles.metricValue}>
-                {diagnostics.pipelineLatencyMs > 0
-                  ? `${diagnostics.pipelineLatencyMs}ms`
-                  : '<1ms'}
-              </Text>
-            </View>
-
-            <View style={styles.metricDivider} />
-
-            <View style={styles.metricItem}>
-              <Text style={styles.metricLabel}>DROPS</Text>
-              <Text style={styles.metricValue}>{diagnostics.droppedFramesCount}</Text>
-            </View>
-          </View>
-
-          {poseError ? (
-            <Text style={styles.errorText}>⚠️ {poseError}</Text>
-          ) : null}
-        </View>
-
-        {/* Bottom Switch Button */}
-        <View style={styles.bottomControls} pointerEvents="box-none">
-          <TouchableOpacity
-            style={styles.switchButton}
-            onPress={toggleCameraPosition}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.switchButtonText}>
-              🔄 Switch to {cameraPosition === 'front' ? 'Back' : 'Front'} Camera
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      {/* Searchable 10-Exercise Library Modal (STEP 7.1) */}
+      <ExerciseLibraryModal
+        visible={showExerciseLibrary}
+        onClose={() => setShowExerciseLibrary(false)}
+        onStartTrackingExercise={handleTrackExerciseFromLibrary}
+      />
 
       {/* Guided Workout Program Selector Modal (STEP 6.3.5) */}
       <WorkoutProgramModal
         visible={showWorkoutPrograms}
         onClose={() => setShowWorkoutPrograms(false)}
-        onStartProgram={workout.startNewWorkout}
+        onStartProgram={handleLaunchProgramToTrainer}
         onOpenCustomWorkout={() => setShowWorkoutSetup(true)}
       />
 
@@ -738,9 +840,7 @@ export default function App() {
         visible={showWorkoutSetup}
         availableExercises={availableExercises}
         onClose={() => setShowWorkoutSetup(false)}
-        onStartWorkout={(opts) => {
-          workout.startNewWorkout(opts);
-        }}
+        onStartWorkout={handleLaunchProgramToTrainer}
       />
 
       {/* Completed Workout Summary Modal */}
@@ -819,11 +919,18 @@ export default function App() {
           onClose={() => setShowDatasetModal(false)}
         />
       ) : null}
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  appShell: {
+    flex: 1,
+    backgroundColor: '#0D0F12',
+  },
+  screenArea: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     backgroundColor: '#000000',

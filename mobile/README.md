@@ -192,6 +192,9 @@ For the 6 guided home-workout program templates, unilateral block scheduling, an
 For the end-to-end live workout performance analytics pipeline, durable persistence schema, and historical aggregation utilities (STEP 6.3.6), see:
 👉 [WORKOUT_PERFORMANCE_ANALYTICS.md](./WORKOUT_PERFORMANCE_ANALYTICS.md)
 
+For the commercial dark-charcoal/lime UI design system, 5-tab navigation, exercise library, and camera lifecycle isolation (STEP 7.1), see:
+👉 [COMMERCIAL_UI_ARCHITECTURE.md](./COMMERCIAL_UI_ARCHITECTURE.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

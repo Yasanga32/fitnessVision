@@ -71,6 +71,11 @@ export interface UseWorkoutSessionResult {
   startNewWorkout: (options: CreateWorkoutOptions) => boolean;
   startSet: () => boolean;
   completeSet: (options?: { startRest?: boolean }) => boolean;
+  completeSetManually: (options?: {
+    manualReps?: number;
+    manualHoldDurationSec?: number;
+    startRest?: boolean;
+  }) => boolean;
   cancelActiveSet: () => boolean;
   skipRest: () => boolean;
   addRestTime: (deltaSec: number) => boolean;
@@ -78,6 +83,7 @@ export interface UseWorkoutSessionResult {
   resumeWorkout: () => boolean;
   selectWorkoutExercise: (indexOrInstanceId: number | string) => boolean;
   moveToNextExercise: () => boolean;
+  skipCurrentExercise: () => boolean;
   updateActiveExerciseSide: (side: AnatomicalSide) => boolean;
   finishWorkout: () => Promise<WorkoutSummary | null>;
   retrySaveSummary: () => Promise<boolean>;
@@ -525,6 +531,46 @@ export function useWorkoutSession(
     return selectWorkoutExercise(current.activeExerciseIndex + 1);
   }, [selectWorkoutExercise]);
 
+  const completeSetManually = useCallback(
+    (options?: {
+      manualReps?: number;
+      manualHoldDurationSec?: number;
+      startRest?: boolean;
+    }): boolean => {
+      const res = managerRef.current!.completeSetManually(options);
+      if (!res.ok || !res.session) {
+        setLastActionError(res.reason ?? 'Unable to record manual completion.');
+        return false;
+      }
+      setLastActionError(null);
+      setSession(res.session);
+      if (res.event) setLastWorkoutEvent(res.event);
+      persistSnapshotIfUnfinished(res.session);
+      return true;
+    },
+    [persistSnapshotIfUnfinished],
+  );
+
+  const skipCurrentExercise = useCallback((): boolean => {
+    const res = managerRef.current!.skipCurrentExercise();
+    if (!res.ok || !res.session) {
+      setLastActionError(res.reason ?? 'Unable to skip exercise.');
+      return false;
+    }
+    const nextExercise = res.session.exercises[res.session.activeExerciseIndex];
+    if (nextExercise) {
+      onSyncTrackerToExercise(
+        nextExercise.exerciseId,
+        nextExercise.selectedSide,
+        true,
+      );
+    }
+    setLastActionError(null);
+    setSession(res.session);
+    persistSnapshotIfUnfinished(res.session);
+    return true;
+  }, [onSyncTrackerToExercise, persistSnapshotIfUnfinished]);
+
   const updateActiveExerciseSide = useCallback(
     (side: AnatomicalSide): boolean => {
       const current = managerRef.current!.getSession();
@@ -691,6 +737,7 @@ export function useWorkoutSession(
     startNewWorkout,
     startSet,
     completeSet,
+    completeSetManually,
     cancelActiveSet,
     skipRest,
     addRestTime,
@@ -698,6 +745,7 @@ export function useWorkoutSession(
     resumeWorkout,
     selectWorkoutExercise,
     moveToNextExercise,
+    skipCurrentExercise,
     updateActiveExerciseSide,
     finishWorkout,
     retrySaveSummary,

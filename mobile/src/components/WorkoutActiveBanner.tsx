@@ -17,12 +17,14 @@ interface WorkoutActiveBannerProps {
   liveDurations: WorkoutDurationBreakdown;
   onStartSet: () => void;
   onCompleteSet: () => void;
+  onCompleteSetManually?: () => void;
   onCancelSet: () => void;
   onSkipRest: () => void;
   onAddRestTime: (deltaSec: number) => void;
   onPause: () => void;
   onResume: () => void;
   onNextExercise: () => void;
+  onSkipExercise?: () => void;
   onFinishWorkout: () => void;
   onDiscardWorkout: () => void;
 }
@@ -37,12 +39,14 @@ export const WorkoutActiveBanner: React.FC<WorkoutActiveBannerProps> = ({
   liveDurations,
   onStartSet,
   onCompleteSet,
+  onCompleteSetManually,
   onCancelSet,
   onSkipRest,
   onAddRestTime,
   onPause,
   onResume,
   onNextExercise,
+  onSkipExercise,
   onFinishWorkout,
   onDiscardWorkout,
 }) => {
@@ -173,11 +177,11 @@ export const WorkoutActiveBanner: React.FC<WorkoutActiveBannerProps> = ({
           {hasNextExercise ? (
             <TouchableOpacity
               style={styles.secondaryBtn}
-              onPress={onNextExercise}
+              onPress={onSkipExercise ?? onNextExercise}
               accessibilityRole="button"
-              accessibilityLabel="Move to next exercise"
+              accessibilityLabel="Skip current exercise"
             >
-              <Text style={styles.secondaryBtnText}>Next Ex</Text>
+              <Text style={styles.secondaryBtnText}>Skip Ex</Text>
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
@@ -202,6 +206,16 @@ export const WorkoutActiveBanner: React.FC<WorkoutActiveBannerProps> = ({
           >
             <Text style={styles.primaryBtnText}>Complete Set</Text>
           </TouchableOpacity>
+          {onCompleteSetManually ? (
+            <TouchableOpacity
+              style={styles.secondaryBtn}
+              onPress={onCompleteSetManually}
+              accessibilityRole="button"
+              accessibilityLabel="Record set manually"
+            >
+              <Text style={styles.secondaryBtnText}>Manual</Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity
             style={styles.secondaryBtn}
             onPress={onPause}
