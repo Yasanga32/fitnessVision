@@ -383,4 +383,33 @@ export class VoiceFeedbackChannel implements FeedbackDeliveryChannel {
 
     return false;
   }
+
+  /**
+   * Announces deduplicated camera positioning / readiness guidance through the
+   * existing SpeechController priority & cooldown queue (STEP 6.3.4).
+   */
+  public announceReadinessGuidance(input: {
+    state: string;
+    instruction: string;
+    scopeKey: string;
+  }): boolean {
+    const settings = this.controller.getSettings();
+    if (!settings.enabled || !settings.trackingGuidanceEnabled) {
+      return false;
+    }
+    const now = this.clock();
+    const dedupeKey = `readiness:${input.scopeKey}:${input.state}`;
+    return this.controller.enqueue({
+      eventId: dedupeKey,
+      semanticId: `readiness.${input.state.toLowerCase()}`,
+      text: input.instruction,
+      category: FeedbackCategory.CAMERA_GUIDANCE,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      enqueuedAtMs: now,
+      expiresAtMs: now + 3000,
+      dependsOnLiveMeasurement: false,
+      scopeKey: input.scopeKey,
+      dedupeKey,
+    });
+  }
 }

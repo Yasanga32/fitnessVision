@@ -183,6 +183,9 @@ For the interactive exercise selector, dynamic dashboard architecture, and telem
 For the 10-exercise measurement profiles, repetition performance analyzer, structured feedback rule catalog, and corrective activation policy (STEP 6.3.3), see:
 👉 [EXERCISE_MEASUREMENT_AND_FEEDBACK.md](./EXERCISE_MEASUREMENT_AND_FEEDBACK.md)
 
+For the 10-exercise camera positioning profiles, readiness state machine, and provisional framing thresholds (STEP 6.3.4), see:
+👉 [CAMERA_READINESS.md](./CAMERA_READINESS.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

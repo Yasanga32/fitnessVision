@@ -22,6 +22,7 @@ import { useExerciseTracker } from './src/hooks/useExerciseTracker';
 import { useExerciseFeedback } from './src/hooks/useExerciseFeedback';
 import { useVoiceFeedback } from './src/hooks/useVoiceFeedback';
 import { useDatasetCollector } from './src/hooks/useDatasetCollector';
+import { useCameraReadiness } from './src/hooks/useCameraReadiness';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -42,6 +43,7 @@ import { PoseSkeletonOverlay, Dims } from './src/components/PoseSkeletonOverlay'
 import { PoseAngleLabelsOverlay } from './src/components/PoseAngleLabelsOverlay';
 import { ExerciseSelector } from './src/components/ExerciseSelector';
 import { ExerciseDashboardOverlay } from './src/components/ExerciseDashboardOverlay';
+import { ExerciseReadinessOverlay } from './src/components/ExerciseReadinessOverlay';
 import { ExerciseFeedbackBanner } from './src/components/ExerciseFeedbackBanner';
 import { UnfinishedWorkoutBanner } from './src/components/UnfinishedWorkoutBanner';
 import { WorkoutActiveBanner } from './src/components/WorkoutActiveBanner';
@@ -195,16 +197,37 @@ export default function App() {
     resetReps();
   }, [resetSmoother, resetReps]);
 
+  const [isRestingForReadiness, setIsRestingForReadiness] = useState<boolean>(false);
+
+  // Intelligent Camera Positioning & Workout Readiness (STEP 6.3.4)
+  const readiness = useCameraReadiness({
+    exerciseId,
+    selectedSide: activeSide,
+    landmarks,
+    frameDimensions,
+    output: exerciseOutput,
+    trackerGeneration,
+    isPersonDetected: isTracking,
+    isStale: diagnostics.isStale,
+    isResting: isRestingForReadiness,
+    onResetIncompleteBeforeStart: resetInProgressRep,
+  });
+
   // Managed Workout Session Hook (STEP 6.1.5) — free-tracking preserved when idle
+  // Readiness blocks rep/hold ingestion during camera setup, countdown, or recovery
   const workout = useWorkoutSession({
     exerciseOutput,
     trackerGeneration,
     getTrackerGeneration,
-    isStale: diagnostics.isStale,
+    isStale: diagnostics.isStale || readiness.isCountingBlocked,
     onSyncTrackerToExercise: handleSyncTrackerToWorkoutExercise,
     onResetTrackerForSet: handleResetTrackerForSet,
     onSetTrackerSide: setActiveSide,
   });
+
+  useEffect(() => {
+    setIsRestingForReadiness(workout.session?.status === 'RESTING');
+  }, [workout.session?.status]);
 
   // Real-Time Voice Feedback Infrastructure (STEP 6.1.7)
   const voice = useVoiceFeedback({
@@ -441,6 +464,18 @@ export default function App() {
         isMirrored={cameraPosition === 'front'}
       />
 
+      {/* Pre-Exercise Camera Setup & Readiness Overlay (STEP 6.3.4) */}
+      <ExerciseReadinessOverlay
+        visible={readiness.isSetupOverlayVisible}
+        snapshot={readiness.snapshot}
+        phase={readiness.phase}
+        countdownRemainingSec={readiness.countdownRemainingSec}
+        onStartNow={readiness.startExerciseNow}
+        onStartCountdown={() => readiness.startWithCountdown(3)}
+        onRetry={readiness.retrySetup}
+        onCancel={readiness.cancelSetup}
+      />
+
       {/* Floating HUD & Controls Overlay */}
       <SafeAreaView style={styles.overlayContainer} pointerEvents="box-none">
         {/* Top Section: Compact Header + Exercise Selector + Dynamic Dashboard */}
@@ -488,6 +523,15 @@ export default function App() {
                 <Text style={styles.headerActionText}>
                   {voice.settings.enabled ? '🔊' : '🔇'}
                 </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.headerActionBtn}
+                onPress={readiness.beginSetup}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Open camera positioning setup"
+              >
+                <Text style={styles.headerActionText}>Setup</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.headerActionBtn}
