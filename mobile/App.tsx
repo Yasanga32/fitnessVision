@@ -24,14 +24,16 @@ import { useVoiceFeedback } from './src/hooks/useVoiceFeedback';
 import { useDatasetCollector } from './src/hooks/useDatasetCollector';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
+import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
 import {
   ExerciseId,
   type AnatomicalSide,
   type ExerciseTypeId,
 } from './src/types/exercise';
 
-// Idempotent guard ensuring native AsyncStorage is registered before hydration
+// Idempotent guards ensuring native AsyncStorage & Expo FileSystem are registered before hydration
 initializeNativeWorkoutStorage();
+initializeNativeDatasetStorage();
 import {
   createEmptySquatMeasurements,
   isSquatExerciseOutput,
@@ -747,6 +749,9 @@ export default function App() {
         }}
         onDeleteRecording={(id) => {
           void dataset.deleteRecording(id);
+        }}
+        onDeleteParticipant={(pid) => {
+          void dataset.deleteParticipantRecordings(pid);
         }}
         onDeleteAll={() => {
           void dataset.deleteAllRecordings();

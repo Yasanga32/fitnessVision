@@ -114,11 +114,11 @@ export interface DatasetRecordingSession {
 export interface DatasetLandmark {
   /** MediaPipe Pose landmark index (0..32). */
   index: number;
-  /** Normalized image X in [0, 1] (top-left origin), or `null` if unavailable. */
+  /** X normalized by frame width (top-left origin, X right); valid values outside [0,1] are preserved, `null` if unavailable. */
   x: number | null;
-  /** Normalized image Y in [0, 1] (top-left origin, Y downward), or `null` if unavailable. */
+  /** Y normalized by frame height (top-left origin, Y down); valid values outside [0,1] are preserved, `null` if unavailable. */
   y: number | null;
-  /** MediaPipe relative depth Z, or `null` if unavailable. */
+  /** MediaPipe relative depth Z (roughly same scale as X, may be negative, NOT meters), or `null` if unavailable. */
   z: number | null;
   /** Landmark visibility [0, 1], or `null` if unavailable. */
   visibility: number | null;

@@ -14,12 +14,16 @@ import {
   DatasetRepository,
   InMemoryDatasetFileStore,
   PoseSequenceRecorder,
+  assertSafeDatasetRelativePath,
   buildDatasetExportBundle,
+  createExpoDatasetFileStore,
   createSyntheticDatasetFixtures,
   evaluateDatasetQuality,
   preprocessDatasetSequence,
+  registerPersistentDatasetFileStore,
   validateDatasetSequenceSchema,
   type DatasetFileStore,
+  type ExpoFileSystemLike,
 } from '../src/dataset/index.ts';
 import { AnatomicalSide } from '../src/types/exercise.ts';
 import type { Landmark } from '../src/types/pose.ts';
@@ -358,6 +362,214 @@ async function testRepositoryExportAndIsolation(): Promise<void> {
   assert(!failWrite.ok && Boolean(failWrite.error), 'File store write failure returns structured error');
 }
 
+// ---------------------------------------------------------------------------
+// 4. Durable Expo FileSystem Adapter, Reconciliation, Export, Aspect-Ratio & Deletion
+// ---------------------------------------------------------------------------
+
+async function testDurableExpoFileStoreAndCoordinateAudit(): Promise<void> {
+  console.log('\n--- 4. Durable Expo FileSystem Adapter & Coordinate Integrity Audit ---');
+
+  // Mock Expo FileSystem backed by a Map (simulates persistent app documentDirectory)
+  const files = new Map<string, string>();
+  const dirs = new Set<string>(['file:///app/docs/']);
+  let failNextMove = false;
+
+  const mockFs: ExpoFileSystemLike = {
+    documentDirectory: 'file:///app/docs/',
+    getInfoAsync: async (uri: string) => ({
+      exists: files.has(uri) || dirs.has(uri),
+      isDirectory: dirs.has(uri),
+    }),
+    makeDirectoryAsync: async (uri: string) => {
+      dirs.add(uri);
+    },
+    writeAsStringAsync: async (uri: string, contents: string) => {
+      files.set(uri, contents);
+    },
+    readAsStringAsync: async (uri: string) => {
+      if (!files.has(uri)) throw new Error(`File not found: ${uri}`);
+      return files.get(uri)!;
+    },
+    readDirectoryAsync: async (dirUri: string) => {
+      const prefix = dirUri.endsWith('/') ? dirUri : `${dirUri}/`;
+      const names: string[] = [];
+      for (const key of files.keys()) {
+        if (key.startsWith(prefix)) {
+          const rest = key.slice(prefix.length);
+          if (!rest.includes('/')) names.push(rest);
+        }
+      }
+      return names;
+    },
+    moveAsync: async ({ from, to }) => {
+      if (failNextMove) {
+        failNextMove = false;
+        throw new Error('Simulated interrupted moveAsync');
+      }
+      const data = files.get(from);
+      if (data === undefined) throw new Error(`Source missing: ${from}`);
+      files.set(to, data);
+      files.delete(from);
+    },
+    deleteAsync: async (uri: string) => {
+      files.delete(uri);
+    },
+  };
+
+  // 1. Safe path validation prevents directory traversal
+  let traversalThrew = false;
+  try {
+    assertSafeDatasetRelativePath('../secrets.json');
+  } catch {
+    traversalThrew = true;
+  }
+  assert(traversalThrew, 'assertSafeDatasetRelativePath blocks directory traversal');
+
+  // 2. ExpoDatasetFileStore registration & cross-repository persistence
+  const expoStore = createExpoDatasetFileStore(mockFs);
+  assertEqual(expoStore.backendName, 'expo-file-system', 'Backend name is expo-file-system');
+  assertEqual(expoStore.isPersistent, true, 'Expo store accurately reports isPersistent=true');
+  registerPersistentDatasetFileStore(expoStore);
+
+  const manifestKv = new InMemoryKeyValueStorage();
+  await manifestKv.setItem(WORKOUT_HISTORY_STORAGE_KEY, '{"workouts":1}');
+  const repoA = new DatasetRepository({ manifestStorage: manifestKv, maxRecordings: 2 });
+  assertEqual(repoA.getStorageInfo().isDurableFileStore, true, 'Repo A uses durable Expo file store');
+
+  const fixtures = createSyntheticDatasetFixtures();
+  // Inject a stray interrupted .tmp file to verify cleanup on listFiles
+  files.set(
+    'file:///app/docs/fitnessVision_dataset/recordings/interrupted.json.tmp.99',
+    'partial',
+  );
+
+  // 3. Interrupted write cleans up temp file, does NOT commit manifest, and retry succeeds
+  failNextMove = true;
+  const failedSave = await repoA.saveRecording(fixtures.squat);
+  assert(!failedSave.ok, 'Interrupted write returns ok=false');
+  const manifestAfterFail = await repoA.loadManifest();
+  assertEqual(manifestAfterFail.manifest.totalRecordings, 0, 'Interrupted write did not commit manifest');
+
+  const retrySave = await repoA.saveRecording(fixtures.squat);
+  assert(retrySave.ok && !retrySave.alreadyExists, 'Retry after interrupted write succeeds');
+
+  // 4. Reload through newly constructed Repo B
+  const repoB = new DatasetRepository({ manifestStorage: manifestKv, maxRecordings: 2 });
+  const reloaded = await repoB.loadRecording(fixtures.squat.recordingId);
+  assert(reloaded.ok && reloaded.sequence?.recordingId === fixtures.squat.recordingId, 'Repo B reloads persisted file');
+
+  // 5. Unsafe recordingId rejected
+  const unsafeSeq = { ...fixtures.pushUp, recordingId: '../escape' };
+  const unsafeRes = await repoB.saveRecording(unsafeSeq);
+  assert(!unsafeRes.ok, 'Unsafe recordingId rejected by repository');
+
+  // 6. Storage limit enforced (maxRecordings = 2)
+  await repoB.saveRecording(fixtures.bicepCurl);
+  const overLimit = await repoB.saveRecording(fixtures.pushUp);
+  assert(!overLimit.ok, 'Storage limit (maxRecordings=2) enforced');
+
+  // 7. Startup manifest reconciliation prunes orphaned entry & cleans stray .tmp without deleting valid files
+  files.delete('file:///app/docs/fitnessVision_dataset/recordings/synth_rec_curl_1.json');
+  const reconciled = await repoB.reconcileStartupManifest();
+  assertEqual(reconciled.orphanedRecordingIds.length, 1, 'Reconciliation detected 1 orphaned manifest entry');
+  assertEqual(reconciled.orphanedRecordingIds[0], 'synth_rec_curl_1', 'Orphaned ID matches missing file');
+  assertEqual(reconciled.manifest.totalRecordings, 1, 'Valid squat recording preserved in manifest');
+  assert(
+    !files.has('file:///app/docs/fitnessVision_dataset/recordings/interrupted.json.tmp.99'),
+    'Stray .tmp file cleaned up during reconciliation',
+  );
+
+  // 8. File-based export bundle writes manifest, data dictionary, CSV, and recording JSON
+  const bundle = buildDatasetExportBundle(reconciled.manifest, [fixtures.squat]);
+  const exportRes = await repoB.writeExportBundle(bundle, 'exports');
+  assert(exportRes.ok && exportRes.writtenFiles.length === 4, 'File-based export wrote 4 files');
+  assert(
+    files.has('file:///app/docs/fitnessVision_dataset/exports/manifest.json'),
+    'Exported manifest.json written to filesystem',
+  );
+
+  // 9. Participant-scoped deletion removes only target participant without touching others or workout history
+  await repoB.saveRecording(fixtures.pushUp); // SYNTH_P03
+  const delP01 = await repoB.deleteParticipantRecordings('SYNTH_P01');
+  assertEqual(delP01.ok, true, 'Participant deletion succeeded');
+  assertEqual(delP01.deletedCount, 1, 'Deleted 1 recording for SYNTH_P01');
+  const afterDelP01 = await repoB.loadManifest();
+  assertEqual(afterDelP01.manifest.totalRecordings, 1, 'SYNTH_P03 recording preserved');
+  assertEqual(afterDelP01.manifest.recordings[0].participantId, 'SYNTH_P03', 'Remaining participant is SYNTH_P03');
+  assertEqual(
+    await manifestKv.getItem(WORKOUT_HISTORY_STORAGE_KEY),
+    '{"workouts":1}',
+    'Workout history preserved after participant deletion',
+  );
+
+  // 10. Coordinate Integrity Audit: Negative Z preserved & Portrait vs Landscape aspect-ratio consistency!
+  const makeAspectTestSeq = (width: number, height: number) => {
+    // Physical points in pixels:
+    // Hip midpoint at (300, 400), Shoulder midpoint at (300, 200) -> torso length = 200px
+    // Left wrist at (400, 200) -> +100px right of anchor, -200px above anchor -> normalized (+0.5, -1.0)
+    // Negative Z = -0.15 (in normalized X units -> -0.15 * width / 200)
+    const lms = Array.from({ length: 33 }, (_, idx) => ({
+      index: idx,
+      x: 300 / width,
+      y: 400 / height,
+      z: -0.15,
+      visibility: 0.95,
+      presence: 0.95,
+    }));
+    lms[11] = { index: 11, x: 260 / width, y: 200 / height, z: -0.1, visibility: 0.95, presence: 0.95 };
+    lms[12] = { index: 12, x: 340 / width, y: 200 / height, z: -0.1, visibility: 0.95, presence: 0.95 };
+    lms[23] = { index: 23, x: 270 / width, y: 400 / height, z: -0.05, visibility: 0.95, presence: 0.95 };
+    lms[24] = { index: 24, x: 330 / width, y: 400 / height, z: -0.05, visibility: 0.95, presence: 0.95 };
+    lms[15] = { index: 15, x: 400 / width, y: 200 / height, z: -0.25, visibility: 0.95, presence: 0.95 };
+    return {
+      ...fixtures.squat,
+      frames: [
+        {
+          frameIndex: 0,
+          timestampMs: 0,
+          frameWidth: width,
+          frameHeight: height,
+          trackingStatus: DatasetFrameTrackingStatus.TRACKING,
+          landmarks: lms,
+          jointAngles: [],
+        },
+      ],
+    };
+  };
+
+  const portraitPrep = preprocessDatasetSequence(makeAspectTestSeq(720, 1280));
+  const landscapePrep = preprocessDatasetSequence(makeAspectTestSeq(1280, 720));
+
+  assertEqual(
+    portraitPrep.frames[0].coordinateSpaceUsed,
+    'pixel_aspect_corrected',
+    'Portrait uses pixel_aspect_corrected space',
+  );
+  assert(
+    Math.abs((portraitPrep.frames[0].normalizedLandmarks[15].x ?? 99) - 0.5) < 1e-6,
+    'Portrait wrist normalized X is exactly +0.5',
+  );
+  assert(
+    Math.abs((landscapePrep.frames[0].normalizedLandmarks[15].x ?? 99) - 0.5) < 1e-6,
+    'Landscape wrist normalized X is identically +0.5',
+  );
+  assert(
+    Math.abs((portraitPrep.frames[0].normalizedLandmarks[15].y ?? 99) - -1.0) < 1e-6,
+    'Portrait wrist normalized Y is exactly -1.0',
+  );
+  assert(
+    Math.abs((landscapePrep.frames[0].normalizedLandmarks[15].y ?? 99) - -1.0) < 1e-6,
+    'Landscape wrist normalized Y is identically -1.0',
+  );
+  assert(
+    (portraitPrep.frames[0].normalizedLandmarks[15].z ?? 0) < 0,
+    'Negative relative Z coordinate preserved (not clipped)',
+  );
+
+  // Clean up global file store registration
+  registerPersistentDatasetFileStore(null);
+}
+
 async function main(): Promise<void> {
   console.log('====================================================');
   console.log('STEP 6.2.1 — Dataset Collection Infrastructure Tests');
@@ -366,6 +578,7 @@ async function main(): Promise<void> {
   testRecorderLifecycleAndSafety();
   testQualityPreprocessingAndFixtures();
   await testRepositoryExportAndIsolation();
+  await testDurableExpoFileStoreAndCoordinateAudit();
 
   console.log('\n====================================================');
   console.log(`Dataset Collection Tests Summary: ${passed} passed, ${failed} failed`);

@@ -77,6 +77,7 @@ export interface UseDatasetCollectorResult {
   saveReviewRecording: () => Promise<boolean>;
   exportDataset: () => Promise<boolean>;
   deleteRecording: (recordingId: string) => Promise<void>;
+  deleteParticipantRecordings: (participantId: string) => Promise<void>;
   deleteAllRecordings: () => Promise<void>;
   resetRecorder: () => void;
 }
@@ -137,8 +138,24 @@ export function useDatasetCollector(
   }, []);
 
   useEffect(() => {
-    void refreshManifest();
-  }, [refreshManifest]);
+    let mounted = true;
+    const hydrate = async () => {
+      const reconciled = await repoRef.current!.reconcileStartupManifest();
+      if (!mounted) return;
+      setManifest(reconciled.manifest);
+      if (!reconciled.ok && reconciled.error) {
+        setLastError(reconciled.error);
+      } else if (reconciled.orphanedRecordingIds.length > 0) {
+        setLastNotice(
+          `Reconciled ${reconciled.orphanedRecordingIds.length} orphaned manifest entry(s) whose recording files were missing.`,
+        );
+      }
+    };
+    void hydrate();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Append frames only while RECORDING; throttle HUD state updates to ~4 Hz
   useEffect(() => {
@@ -330,16 +347,28 @@ export function useDatasetCollector(
       }
     }
     const bundle = buildDatasetExportBundle(loaded.manifest, sequences);
+    const writeRes = await repoRef.current!.writeExportBundle(bundle, 'exports');
+    if (!writeRes.ok) {
+      setLastError(writeRes.error ?? 'Failed to write dataset export files.');
+      return false;
+    }
+
+    const locationNote = writeRes.exportRootUri
+      ? `Exported ${writeRes.writtenFiles.length} file(s) to:\n${writeRes.exportRootUri}`
+      : `Prepared ${writeRes.writtenFiles.length} file(s) in temporary store.`;
+
     try {
       await Share.share({
-        title: 'fitnessVision Research Dataset Export (JSON Manifest + CSV)',
-        message: `${DATASET_EXPORT_SENSITIVITY_WARNING}\n\n--- manifest.json ---\n${bundle.manifestJson}\n\n--- flattened.csv ---\n${bundle.flattenedCsv}`,
+        title: 'fitnessVision Research Dataset Export',
+        message: `${DATASET_EXPORT_SENSITIVITY_WARNING}\n\n${locationNote}\n\nFiles:\n${writeRes.writtenFiles.join('\n')}`,
       });
-      setLastNotice(`Prepared export for ${sequences.length} recording(s).`);
+      setLastNotice(
+        `Exported ${sequences.length} recording(s) (${writeRes.writtenFiles.length} files).`,
+      );
       return true;
     } catch (err) {
       setLastError(
-        err instanceof Error ? err.message : 'Unable to share dataset export.',
+        err instanceof Error ? err.message : 'Unable to share dataset export summary.',
       );
       return false;
     }
@@ -350,6 +379,21 @@ export function useDatasetCollector(
       await repoRef.current!.deleteRecording(recordingId);
       await refreshManifest();
       setLastNotice(`Deleted recording ${recordingId}.`);
+    },
+    [refreshManifest],
+  );
+
+  const deleteParticipantRecordings = useCallback(
+    async (participantId: string) => {
+      const res = await repoRef.current!.deleteParticipantRecordings(participantId);
+      await refreshManifest();
+      if (res.ok) {
+        setLastNotice(
+          `Deleted ${res.deletedCount} recording(s) for participant ${participantId}.`,
+        );
+      } else {
+        setLastError(res.error ?? 'Failed to delete participant recordings.');
+      }
     },
     [refreshManifest],
   );
@@ -387,6 +431,7 @@ export function useDatasetCollector(
     saveReviewRecording,
     exportDataset,
     deleteRecording,
+    deleteParticipantRecordings,
     deleteAllRecordings,
     resetRecorder,
   };

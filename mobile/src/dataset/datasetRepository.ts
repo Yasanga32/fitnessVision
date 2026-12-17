@@ -28,12 +28,19 @@ export interface DatasetFileStore {
   writeFile(relativePath: string, content: string): Promise<void>;
   readFile(relativePath: string): Promise<string | null>;
   deleteFile(relativePath: string): Promise<void>;
+  exists?(relativePath: string): Promise<boolean>;
+  listFiles?(dirPrefix?: string): Promise<string[]>;
+  getRootDirectoryUri?(): string;
 }
 
 export class InMemoryDatasetFileStore implements DatasetFileStore {
   public readonly backendName = 'in-memory-file-store';
   public readonly isPersistent = false;
   private readonly files = new Map<string, string>();
+
+  public async exists(relativePath: string): Promise<boolean> {
+    return this.files.has(relativePath);
+  }
 
   public async writeFile(relativePath: string, content: string): Promise<void> {
     this.files.set(relativePath, content);
@@ -45,6 +52,13 @@ export class InMemoryDatasetFileStore implements DatasetFileStore {
 
   public async deleteFile(relativePath: string): Promise<void> {
     this.files.delete(relativePath);
+  }
+
+  public async listFiles(dirPrefix = 'recordings'): Promise<string[]> {
+    const prefix = dirPrefix.endsWith('/') ? dirPrefix : `${dirPrefix}/`;
+    return Array.from(this.files.keys())
+      .filter((k) => k.startsWith(prefix))
+      .sort();
   }
 }
 
@@ -98,6 +112,33 @@ export interface DatasetWriteResult {
   ok: boolean;
   alreadyExists?: boolean;
   error?: string;
+}
+
+export interface DatasetReconciliationResult {
+  ok: boolean;
+  manifest: DatasetManifest;
+  orphanedRecordingIds: string[];
+  untrackedFiles: string[];
+  error?: string;
+}
+
+export interface DatasetExportWriteResult {
+  ok: boolean;
+  exportRootUri: string | null;
+  writtenFiles: string[];
+  error?: string;
+}
+
+const SAFE_RECORDING_ID_RE = /^[A-Za-z0-9._-]+$/;
+
+export function isValidSafeRecordingId(recordingId: string): boolean {
+  return (
+    typeof recordingId === 'string' &&
+    recordingId.length > 0 &&
+    recordingId.length <= 128 &&
+    !recordingId.includes('..') &&
+    SAFE_RECORDING_ID_RE.test(recordingId)
+  );
 }
 
 function createEmptyManifest(nowMs: number): DatasetManifest {
@@ -261,6 +302,12 @@ export class DatasetRepository {
       if (!check.valid) {
         return { ok: false, error: check.reason ?? 'Invalid recording schema.' };
       }
+      if (!isValidSafeRecordingId(sequence.recordingId)) {
+        return {
+          ok: false,
+          error: `Unsafe recordingId '${sequence.recordingId}'.`,
+        };
+      }
 
       try {
         const loaded = await this.loadManifest();
@@ -331,6 +378,13 @@ export class DatasetRepository {
   public async loadRecording(
     recordingId: string,
   ): Promise<DatasetSequenceLoadResult> {
+    if (!isValidSafeRecordingId(recordingId)) {
+      return {
+        ok: false,
+        sequence: null,
+        error: `Unsafe recordingId '${recordingId}'.`,
+      };
+    }
     try {
       const relativePath = `recordings/${recordingId}.json`;
       const raw = await this.fileStore.readFile(relativePath);
@@ -407,6 +461,193 @@ export class DatasetRepository {
             err instanceof Error
               ? err.message
               : 'Failed to delete dataset recording.',
+        };
+      }
+    });
+  }
+
+  /**
+   * Deletes all collected dataset recordings for a specific pseudonymous
+   * participant code without affecting other participants, workout history,
+   * or voice settings.
+   */
+  public deleteParticipantRecordings(
+    participantId: string,
+  ): Promise<{ ok: boolean; deletedCount: number; error?: string }> {
+    return this.enqueueWrite(async () => {
+      const targetPid = participantId.trim();
+      if (!targetPid) {
+        return { ok: false, deletedCount: 0, error: 'Participant code is required.' };
+      }
+      try {
+        const loaded = await this.loadManifest();
+        if (!loaded.ok) {
+          return { ok: false, deletedCount: 0, error: loaded.error };
+        }
+        const toDelete = loaded.manifest.recordings.filter(
+          (r) => r.participantId === targetPid,
+        );
+        const remaining = loaded.manifest.recordings.filter(
+          (r) => r.participantId !== targetPid,
+        );
+        for (const entry of toDelete) {
+          await this.fileStore.deleteFile(entry.relativePath);
+        }
+        const updated: DatasetManifest = {
+          schemaVersion: DATASET_SCHEMA_VERSION,
+          updatedAtIso: new Date(this.clock()).toISOString(),
+          totalRecordings: remaining.length,
+          recordings: remaining,
+        };
+        await this.manifestStorage.setItem(
+          DATASET_MANIFEST_STORAGE_KEY,
+          JSON.stringify(updated),
+        );
+        return { ok: true, deletedCount: toDelete.length };
+      } catch (err) {
+        return {
+          ok: false,
+          deletedCount: 0,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Failed to delete participant recordings.',
+        };
+      }
+    });
+  }
+
+  /**
+   * Reconciles the stored manifest against actual files in `DatasetFileStore`
+   * on startup. Identifies and prunes orphaned manifest entries (e.g. from prior
+   * in-memory runs) without deleting any valid recording files on disk.
+   */
+  public reconcileStartupManifest(): Promise<DatasetReconciliationResult> {
+    return this.enqueueWrite(async () => {
+      const loaded = await this.loadManifest();
+      if (!loaded.ok) {
+        return {
+          ok: false,
+          manifest: loaded.manifest,
+          orphanedRecordingIds: [],
+          untrackedFiles: [],
+          error: loaded.error,
+        };
+      }
+
+      const validEntries: DatasetManifestEntry[] = [];
+      const orphanedRecordingIds: string[] = [];
+
+      for (const entry of loaded.manifest.recordings) {
+        let present = false;
+        try {
+          if (typeof this.fileStore.exists === 'function') {
+            present = await this.fileStore.exists(entry.relativePath);
+          } else {
+            present = (await this.fileStore.readFile(entry.relativePath)) !== null;
+          }
+        } catch {
+          present = false;
+        }
+
+        if (present) {
+          validEntries.push(entry);
+        } else {
+          orphanedRecordingIds.push(entry.recordingId);
+        }
+      }
+
+      const trackedPaths = new Set(validEntries.map((e) => e.relativePath));
+      let untrackedFiles: string[] = [];
+      if (typeof this.fileStore.listFiles === 'function') {
+        try {
+          const onDisk = await this.fileStore.listFiles('recordings');
+          untrackedFiles = onDisk.filter((p) => !trackedPaths.has(p));
+        } catch {
+          untrackedFiles = [];
+        }
+      }
+
+      let finalManifest = loaded.manifest;
+      if (orphanedRecordingIds.length > 0) {
+        finalManifest = {
+          schemaVersion: DATASET_SCHEMA_VERSION,
+          updatedAtIso: new Date(this.clock()).toISOString(),
+          totalRecordings: validEntries.length,
+          recordings: validEntries,
+        };
+        try {
+          await this.manifestStorage.setItem(
+            DATASET_MANIFEST_STORAGE_KEY,
+            JSON.stringify(finalManifest),
+          );
+        } catch {
+          // Keep in-memory reconciled view even if manifest rewrite fails
+        }
+      }
+
+      return {
+        ok: true,
+        manifest: finalManifest,
+        orphanedRecordingIds,
+        untrackedFiles,
+      };
+    });
+  }
+
+  /**
+   * Writes a complete portable export bundle (`manifest.json`,
+   * `data_dictionary.json`, `recordings/<id>.json`, and `dataset_flattened.csv`)
+   * into the file store for reliable consumption by Python dataset utilities.
+   */
+  public writeExportBundle(
+    exportFiles: {
+      manifestJson: string;
+      dataDictionaryJson: string;
+      recordingFiles: Record<string, string>;
+      flattenedCsv: string;
+    },
+    exportFolder = 'exports',
+  ): Promise<DatasetExportWriteResult> {
+    return this.enqueueWrite(async () => {
+      const writtenFiles: string[] = [];
+      try {
+        const manifestRel = `${exportFolder}/manifest.json`;
+        await this.fileStore.writeFile(manifestRel, exportFiles.manifestJson);
+        writtenFiles.push(manifestRel);
+
+        const dictRel = `${exportFolder}/data_dictionary.json`;
+        await this.fileStore.writeFile(dictRel, exportFiles.dataDictionaryJson);
+        writtenFiles.push(dictRel);
+
+        const csvRel = `${exportFolder}/dataset_flattened.csv`;
+        await this.fileStore.writeFile(csvRel, exportFiles.flattenedCsv);
+        writtenFiles.push(csvRel);
+
+        for (const [relPath, content] of Object.entries(
+          exportFiles.recordingFiles,
+        )) {
+          const fileName = relPath.split('/').pop() ?? relPath;
+          const outRel = `${exportFolder}/${fileName}`;
+          await this.fileStore.writeFile(outRel, content);
+          writtenFiles.push(outRel);
+        }
+
+        const root =
+          typeof this.fileStore.getRootDirectoryUri === 'function'
+            ? `${this.fileStore.getRootDirectoryUri()}${exportFolder}/`
+            : null;
+
+        return { ok: true, exportRootUri: root, writtenFiles };
+      } catch (err) {
+        return {
+          ok: false,
+          exportRootUri: null,
+          writtenFiles,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Failed to write dataset export files.',
         };
       }
     });

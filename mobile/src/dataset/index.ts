@@ -28,16 +28,26 @@ export {
   DatasetRepository,
   InMemoryDatasetFileStore,
   createDefaultDatasetFileStore,
+  isValidSafeRecordingId,
   registerPersistentDatasetFileStore,
   validateDatasetSequenceSchema,
 } from './datasetRepository.ts';
 export type {
+  DatasetExportWriteResult,
   DatasetFileStore,
   DatasetManifestLoadResult,
+  DatasetReconciliationResult,
   DatasetRepositoryOptions,
   DatasetSequenceLoadResult,
   DatasetWriteResult,
 } from './datasetRepository.ts';
+
+export {
+  ExpoDatasetFileStore,
+  assertSafeDatasetRelativePath,
+  createExpoDatasetFileStore,
+} from './expoDatasetFileStore.ts';
+export type { ExpoFileSystemLike } from './expoDatasetFileStore.ts';
 
 export {
   DATASET_EXPORT_SENSITIVITY_WARNING,

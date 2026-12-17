@@ -1,14 +1,25 @@
 /**
- * Non-destructive Feature Preprocessing Foundation for Future TypeScript /
- * Python Parity (STEP 6.2.1, Task 6).
+ * Non-destructive Aspect-Ratio-Aware Feature Preprocessing Foundation
+ * (STEP 6.2.1 / audited in STEP 6.2.1a, Task 7).
  *
- * - Body-relative centering (hip midpoint anchor, fallback to shoulder midpoint).
- * - Isotropic scale normalization (single scalar torso length / shoulder width
- *   applied identically to X and Y so joint geometry is never distorted).
- * - Explicit binary missing-value masks (`0` = missing, `1` = valid).
- * - Joint-angle feature vector with `null` preserved for missing/unreliable angles.
- * - Optional timestamp-based angular velocity across continuous frames.
- * - Never overwrites original collected `DatasetSequence.frames`.
+ * Coordinate Transformation & Normalization Equations:
+ * 1. Aspect-ratio projection to common Euclidean pixel units (when W > 0, H > 0):
+ *      x_px = x * W
+ *      y_px = y * H
+ *      z_px = z * W   (per MediaPipe Pose convention, Z shares X scale; negative Z preserved)
+ *    (Falls back to normalized units with `coordinateSpaceUsed = 'normalized_fallback'`
+ *     only if frame dimensions are missing.)
+ * 2. Body-relative centering:
+ *      Anchor A = midpoint(L_HIP, R_HIP) if available, else midpoint(L_SHOULDER, R_SHOULDER).
+ * 3. Isotropic scale normalization (single scalar S applied equally to X, Y, Z):
+ *      S = ||midpoint(shoulders) - midpoint(hips)||_2  (preferred: torso_length)
+ *      or S = ||L_SHOULDER - R_SHOULDER||_2            (fallback: shoulder_width)
+ *      x_norm = (x_px - A_x) / S
+ *      y_norm = (y_px - A_y) / S
+ *      z_norm = z_px / S
+ *    Degenerate scale (S < MIN_SCALE_EPSILON) safely sets `scaleValid = false`
+ *    and preserves `null` normalized coordinates.
+ * 4. Original collected `DatasetSequence.frames` are NEVER mutated.
  */
 
 import type { JointKey } from '../utils/angles.ts';
@@ -45,6 +56,8 @@ export interface NormalizedLandmarkPoint {
 export interface PreprocessedPoseFrame {
   frameIndex: number;
   timestampMs: number;
+  coordinateSpaceUsed: 'pixel_aspect_corrected' | 'normalized_fallback';
+  aspectRatio: number | null;
   anchorSource: 'hip_midpoint' | 'shoulder_midpoint' | 'none';
   scaleSource: 'torso_length' | 'shoulder_width' | 'none';
   scaleValue: number | null;
@@ -67,17 +80,25 @@ export interface PreprocessedSequenceResult {
   frames: PreprocessedPoseFrame[];
 }
 
-function getValidLandmark(
+function getProjectedValidLandmark(
   landmarks: readonly DatasetLandmark[] | null,
   idx: number,
   minVisibility: number,
+  scaleX: number,
+  scaleY: number,
 ): { x: number; y: number; z: number | null } | null {
   if (!landmarks) return null;
   const lm = landmarks[idx];
   if (!lm || lm.x === null || lm.y === null) return null;
   if (!Number.isFinite(lm.x) || !Number.isFinite(lm.y)) return null;
   if (lm.visibility !== null && lm.visibility < minVisibility) return null;
-  return { x: lm.x, y: lm.y, z: lm.z };
+  const zVal =
+    lm.z !== null && Number.isFinite(lm.z) ? lm.z * scaleX : null;
+  return {
+    x: lm.x * scaleX,
+    y: lm.y * scaleY,
+    z: zVal,
+  };
 }
 
 function midpoint(
@@ -89,14 +110,12 @@ function midpoint(
 }
 
 function dist2D(a: { x: number; y: number }, b: { x: number; y: number }): number {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  return Math.hypot(dx, dy);
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 /**
- * Produces normalized, body-relative features + explicit missing-value masks
- * without mutating `sequence`.
+ * Produces aspect-ratio-corrected, isotropically normalized body-relative
+ * features + explicit missing-value masks without mutating `sequence`.
  */
 export function preprocessDatasetSequence(
   sequence: DatasetSequence,
@@ -108,7 +127,6 @@ export function preprocessDatasetSequence(
   const minVisibility = options.minVisibility ?? 0.5;
   const maxVelocityGapSec = options.maxVelocityGapSec ?? 0.5;
 
-  // Ensure monotonic temporal order copy (never mutates original array)
   const orderedFrames: DatasetPoseFrame[] = [...sequence.frames].sort(
     (a, b) => a.timestampMs - b.timestampMs,
   );
@@ -117,10 +135,50 @@ export function preprocessDatasetSequence(
 
   for (let i = 0; i < orderedFrames.length; i++) {
     const f = orderedFrames[i];
-    const lSh = getValidLandmark(f.landmarks, LEFT_SHOULDER_IDX, minVisibility);
-    const rSh = getValidLandmark(f.landmarks, RIGHT_SHOULDER_IDX, minVisibility);
-    const lHip = getValidLandmark(f.landmarks, LEFT_HIP_IDX, minVisibility);
-    const rHip = getValidLandmark(f.landmarks, RIGHT_HIP_IDX, minVisibility);
+    const hasDims =
+      f.frameWidth !== null &&
+      f.frameHeight !== null &&
+      Number.isFinite(f.frameWidth) &&
+      Number.isFinite(f.frameHeight) &&
+      f.frameWidth > 0 &&
+      f.frameHeight > 0;
+
+    const scaleX = hasDims ? f.frameWidth! : 1.0;
+    const scaleY = hasDims ? f.frameHeight! : 1.0;
+    const coordinateSpaceUsed: 'pixel_aspect_corrected' | 'normalized_fallback' =
+      hasDims ? 'pixel_aspect_corrected' : 'normalized_fallback';
+    const aspectRatio = hasDims
+      ? Math.round((f.frameWidth! / f.frameHeight!) * 10000) / 10000
+      : null;
+
+    const lSh = getProjectedValidLandmark(
+      f.landmarks,
+      LEFT_SHOULDER_IDX,
+      minVisibility,
+      scaleX,
+      scaleY,
+    );
+    const rSh = getProjectedValidLandmark(
+      f.landmarks,
+      RIGHT_SHOULDER_IDX,
+      minVisibility,
+      scaleX,
+      scaleY,
+    );
+    const lHip = getProjectedValidLandmark(
+      f.landmarks,
+      LEFT_HIP_IDX,
+      minVisibility,
+      scaleX,
+      scaleY,
+    );
+    const rHip = getProjectedValidLandmark(
+      f.landmarks,
+      RIGHT_HIP_IDX,
+      minVisibility,
+      scaleX,
+      scaleY,
+    );
 
     const shMid = midpoint(lSh, rSh);
     const hipMid = midpoint(lHip, rHip);
@@ -135,19 +193,20 @@ export function preprocessDatasetSequence(
       anchorSource = 'shoulder_midpoint';
     }
 
-    // Isotropic scale (torso length preferred, shoulder width fallback)
+    // Isotropic scale in common Euclidean units (torso length preferred, shoulder width fallback)
+    const minScale = hasDims ? MIN_SCALE_EPSILON * Math.max(scaleX, scaleY) : MIN_SCALE_EPSILON;
     let scaleValue: number | null = null;
     let scaleSource: 'torso_length' | 'shoulder_width' | 'none' = 'none';
     if (shMid && hipMid) {
       const torsoLen = dist2D(shMid, hipMid);
-      if (Number.isFinite(torsoLen) && torsoLen >= MIN_SCALE_EPSILON) {
+      if (Number.isFinite(torsoLen) && torsoLen >= minScale) {
         scaleValue = torsoLen;
         scaleSource = 'torso_length';
       }
     }
     if (scaleValue === null && lSh && rSh) {
       const shWidth = dist2D(lSh, rSh);
-      if (Number.isFinite(shWidth) && shWidth >= MIN_SCALE_EPSILON) {
+      if (Number.isFinite(shWidth) && shWidth >= minScale) {
         scaleValue = shWidth;
         scaleSource = 'shoulder_width';
       }
@@ -158,12 +217,19 @@ export function preprocessDatasetSequence(
     const landmarkMask: (0 | 1)[] = [];
 
     for (let idx = 0; idx < TOTAL_MEDIAPIPE_LANDMARKS; idx++) {
-      const validLm = getValidLandmark(f.landmarks, idx, minVisibility);
+      const validLm = getProjectedValidLandmark(
+        f.landmarks,
+        idx,
+        minVisibility,
+        scaleX,
+        scaleY,
+      );
       if (scaleValid && validLm && anchor && scaleValue !== null) {
         normalizedLandmarks.push({
           index: idx,
           x: (validLm.x - anchor.x) / scaleValue,
           y: (validLm.y - anchor.y) / scaleValue,
+          // Preserve relative Z sign (including negative Z) scaled isotropically
           z: validLm.z !== null ? validLm.z / scaleValue : null,
         });
         landmarkMask.push(1);
@@ -211,6 +277,8 @@ export function preprocessDatasetSequence(
     outputFrames.push({
       frameIndex: f.frameIndex,
       timestampMs: f.timestampMs,
+      coordinateSpaceUsed,
+      aspectRatio,
       anchorSource,
       scaleSource,
       scaleValue,

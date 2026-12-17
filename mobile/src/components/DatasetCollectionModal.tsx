@@ -43,6 +43,7 @@ interface DatasetCollectionModalProps {
   onSaveReview: () => void;
   onExportDataset: () => void;
   onDeleteRecording: (recordingId: string) => void;
+  onDeleteParticipant: (participantId: string) => void;
   onDeleteAll: () => void;
   onClose: () => void;
 }
@@ -76,6 +77,7 @@ export const DatasetCollectionModal: React.FC<DatasetCollectionModalProps> = ({
   onSaveReview,
   onExportDataset,
   onDeleteRecording,
+  onDeleteParticipant,
   onDeleteAll,
   onClose,
 }) => {
@@ -137,9 +139,10 @@ export const DatasetCollectionModal: React.FC<DatasetCollectionModalProps> = ({
               <Text style={styles.consentBody}>
                 Collects pseudonymous MediaPipe 2D/3D pose landmarks and joint angles for
                 future exercise-recognition research. No raw video, photos, audio, GPS, or
-                device IDs are collected. Data stays local ({storageInfo.fileStoreBackend})
-                and is never uploaded automatically. Pose motion data may still be
-                sensitive when exported.
+                device IDs are collected. Storage: {storageInfo.fileStoreBackend}{' '}
+                ({storageInfo.isDurableFileStore ? 'durable device storage' : 'temporary memory only'}).
+                Data is never uploaded automatically. Pseudonymous pose data is not
+                completely anonymous and may remain sensitive when exported.
               </Text>
               <View style={styles.switchRow}>
                 <Text style={styles.switchLabel}>
@@ -370,6 +373,16 @@ export const DatasetCollectionModal: React.FC<DatasetCollectionModalProps> = ({
                   >
                     <Text style={styles.smallBtnText}>Export</Text>
                   </TouchableOpacity>
+                  {(manifest?.totalRecordings ?? 0) > 0 && participantId.trim().length > 0 ? (
+                    <TouchableOpacity
+                      style={styles.smallDangerBtn}
+                      onPress={() => onDeleteParticipant(participantId.trim())}
+                    >
+                      <Text style={styles.smallDangerText}>
+                        Del {participantId.trim()}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
                   {(manifest?.totalRecordings ?? 0) > 0 ? (
                     <TouchableOpacity
                       style={styles.smallDangerBtn}
