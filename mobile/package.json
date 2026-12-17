@@ -9,7 +9,7 @@
     "ios": "expo run:ios",
     "build:android": "eas build --platform android --profile development",
     "prebuild": "expo prebuild",
-    "test": "node --experimental-strip-types __tests__/angles.test.ts && node --experimental-strip-types __tests__/cross_platform_comparison.ts && node --experimental-strip-types __tests__/squat.test.ts && node --experimental-strip-types __tests__/compare_squat_with_python.ts && node --experimental-strip-types __tests__/torso.test.ts && node --experimental-strip-types __tests__/compare_torso_with_python.ts && node --experimental-strip-types __tests__/torso_validation.test.ts && node --experimental-strip-types __tests__/evidence_collection.test.ts && node --experimental-strip-types __tests__/exercise_architecture.test.ts && node --experimental-strip-types __tests__/bicep_curl.test.ts && node --experimental-strip-types __tests__/compare_bicep_curl_with_python.ts && node --experimental-strip-types __tests__/push_up.test.ts && node --experimental-strip-types __tests__/compare_push_up_with_python.ts && node --experimental-strip-types __tests__/exercise_dashboard.test.ts && node --experimental-strip-types __tests__/workout_session.test.ts && node --experimental-strip-types __tests__/feedback_engine.test.ts",
+    "test": "node --experimental-strip-types __tests__/angles.test.ts && node --experimental-strip-types __tests__/cross_platform_comparison.ts && node --experimental-strip-types __tests__/squat.test.ts && node --experimental-strip-types __tests__/compare_squat_with_python.ts && node --experimental-strip-types __tests__/torso.test.ts && node --experimental-strip-types __tests__/compare_torso_with_python.ts && node --experimental-strip-types __tests__/torso_validation.test.ts && node --experimental-strip-types __tests__/evidence_collection.test.ts && node --experimental-strip-types __tests__/exercise_architecture.test.ts && node --experimental-strip-types __tests__/bicep_curl.test.ts && node --experimental-strip-types __tests__/compare_bicep_curl_with_python.ts && node --experimental-strip-types __tests__/push_up.test.ts && node --experimental-strip-types __tests__/compare_push_up_with_python.ts && node --experimental-strip-types __tests__/exercise_dashboard.test.ts && node --experimental-strip-types __tests__/workout_session.test.ts && node --experimental-strip-types __tests__/feedback_engine.test.ts && node --experimental-strip-types __tests__/voice_feedback.test.ts",
     "test:squat": "node --experimental-strip-types __tests__/squat.test.ts && node --experimental-strip-types __tests__/compare_squat_with_python.ts",
     "test:torso": "node --experimental-strip-types __tests__/torso.test.ts && node --experimental-strip-types __tests__/compare_torso_with_python.ts && node --experimental-strip-types __tests__/torso_validation.test.ts && node --experimental-strip-types __tests__/evidence_collection.test.ts",
     "test:exercise": "node --experimental-strip-types __tests__/exercise_architecture.test.ts",
@@ -17,12 +17,14 @@
     "test:pushup": "node --experimental-strip-types __tests__/push_up.test.ts && node --experimental-strip-types __tests__/compare_push_up_with_python.ts",
     "test:dashboard": "node --experimental-strip-types __tests__/exercise_dashboard.test.ts",
     "test:workout": "node --experimental-strip-types __tests__/workout_session.test.ts",
-    "test:feedback": "node --experimental-strip-types __tests__/feedback_engine.test.ts"
+    "test:feedback": "node --experimental-strip-types __tests__/feedback_engine.test.ts",
+    "test:voice": "node --experimental-strip-types __tests__/voice_feedback.test.ts"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "1.23.1",
     "expo": "~52.0.49",
     "expo-dev-client": "~5.0.19",
+    "expo-speech": "~13.0.1",
     "expo-status-bar": "~2.0.1",
     "react": "18.3.1",
     "react-native": "0.76.6",

@@ -212,3 +212,4 @@ For the interactive exercise selector, dynamic dashboard architecture, and telem
 - [Exercise Selection & Dynamic Dashboard (STEP 6.1.4)](./EXERCISE_DASHBOARD.md)
 - [Workout Session Management, Sets, Rest Timers & Durable Local History (STEP 6.1.5 / 6.1.5a)](./WORKOUT_SESSION_MANAGEMENT.md) — uses `@react-native-async-storage/async-storage@1.23.1` on Android/iOS (requires native development-client rebuild before on-device persistence testing).
 - [Generic Exercise Feedback Engine & Real-Time Visual Feedback (STEP 6.1.6)](./EXERCISE_FEEDBACK_ENGINE.md) — modular on-device tracking guidance, workout milestone feedback, and validation-gated framework for future technique rules.
+- [Real-Time Voice Feedback Infrastructure (STEP 6.1.7)](./VOICE_FEEDBACK.md) — on-device TTS via `expo-speech@13.0.1` with priority queueing, repetition modes, rest announcements, and persistent voice settings (requires native development-client rebuild).

@@ -20,6 +20,7 @@ import { usePoseTracker } from './src/hooks/usePoseTracker';
 import { useJointAngles } from './src/hooks/useJointAngles';
 import { useExerciseTracker } from './src/hooks/useExerciseTracker';
 import { useExerciseFeedback } from './src/hooks/useExerciseFeedback';
+import { useVoiceFeedback } from './src/hooks/useVoiceFeedback';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import {
@@ -44,6 +45,7 @@ import { WorkoutActiveBanner } from './src/components/WorkoutActiveBanner';
 import { WorkoutSetupModal } from './src/components/WorkoutSetupModal';
 import { WorkoutSummaryModal } from './src/components/WorkoutSummaryModal';
 import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
+import { VoiceSettingsModal } from './src/components/VoiceSettingsModal';
 import {
   buildExerciseSelectorOptions,
   prepareTelemetryForExerciseSwitch,
@@ -57,6 +59,7 @@ export default function App() {
   const [viewDimensions, setViewDimensions] = useState<Dims>({ width: 0, height: 0 });
   const [showWorkoutSetup, setShowWorkoutSetup] = useState<boolean>(false);
   const [showWorkoutHistory, setShowWorkoutHistory] = useState<boolean>(false);
+  const [showVoiceSettings, setShowVoiceSettings] = useState<boolean>(false);
 
   // Select camera device based on active position ('front' | 'back')
   const device = useCameraDevice(cameraPosition);
@@ -198,6 +201,17 @@ export default function App() {
     onSetTrackerSide: setActiveSide,
   });
 
+  // Real-Time Voice Feedback Infrastructure (STEP 6.1.7)
+  const voice = useVoiceFeedback({
+    exerciseId,
+    trackerGeneration,
+    selectedSide: activeSide,
+    exerciseOutput,
+    isPersonDetected: isTracking,
+    isStale: diagnostics.isStale,
+    workoutSession: workout.session,
+  });
+
   // Real-Time Generic Exercise Feedback Engine Hook (STEP 6.1.6)
   const feedback = useExerciseFeedback({
     exerciseId,
@@ -208,6 +222,7 @@ export default function App() {
     selectedSide: activeSide,
     workoutSession: workout.session,
     lastWorkoutEvent: workout.lastWorkoutEvent,
+    deliveryChannels: voice.deliveryChannels,
   });
 
   const handleSideSelection = useCallback(
@@ -298,8 +313,15 @@ export default function App() {
     resetSmoother();
     resetInProgressRep();
     feedback.resetForCameraSwitch();
+    voice.cancelForCameraSwitch();
     setCameraPosition((prev) => (prev === 'front' ? 'back' : 'front'));
-  }, [resetPose, resetSmoother, resetInProgressRep, feedback.resetForCameraSwitch]);
+  }, [
+    resetPose,
+    resetSmoother,
+    resetInProgressRep,
+    feedback.resetForCameraSwitch,
+    voice.cancelForCameraSwitch,
+  ]);
 
   // Capture preview layout dimensions for coordinate transformation
   const handleLayout = useCallback(
@@ -434,6 +456,31 @@ export default function App() {
                   <Text style={styles.headerActionPrimaryText}>+ Workout</Text>
                 </TouchableOpacity>
               ) : null}
+              <TouchableOpacity
+                style={styles.headerActionBtn}
+                onPress={voice.toggleVoiceEnabled}
+                onLongPress={() => setShowVoiceSettings(true)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  voice.settings.enabled
+                    ? 'Mute voice coaching (long press for settings)'
+                    : 'Enable voice coaching (long press for settings)'
+                }
+              >
+                <Text style={styles.headerActionText}>
+                  {voice.settings.enabled ? '🔊' : '🔇'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.headerActionBtn}
+                onPress={() => setShowVoiceSettings(true)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Open voice coaching settings"
+              >
+                <Text style={styles.headerActionText}>Voice</Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 style={styles.headerActionBtn}
                 onPress={() => setShowWorkoutHistory(true)}
@@ -633,6 +680,21 @@ export default function App() {
         onDeleteEntry={(workoutId) => {
           void workout.deleteHistoryEntry(workoutId);
         }}
+      />
+
+      {/* Voice Coaching Settings Modal (STEP 6.1.7) */}
+      <VoiceSettingsModal
+        visible={showVoiceSettings}
+        settings={voice.settings}
+        availableVoices={voice.availableVoices}
+        isSpeechAvailable={voice.isSpeechAvailable}
+        supportsVolumeControl={voice.supportsVolumeControl}
+        lastError={voice.lastError}
+        onUpdateSettings={voice.updateSettings}
+        onTestVoice={() => {
+          voice.testVoice();
+        }}
+        onClose={() => setShowVoiceSettings(false)}
       />
     </View>
   );
