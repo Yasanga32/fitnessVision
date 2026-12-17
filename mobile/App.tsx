@@ -21,6 +21,7 @@ import { useJointAngles } from './src/hooks/useJointAngles';
 import { useExerciseTracker } from './src/hooks/useExerciseTracker';
 import { useExerciseFeedback } from './src/hooks/useExerciseFeedback';
 import { useVoiceFeedback } from './src/hooks/useVoiceFeedback';
+import { useDatasetCollector } from './src/hooks/useDatasetCollector';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import {
@@ -46,6 +47,7 @@ import { WorkoutSetupModal } from './src/components/WorkoutSetupModal';
 import { WorkoutSummaryModal } from './src/components/WorkoutSummaryModal';
 import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
 import { VoiceSettingsModal } from './src/components/VoiceSettingsModal';
+import { DatasetCollectionModal } from './src/components/DatasetCollectionModal';
 import {
   buildExerciseSelectorOptions,
   prepareTelemetryForExerciseSwitch,
@@ -60,6 +62,7 @@ export default function App() {
   const [showWorkoutSetup, setShowWorkoutSetup] = useState<boolean>(false);
   const [showWorkoutHistory, setShowWorkoutHistory] = useState<boolean>(false);
   const [showVoiceSettings, setShowVoiceSettings] = useState<boolean>(false);
+  const [showDatasetModal, setShowDatasetModal] = useState<boolean>(false);
 
   // Select camera device based on active position ('front' | 'back')
   const device = useCameraDevice(cameraPosition);
@@ -210,6 +213,18 @@ export default function App() {
     isPersonDetected: isTracking,
     isStale: diagnostics.isStale,
     workoutSession: workout.session,
+  });
+
+  // Opt-in Research Dataset Collector (STEP 6.2.1 — disabled by default)
+  const dataset = useDatasetCollector({
+    landmarks,
+    frameDimensions,
+    measurements,
+    isPersonDetected: isTracking,
+    isStale: diagnostics.isStale,
+    cameraPosition,
+    isWorkoutActive: workout.isWorkoutActive,
+    diagnosticTrackerStage: exerciseOutput.stage.stage,
   });
 
   // Real-Time Generic Exercise Feedback Engine Hook (STEP 6.1.6)
@@ -481,6 +496,17 @@ export default function App() {
               >
                 <Text style={styles.headerActionText}>Voice</Text>
               </TouchableOpacity>
+              {!workout.isWorkoutActive ? (
+                <TouchableOpacity
+                  style={styles.headerActionBtn}
+                  onPress={() => setShowDatasetModal(true)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open opt-in research dataset collector"
+                >
+                  <Text style={styles.headerActionText}>Data</Text>
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity
                 style={styles.headerActionBtn}
                 onPress={() => setShowWorkoutHistory(true)}
@@ -695,6 +721,37 @@ export default function App() {
           voice.testVoice();
         }}
         onClose={() => setShowVoiceSettings(false)}
+      />
+
+      {/* Opt-In Research Dataset Collector Modal (STEP 6.2.1) */}
+      <DatasetCollectionModal
+        visible={showDatasetModal}
+        consent={dataset.consent}
+        status={dataset.status}
+        frameCount={dataset.frameCount}
+        elapsedMs={dataset.elapsedMs}
+        reviewSequence={dataset.reviewSequence}
+        manifest={dataset.manifest}
+        storageInfo={dataset.storageInfo}
+        lastError={dataset.lastError}
+        lastNotice={dataset.lastNotice}
+        onSetConsent={dataset.setConsent}
+        onStartRecording={dataset.startRecording}
+        onStopRecording={dataset.stopRecording}
+        onCancelRecording={dataset.cancelRecording}
+        onSaveReview={() => {
+          void dataset.saveReviewRecording();
+        }}
+        onExportDataset={() => {
+          void dataset.exportDataset();
+        }}
+        onDeleteRecording={(id) => {
+          void dataset.deleteRecording(id);
+        }}
+        onDeleteAll={() => {
+          void dataset.deleteAllRecordings();
+        }}
+        onClose={() => setShowDatasetModal(false)}
       />
     </View>
   );
