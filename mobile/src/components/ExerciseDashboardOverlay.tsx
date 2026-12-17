@@ -6,6 +6,7 @@ import type {
   ExerciseFrameOutput,
 } from '../types/exercise';
 import {
+  buildDashboardMeasurementVisibility,
   buildExerciseDashboardViewModel,
   type StatusTone,
 } from '../utils/exerciseDashboardPresentation';
@@ -112,6 +113,10 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
     isPersonDetected,
     isStale,
     activeDefinition,
+  });
+  const measurementVisibility = buildDashboardMeasurementVisibility(output, {
+    isPersonDetected,
+    isStale,
   });
 
   // 1. Squat: reuse existing SquatDashboardOverlay verbatim
@@ -438,6 +443,27 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
                   </Text>
                 </View>
               ))}
+              <View style={styles.debugRow}>
+                <Text style={styles.debugLabel}>METRICS:</Text>
+                <Text style={styles.debugValue} numberOfLines={1}>
+                  {measurementVisibility.availableMeasurements.length} available ·{' '}
+                  {measurementVisibility.unavailableMeasurements.length} unavailable
+                </Text>
+              </View>
+              {measurementVisibility.limitations.length > 0 ? (
+                <View style={styles.debugRow}>
+                  <Text style={styles.debugLabel}>LIMITATION:</Text>
+                  <Text style={styles.debugWarnValue} numberOfLines={2}>
+                    {measurementVisibility.limitations[0]}
+                  </Text>
+                </View>
+              ) : null}
+              <View style={styles.debugRow}>
+                <Text style={styles.debugLabel}>FEEDBACK:</Text>
+                <Text style={styles.debugValue} numberOfLines={1}>
+                  Operational only (corrective rules disabled)
+                </Text>
+              </View>
             </View>
           ) : null}
         </View>

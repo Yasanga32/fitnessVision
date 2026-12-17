@@ -66,6 +66,15 @@ import { CalfRaiseEligibilityStatus } from './calfRaisePosition.ts';
 import { JumpingJackEligibilityStatus } from './jumpingJackMetrics.ts';
 import { ShoulderPressEligibilityStatus } from './shoulderPressMetrics.ts';
 import { LateralRaiseEligibilityStatus } from './lateralRaiseMetrics.ts';
+import {
+  extractExerciseMeasurementSnapshot,
+  type ExtractMeasurementProfileOptions,
+} from '../analysis/exerciseMeasurementProfiles.ts';
+import {
+  ExerciseMeasurementStatus,
+  type ExerciseMeasurementSnapshot,
+  type ExerciseProfileMeasurement,
+} from '../types/performance.ts';
 import { CameraView } from './torsoInclination.ts';
 import type { TorsoObservationRecorder } from './torsoValidation.ts';
 
@@ -1383,6 +1392,39 @@ export interface TelemetrySwitchOutcome {
   didStopRecording: boolean;
   isRecording: boolean;
   recordedFrameCount: number;
+}
+
+export interface DashboardMeasurementVisibility {
+  snapshot: ExerciseMeasurementSnapshot;
+  availableMeasurements: ExerciseProfileMeasurement[];
+  unavailableMeasurements: ExerciseProfileMeasurement[];
+  limitations: string[];
+  hasValidatedCorrectiveFeedback: false;
+}
+
+/**
+ * Build a transparent breakdown distinguishing available measurements,
+ * unavailable/unreliable measurements, tracking limitations, and whether
+ * validated corrective feedback is active (always false until validated).
+ */
+export function buildDashboardMeasurementVisibility(
+  output: ExerciseFrameOutput<any, any>,
+  options: ExtractMeasurementProfileOptions = {},
+): DashboardMeasurementVisibility {
+  const snapshot = extractExerciseMeasurementSnapshot(output, options);
+  const availableMeasurements = snapshot.measurements.filter(
+    (m) => m.status === ExerciseMeasurementStatus.AVAILABLE,
+  );
+  const unavailableMeasurements = snapshot.measurements.filter(
+    (m) => m.status !== ExerciseMeasurementStatus.AVAILABLE,
+  );
+  return {
+    snapshot,
+    availableMeasurements,
+    unavailableMeasurements,
+    limitations: snapshot.limitations,
+    hasValidatedCorrectiveFeedback: false,
+  };
 }
 
 /**

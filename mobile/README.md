@@ -180,6 +180,9 @@ For the modular multi-exercise push-up position-eligibility gate, stage machine,
 For the interactive exercise selector, dynamic dashboard architecture, and telemetry switching behavior (STEP 6.1.4), see:
 👉 [EXERCISE_DASHBOARD.md](./EXERCISE_DASHBOARD.md)
 
+For the 10-exercise measurement profiles, repetition performance analyzer, structured feedback rule catalog, and corrective activation policy (STEP 6.3.3), see:
+👉 [EXERCISE_MEASUREMENT_AND_FEEDBACK.md](./EXERCISE_MEASUREMENT_AND_FEEDBACK.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

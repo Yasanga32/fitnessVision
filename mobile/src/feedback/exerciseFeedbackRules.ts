@@ -82,6 +82,7 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
   // Track last announced rep per (exerciseId, trackerGeneration) so repeated
   // renders never re-emit the same cycle-completed event.
   const lastCycleRepByKey = new Map<string, number>();
+  const lastPlankMilestoneByKey = new Map<string, number>();
 
   function detectNewCycleRep(
     exerciseId: string,
@@ -645,6 +646,49 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
         };
       }
       return null;
+    },
+  };
+
+  const plankHoldMilestone: FeedbackRule = {
+    id: 'plank.hold_milestone',
+    displayName: 'Plank Hold Duration Milestone',
+    category: FeedbackCategory.MOVEMENT_EVENT,
+    exerciseId: ExerciseId.PLANK,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: ['HOLDING'],
+    requiresReliableTracking: true,
+    validation: operationalMeta('forearm_plank', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.NEUTRAL_OBSERVATION,
+      timing: {
+        entryDebounceMs: 0,
+        exitDebounceMs: 0,
+        cooldownMs: 0,
+        minDisplayDurationMs: 1200,
+        maxDisplayDurationMs: 2500,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (!ctx.output || !isPlankExerciseOutput(ctx.output)) return null;
+      const holdSec = Math.floor(ctx.output.repetition.holdDurationSec ?? 0);
+      if (holdSec < 10 || holdSec % 10 !== 0) return null;
+      const key = `plank:${ctx.expectedTrackerGeneration}`;
+      const prev = lastPlankMilestoneByKey.get(key) ?? 0;
+      if (holdSec <= prev) return null;
+      lastPlankMilestoneByKey.set(key, holdSec);
+      return {
+        semanticId: 'plank.hold_milestone',
+        title: `${holdSec}s Hold Reached`,
+        message: `Forearm plank held for ${holdSec} seconds.`,
+        availability: FeedbackAvailabilityStatus.AVAILABLE,
+        isPersistentStatus: false,
+        dependsOnLiveMeasurement: false,
+        eventKey: `hold:plank:${ctx.expectedTrackerGeneration}:${holdSec}`,
+      };
     },
   };
 
@@ -1373,6 +1417,7 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
     pushUpCycleCompleted,
     plankPositionNotRecognized,
     plankPositionCannotAssess,
+    plankHoldMilestone,
     gluteBridgePositionNotRecognized,
     gluteBridgeCycleCompleted,
     lungeUnsupportedVariation,

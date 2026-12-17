@@ -15,6 +15,7 @@ import type {
   ExerciseTrackingMode,
   ExerciseTypeId,
 } from './exercise.ts';
+import type { ExercisePerformanceSummary } from './performance.ts';
 
 export const WORKOUT_SCHEMA_VERSION = 1 as const;
 
@@ -192,6 +193,8 @@ export interface WorkoutExerciseSummary {
   cancelledSetsCount: number;
   totalReps: number;
   totalHoldDurationSec?: number;
+  /** Optional compact performance analytics summary (no raw frames/landmarks). */
+  performanceSummary?: ExercisePerformanceSummary | null;
   sets: WorkoutSet[];
 }
 
