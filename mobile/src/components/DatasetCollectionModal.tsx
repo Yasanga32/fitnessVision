@@ -19,6 +19,11 @@ import {
   type DatasetManifest,
   type DatasetSequence,
 } from '../types/dataset';
+import type { DatasetReadinessOverview } from '../dataset/datasetCoverage';
+import {
+  DATASET_EXPORT_SENSITIVITY_WARNING,
+  type DatasetExportScope,
+} from '../dataset/datasetExport';
 import type { StartCollectionInput } from '../hooks/useDatasetCollector';
 
 interface DatasetCollectionModalProps {
@@ -29,6 +34,7 @@ interface DatasetCollectionModalProps {
   elapsedMs: number;
   reviewSequence: DatasetSequence | null;
   manifest: DatasetManifest | null;
+  overview: DatasetReadinessOverview;
   storageInfo: {
     fileStoreBackend: string;
     isDurableFileStore: boolean;
@@ -41,7 +47,7 @@ interface DatasetCollectionModalProps {
   onStopRecording: () => void;
   onCancelRecording: () => void;
   onSaveReview: () => void;
-  onExportDataset: () => void;
+  onExportDataset: (scope?: DatasetExportScope) => void;
   onDeleteRecording: (recordingId: string) => void;
   onDeleteParticipant: (participantId: string) => void;
   onDeleteAll: () => void;
@@ -67,6 +73,7 @@ export const DatasetCollectionModal: React.FC<DatasetCollectionModalProps> = ({
   elapsedMs,
   reviewSequence,
   manifest,
+  overview,
   storageInfo,
   lastError,
   lastNotice,
@@ -90,6 +97,8 @@ export const DatasetCollectionModal: React.FC<DatasetCollectionModalProps> = ({
   );
   const [annotatedView, setAnnotatedView] = useState<CameraView>(CameraView.SIDE);
   const [maxDurationSec, setMaxDurationSec] = useState<number>(20);
+  const [pendingExportScope, setPendingExportScope] =
+    useState<DatasetExportScope | null>(null);
 
   const isRecording = status === DatasetRecordingStatus.RECORDING;
   const canStart =
@@ -360,7 +369,40 @@ export const DatasetCollectionModal: React.FC<DatasetCollectionModalProps> = ({
               </View>
             ) : null}
 
-            {/* Saved Recordings & Export */}
+            {/* Collection Readiness & Coverage Overview (Tasks 5 & 6) */}
+            <View style={styles.savedCard}>
+              <Text style={styles.sectionLabel}>
+                Collection Readiness Overview (Storage: {overview.storageUsed}/{overview.storageLimit})
+              </Text>
+              <Text style={styles.reviewLine}>
+                Real: {overview.realRecordingsCount} ({overview.uniqueRealParticipants} participants,{' '}
+                {overview.uniqueRealSessions} sessions,{' '}
+                {(overview.totalRealDurationMs / 1000).toFixed(1)}s) · Usable:{' '}
+                {overview.usableRealRecordings} · Corrupt: {overview.corruptedRecordings}
+              </Text>
+              {overview.syntheticRecordingsCount > 0 ? (
+                <Text style={styles.warningLine}>
+                  Synthetic Fixtures (Excluded from Real Training):{' '}
+                  {overview.syntheticRecordingsCount}
+                </Text>
+              ) : null}
+              <Text style={styles.reviewLine}>
+                Real Labels: Squat {overview.labelCountsReal.squat} · Curl{' '}
+                {overview.labelCountsReal.bicep_curl} (L:{overview.sideCoverageReal.bicepCurlLeft}/R:
+                {overview.sideCoverageReal.bicepCurlRight}) · Push-Up{' '}
+                {overview.labelCountsReal.push_up} (L:{overview.sideCoverageReal.pushUpLeft}/R:
+                {overview.sideCoverageReal.pushUpRight}) · Unknown{' '}
+                {overview.labelCountsReal.unknown}
+              </Text>
+              <Text style={styles.consentBody}>{overview.splitReadinessNote}</Text>
+              {overview.missingCategories.length > 0 ? (
+                <Text style={styles.warningLine}>
+                  Missing: {overview.missingCategories.slice(0, 6).join(', ')}
+                </Text>
+              ) : null}
+            </View>
+
+            {/* Saved Recordings & Scoped Export Confirmation */}
             <View style={styles.savedCard}>
               <View style={styles.savedHeader}>
                 <Text style={styles.sectionLabel}>
@@ -369,10 +411,25 @@ export const DatasetCollectionModal: React.FC<DatasetCollectionModalProps> = ({
                 <View style={styles.savedActions}>
                   <TouchableOpacity
                     style={styles.smallBtn}
-                    onPress={onExportDataset}
+                    onPress={() => setPendingExportScope({ kind: 'full_dataset' })}
                   >
-                    <Text style={styles.smallBtnText}>Export</Text>
+                    <Text style={styles.smallBtnText}>Export All</Text>
                   </TouchableOpacity>
+                  {(manifest?.totalRecordings ?? 0) > 0 && participantId.trim().length > 0 ? (
+                    <TouchableOpacity
+                      style={styles.smallBtn}
+                      onPress={() =>
+                        setPendingExportScope({
+                          kind: 'participant',
+                          participantId: participantId.trim(),
+                        })
+                      }
+                    >
+                      <Text style={styles.smallBtnText}>
+                        Exp {participantId.trim()}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
                   {(manifest?.totalRecordings ?? 0) > 0 && participantId.trim().length > 0 ? (
                     <TouchableOpacity
                       style={styles.smallDangerBtn}
@@ -393,16 +450,55 @@ export const DatasetCollectionModal: React.FC<DatasetCollectionModalProps> = ({
                   ) : null}
                 </View>
               </View>
+
+              {pendingExportScope ? (
+                <View style={styles.reviewCard}>
+                  <Text style={styles.warningLine}>
+                    ⚠️ {DATASET_EXPORT_SENSITIVITY_WARNING}
+                  </Text>
+                  <View style={styles.buttonRow}>
+                    <TouchableOpacity
+                      style={styles.primaryBtn}
+                      onPress={() => {
+                        onExportDataset(pendingExportScope);
+                        setPendingExportScope(null);
+                      }}
+                    >
+                      <Text style={styles.primaryBtnText}>Confirm Export</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.dangerBtn}
+                      onPress={() => setPendingExportScope(null)}
+                    >
+                      <Text style={styles.dangerBtnText}>Cancel</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : null}
+
               {(manifest?.recordings ?? []).slice(0, 6).map((entry) => (
                 <View key={entry.recordingId} style={styles.savedRow}>
                   <Text style={styles.savedRowText} numberOfLines={1}>
+                    {entry.isSynthetic ? '[SYNTH] ' : ''}
                     {entry.participantId} · {entry.label} · {entry.frameCount}f
                   </Text>
-                  <TouchableOpacity
-                    onPress={() => onDeleteRecording(entry.recordingId)}
-                  >
-                    <Text style={styles.smallDangerText}>Delete</Text>
-                  </TouchableOpacity>
+                  <View style={styles.savedActions}>
+                    <TouchableOpacity
+                      onPress={() =>
+                        setPendingExportScope({
+                          kind: 'single_recording',
+                          recordingId: entry.recordingId,
+                        })
+                      }
+                    >
+                      <Text style={styles.smallBtnText}>Exp</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => onDeleteRecording(entry.recordingId)}
+                    >
+                      <Text style={styles.smallDangerText}>Del</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               ))}
             </View>

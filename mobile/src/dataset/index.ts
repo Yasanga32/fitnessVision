@@ -51,10 +51,37 @@ export type { ExpoFileSystemLike } from './expoDatasetFileStore.ts';
 
 export {
   DATASET_EXPORT_SENSITIVITY_WARNING,
+  DATASET_SELF_CONTAINED_FORMAT,
   buildDatasetDataDictionary,
   buildDatasetExportBundle,
+  buildSelfContainedDatasetExport,
   exportSequenceAsCSV,
 } from './datasetExport.ts';
-export type { DatasetExportBundle } from './datasetExport.ts';
+export type {
+  DatasetExportBundle,
+  DatasetExportScope,
+  SelfContainedDatasetExport,
+} from './datasetExport.ts';
+
+export type {
+  DatasetFileShareProvider,
+  DatasetShareOptions,
+  DatasetShareOutcomeStatus,
+  DatasetShareResult,
+} from './datasetSharing.ts';
+
+export {
+  buildDatasetReadinessOverview,
+} from './datasetCoverage.ts';
+export type { DatasetReadinessOverview } from './datasetCoverage.ts';
+
+export {
+  isResearchModeEnabled,
+  resolveResearchModeStatus,
+} from './researchModeConfig.ts';
+export type {
+  ResearchModeRuntimeEnv,
+  ResearchModeStatus,
+} from './researchModeConfig.ts';
 
 export { createSyntheticDatasetFixtures } from './syntheticFixtures.ts';

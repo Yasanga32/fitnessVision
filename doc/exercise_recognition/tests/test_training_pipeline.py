@@ -229,6 +229,40 @@ def test_synthetic_smoke_training_rf_and_cnn() -> None:
         assert sample_out.shape == (1, 4)
 
 
+def test_feature_spec_and_self_contained_bundle_import() -> None:
+    # 1. Feature contract audit consistency: feature_spec.json matches model_features.py 1:1
+    spec = json.loads((ROOT / "feature_spec.json").read_text(encoding="utf-8"))
+    assert spec["randomForestInput"]["featureNames50"] == get_random_forest_feature_names()
+    assert spec["temporalCnnInput"]["tensorShape"] == [30, CNN_FEATURE_DIM]
+    assert sum(s["count"] for s in spec["temporalCnnInput"]["featureLayout66"]) == CNN_FEATURE_DIM
+
+    # 2. Self-contained JSON export file import & rejection of bad exportFormat
+    synth = build_synthetic_smoke_dataset(3)
+    with tempfile.TemporaryDirectory() as tmp_str:
+        bundle_path = Path(tmp_str) / "bundle.json"
+        bundle_payload = {
+            "exportFormat": "fitnessVision.dataset.bundle.v1",
+            "schemaVersion": "1.0.0",
+            "manifest": {
+                "schemaVersion": "1.0.0",
+                "updatedAtIso": "2026-01-01T00:00:00.000Z",
+                "totalRecordings": len(synth),
+                "recordings": [],
+            },
+            "recordings": synth,
+        }
+        bundle_path.write_text(json.dumps(bundle_payload), encoding="utf-8")
+        res = load_and_validate_dataset(bundle_path, allow_synthetic=True)
+        assert res.ok and len(res.recordings) == len(synth)
+
+        bad_path = Path(tmp_str) / "bad_bundle.json"
+        bad_payload = dict(bundle_payload)
+        bad_payload["exportFormat"] = "unsupported.format.v9"
+        bad_path.write_text(json.dumps(bad_payload), encoding="utf-8")
+        bad_res = load_and_validate_dataset(bad_path, allow_synthetic=True)
+        assert not bad_res.ok
+
+
 def main() -> None:
     test_dataset_loading_and_filtering()
     test_preprocessing_aspect_ratio_and_negative_z()
@@ -236,6 +270,7 @@ def main() -> None:
     test_leakage_prevention_and_train_only_standardizer()
     test_unknown_vs_abstention()
     test_synthetic_smoke_training_rf_and_cnn()
+    test_feature_spec_and_self_contained_bundle_import()
     print("ALL STEP 6.2.2 ML TRAINING PIPELINE TESTS PASSED!")
 
 

@@ -8,10 +8,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { AppStateStatus } from 'react-native';
 
-import type {
-  AnatomicalSide,
-  ExerciseFrameOutput,
-  ExerciseTypeId,
+import {
+  ExerciseTrackingMode,
+  type AnatomicalSide,
+  type ExerciseFrameOutput,
+  type ExerciseTypeId,
 } from '../types/exercise';
 import type { FeedbackDeliveryChannel } from '../types/feedback';
 import {
@@ -187,6 +188,44 @@ export function useVoiceFeedback(
     workoutSession?.activeSet?.id,
     workoutSession?.status,
     scopeKey,
+  ]);
+
+  // Hold duration announcements (10s milestones & target hold reached)
+  const isHoldMode =
+    exerciseOutput?.repetition.trackingMode === ExerciseTrackingMode.HOLD_DURATION ||
+    workoutSession?.activeSet?.trackingMode === ExerciseTrackingMode.HOLD_DURATION;
+
+  const activeHoldDurationSec = isHoldMode
+    ? isWorkoutActive
+      ? (workoutSession?.activeSet?.actualHoldDurationSec ?? 0)
+      : (exerciseOutput?.repetition.holdDurationSec ?? 0)
+    : 0;
+
+  const activeTargetHoldSec =
+    isHoldMode && isWorkoutActive
+      ? (workoutSession?.activeSet?.targetHoldDurationSec ?? null)
+      : null;
+
+  const activeHoldWholeSec = Math.floor(activeHoldDurationSec);
+
+  const holdSessionKey = isWorkoutActive
+    ? `${workoutSession?.id ?? 'w'}:${workoutSession?.activeSet?.id ?? 's'}`
+    : `${exerciseId}:${trackerGeneration}`;
+
+  useEffect(() => {
+    if (!isHoldMode || activeHoldWholeSec <= 0) return;
+    channelRef.current!.announceHoldDuration({
+      holdDurationSec: activeHoldDurationSec,
+      targetHoldDurationSec: activeTargetHoldSec ?? 0,
+      scopeKey,
+      holdSessionKey,
+    });
+  }, [
+    isHoldMode,
+    activeHoldWholeSec,
+    activeTargetHoldSec,
+    scopeKey,
+    holdSessionKey,
   ]);
 
   // Rest timer announcements (10s remaining, optional 3-2-1 countdown, completion)

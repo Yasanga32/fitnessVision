@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import {
   AnatomicalSide,
+  ExerciseTrackingMode,
   type ExerciseDefinition,
   type ExerciseTypeId,
 } from '../types/exercise';
@@ -30,10 +31,12 @@ interface DraftExerciseItem {
   key: string;
   exerciseId: ExerciseTypeId;
   displayName: string;
+  trackingMode: ExerciseTrackingMode;
   supportedSides: readonly AnatomicalSide[];
   selectedSide: AnatomicalSide | null;
   targetSets: number;
   targetRepsPerSet: number;
+  targetHoldDurationSec: number;
   restDurationSec: number;
 }
 
@@ -57,6 +60,7 @@ export const WorkoutSetupModal: React.FC<WorkoutSetupModalProps> = ({
         key: `draft_1`,
         exerciseId: first.id,
         displayName: first.displayName,
+        trackingMode: first.trackingMode ?? ExerciseTrackingMode.REPETITIONS,
         supportedSides: sides,
         selectedSide:
           sides.length > 0
@@ -64,6 +68,7 @@ export const WorkoutSetupModal: React.FC<WorkoutSetupModalProps> = ({
             : null,
         targetSets: DEFAULT_WORKOUT_EXERCISE_TARGETS.targetSets,
         targetRepsPerSet: DEFAULT_WORKOUT_EXERCISE_TARGETS.targetRepsPerSet,
+        targetHoldDurationSec: DEFAULT_WORKOUT_EXERCISE_TARGETS.targetHoldDurationSec,
         restDurationSec: DEFAULT_WORKOUT_EXERCISE_TARGETS.restDurationSec,
       },
     ];
@@ -77,6 +82,7 @@ export const WorkoutSetupModal: React.FC<WorkoutSetupModalProps> = ({
         key: `draft_${Date.now()}_${prev.length + 1}`,
         exerciseId: def.id,
         displayName: def.displayName,
+        trackingMode: def.trackingMode ?? ExerciseTrackingMode.REPETITIONS,
         supportedSides: sides,
         selectedSide:
           sides.length > 0
@@ -84,6 +90,7 @@ export const WorkoutSetupModal: React.FC<WorkoutSetupModalProps> = ({
             : null,
         targetSets: DEFAULT_WORKOUT_EXERCISE_TARGETS.targetSets,
         targetRepsPerSet: DEFAULT_WORKOUT_EXERCISE_TARGETS.targetRepsPerSet,
+        targetHoldDurationSec: DEFAULT_WORKOUT_EXERCISE_TARGETS.targetHoldDurationSec,
         restDurationSec: DEFAULT_WORKOUT_EXERCISE_TARGETS.restDurationSec,
       },
     ]);
@@ -95,7 +102,7 @@ export const WorkoutSetupModal: React.FC<WorkoutSetupModalProps> = ({
 
   const adjustItem = (
     key: string,
-    field: 'targetSets' | 'targetRepsPerSet' | 'restDurationSec',
+    field: 'targetSets' | 'targetRepsPerSet' | 'targetHoldDurationSec' | 'restDurationSec',
     delta: number,
     min: number,
   ) => {
@@ -119,8 +126,10 @@ export const WorkoutSetupModal: React.FC<WorkoutSetupModalProps> = ({
     const exercises: WorkoutExerciseConfiguration[] = draftItems.map((item) => ({
       exerciseId: item.exerciseId,
       displayName: item.displayName,
+      trackingMode: item.trackingMode,
       targetSets: item.targetSets,
       targetRepsPerSet: item.targetRepsPerSet,
+      targetHoldDurationSec: item.targetHoldDurationSec,
       restDurationSec: item.restDurationSec,
       selectedSide: item.selectedSide,
     }));
@@ -222,24 +231,55 @@ export const WorkoutSetupModal: React.FC<WorkoutSetupModalProps> = ({
                       </View>
                     </View>
 
-                    <View style={styles.stepperBlock}>
-                      <Text style={styles.stepperLabel}>Target Reps</Text>
-                      <View style={styles.stepperControls}>
-                        <TouchableOpacity
-                          style={styles.stepBtn}
-                          onPress={() => adjustItem(item.key, 'targetRepsPerSet', -1, 1)}
-                        >
-                          <Text style={styles.stepBtnText}>-</Text>
-                        </TouchableOpacity>
-                        <Text style={styles.stepValue}>{item.targetRepsPerSet}</Text>
-                        <TouchableOpacity
-                          style={styles.stepBtn}
-                          onPress={() => adjustItem(item.key, 'targetRepsPerSet', 1, 1)}
-                        >
-                          <Text style={styles.stepBtnText}>+</Text>
-                        </TouchableOpacity>
+                    {item.trackingMode === ExerciseTrackingMode.HOLD_DURATION ? (
+                      <View style={styles.stepperBlock}>
+                        <Text style={styles.stepperLabel}>Hold (s)</Text>
+                        <View style={styles.stepperControls}>
+                          <TouchableOpacity
+                            style={styles.stepBtn}
+                            onPress={() =>
+                              adjustItem(item.key, 'targetHoldDurationSec', -5, 5)
+                            }
+                          >
+                            <Text style={styles.stepBtnText}>-</Text>
+                          </TouchableOpacity>
+                          <Text style={styles.stepValue}>
+                            {item.targetHoldDurationSec}
+                          </Text>
+                          <TouchableOpacity
+                            style={styles.stepBtn}
+                            onPress={() =>
+                              adjustItem(item.key, 'targetHoldDurationSec', 5, 5)
+                            }
+                          >
+                            <Text style={styles.stepBtnText}>+</Text>
+                          </TouchableOpacity>
+                        </View>
                       </View>
-                    </View>
+                    ) : (
+                      <View style={styles.stepperBlock}>
+                        <Text style={styles.stepperLabel}>Target Reps</Text>
+                        <View style={styles.stepperControls}>
+                          <TouchableOpacity
+                            style={styles.stepBtn}
+                            onPress={() =>
+                              adjustItem(item.key, 'targetRepsPerSet', -1, 1)
+                            }
+                          >
+                            <Text style={styles.stepBtnText}>-</Text>
+                          </TouchableOpacity>
+                          <Text style={styles.stepValue}>{item.targetRepsPerSet}</Text>
+                          <TouchableOpacity
+                            style={styles.stepBtn}
+                            onPress={() =>
+                              adjustItem(item.key, 'targetRepsPerSet', 1, 1)
+                            }
+                          >
+                            <Text style={styles.stepBtnText}>+</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    )}
 
                     <View style={styles.stepperBlock}>
                       <Text style={styles.stepperLabel}>Rest (s)</Text>

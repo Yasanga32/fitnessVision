@@ -12,6 +12,7 @@ import {
   ExerciseMeasurementKey,
   ExerciseResetPolicy,
   ExerciseSelectionReason,
+  ExerciseTrackingMode,
 } from '../types/exercise.ts';
 import type {
   ExerciseDefinition,
@@ -59,6 +60,27 @@ import {
   type PushUpExerciseTrackerOptions,
   type PushUpMeasurements,
 } from './pushUpTracker.ts';
+import {
+  DEFAULT_PLANK_SIDE,
+  PlankExerciseTracker,
+  PlankStage,
+  type PlankExerciseTrackerOptions,
+  type PlankMeasurements,
+} from './plankTracker.ts';
+import {
+  DEFAULT_GLUTE_BRIDGE_SIDE,
+  GluteBridgeExerciseTracker,
+  type GluteBridgeExerciseTrackerOptions,
+  type GluteBridgeMeasurements,
+} from './gluteBridgeTracker.ts';
+import { GluteBridgeStage } from '../utils/gluteBridgeStage.ts';
+import {
+  DEFAULT_LUNGE_LEAD_LEG,
+  LungeExerciseTracker,
+  type LungeExerciseTrackerOptions,
+  type LungeMeasurements,
+} from './lungeTracker.ts';
+import { LungeStage } from '../utils/lungeStage.ts';
 
 export type TrackerCreationResult<
   TStage extends string = string,
@@ -83,6 +105,7 @@ export const SQUAT_EXERCISE_DEFINITION: ExerciseDefinition<
 > = {
   id: ExerciseId.SQUAT,
   displayName: 'Squat',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
   description:
     'Rule-based squat stage detection, repetition counting, and 2D torso inclination tracking.',
   requiredLandmarks: [
@@ -131,6 +154,7 @@ export const BICEP_CURL_EXERCISE_DEFINITION: ExerciseDefinition<
 > = {
   id: ExerciseId.BICEP_CURL,
   displayName: 'Bicep Curl',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
   description:
     'Single-arm bicep curl stage detection and repetition counting (side view preferred; front and three-quarter views not validated).',
   requiredLandmarks: [
@@ -183,6 +207,7 @@ export const PUSH_UP_EXERCISE_DEFINITION: ExerciseDefinition<
 > = {
   id: ExerciseId.PUSH_UP,
   displayName: 'Push-Up',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
   description:
     'Standard floor push-up position gating, stage detection, and repetition counting (experimental SIDE camera view preferred; no camera view is physically validated).',
   requiredLandmarks: [
@@ -360,11 +385,183 @@ export class ExerciseRegistry {
   }
 }
 
+export const PLANK_EXERCISE_DEFINITION: ExerciseDefinition<
+  PlankStage,
+  PlankMeasurements,
+  PlankExerciseTrackerOptions
+> = {
+  id: ExerciseId.PLANK,
+  displayName: 'Forearm Plank',
+  description:
+    'Experimental forearm plank hold-duration tracking (SIDE camera view preferred; hold time does not verify spinal alignment or safety).',
+  trackingMode: ExerciseTrackingMode.HOLD_DURATION,
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    LEFT_ELBOW,
+    LEFT_WRIST,
+    LEFT_HIP,
+    LEFT_KNEE,
+    LEFT_ANKLE,
+    RIGHT_SHOULDER,
+    RIGHT_ELBOW,
+    RIGHT_WRIST,
+    RIGHT_HIP,
+    RIGHT_KNEE,
+    RIGHT_ANKLE,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_ELBOW_ANGLE,
+    ExerciseMeasurementKey.RIGHT_ELBOW_ANGLE,
+  ],
+  supportedCameraViews: [CameraView.SIDE],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.SIDE],
+    unvalidatedViews: [CameraView.SIDE, CameraView.THREE_QUARTER, CameraView.FRONT],
+    notes: 'SIDE camera view preferred for forearm plank hold tracking.',
+  },
+  armConfiguration: {
+    supportedArms: [AnatomicalSide.LEFT, AnatomicalSide.RIGHT],
+    defaultArm: DEFAULT_PLANK_SIDE,
+    supportedModes: [ArmTrackingMode.SINGLE_ARM],
+    defaultMode: ArmTrackingMode.SINGLE_ARM,
+    requiresOnlySelectedArmInSingleMode: true,
+  },
+  isImplemented: true,
+  createTracker: (options?: PlankExerciseTrackerOptions) =>
+    new PlankExerciseTracker(options),
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [
+    PlankStage.READY,
+    PlankStage.HOLDING,
+    PlankStage.INTERRUPTED,
+    PlankStage.UNKNOWN,
+  ],
+};
+
+export const GLUTE_BRIDGE_EXERCISE_DEFINITION: ExerciseDefinition<
+  GluteBridgeStage,
+  GluteBridgeMeasurements,
+  GluteBridgeExerciseTrackerOptions
+> = {
+  id: ExerciseId.GLUTE_BRIDGE,
+  displayName: 'Glute Bridge',
+  description:
+    'Experimental glute bridge stage detection and repetition counting (SIDE camera view preferred).',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    LEFT_HIP,
+    LEFT_KNEE,
+    LEFT_ANKLE,
+    RIGHT_SHOULDER,
+    RIGHT_HIP,
+    RIGHT_KNEE,
+    RIGHT_ANKLE,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_HIP_ANGLE,
+    ExerciseMeasurementKey.RIGHT_HIP_ANGLE,
+    ExerciseMeasurementKey.LEFT_KNEE_ANGLE,
+    ExerciseMeasurementKey.RIGHT_KNEE_ANGLE,
+  ],
+  supportedCameraViews: [CameraView.SIDE],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.SIDE],
+    unvalidatedViews: [CameraView.SIDE, CameraView.THREE_QUARTER, CameraView.FRONT],
+    notes: 'SIDE camera view preferred for supine glute bridge tracking.',
+  },
+  armConfiguration: {
+    supportedArms: [AnatomicalSide.LEFT, AnatomicalSide.RIGHT],
+    defaultArm: DEFAULT_GLUTE_BRIDGE_SIDE,
+    supportedModes: [ArmTrackingMode.SINGLE_ARM],
+    defaultMode: ArmTrackingMode.SINGLE_ARM,
+    requiresOnlySelectedArmInSingleMode: true,
+  },
+  isImplemented: true,
+  createTracker: (options?: GluteBridgeExerciseTrackerOptions) =>
+    new GluteBridgeExerciseTracker(options),
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [
+    GluteBridgeStage.LOWERED,
+    GluteBridgeStage.RISING,
+    GluteBridgeStage.RAISED,
+    GluteBridgeStage.LOWERING,
+    GluteBridgeStage.UNKNOWN,
+  ],
+};
+
+export const LUNGE_EXERCISE_DEFINITION: ExerciseDefinition<
+  LungeStage,
+  LungeMeasurements,
+  LungeExerciseTrackerOptions
+> = {
+  id: ExerciseId.LUNGE,
+  displayName: 'Stationary Lunge',
+  description:
+    'Experimental stationary split-stance lunge tracking with explicit lead-leg selection (SIDE camera view preferred).',
+  trackingMode: ExerciseTrackingMode.REPETITIONS,
+  requiredLandmarks: [
+    LEFT_SHOULDER,
+    LEFT_HIP,
+    LEFT_KNEE,
+    LEFT_ANKLE,
+    RIGHT_SHOULDER,
+    RIGHT_HIP,
+    RIGHT_KNEE,
+    RIGHT_ANKLE,
+  ],
+  requiredMeasurements: [
+    ExerciseMeasurementKey.LEFT_KNEE_ANGLE,
+    ExerciseMeasurementKey.RIGHT_KNEE_ANGLE,
+    ExerciseMeasurementKey.LEFT_HIP_ANGLE,
+    ExerciseMeasurementKey.RIGHT_HIP_ANGLE,
+  ],
+  supportedCameraViews: [CameraView.SIDE],
+  cameraViewMetadata: {
+    preferredViews: [CameraView.SIDE],
+    unvalidatedViews: [CameraView.SIDE, CameraView.THREE_QUARTER, CameraView.FRONT],
+    notes: 'SIDE camera view preferred for stationary split-stance lunge tracking.',
+  },
+  armConfiguration: {
+    supportedArms: [AnatomicalSide.LEFT, AnatomicalSide.RIGHT],
+    defaultArm: DEFAULT_LUNGE_LEAD_LEG,
+    supportedModes: [ArmTrackingMode.SINGLE_ARM],
+    defaultMode: ArmTrackingMode.SINGLE_ARM,
+    requiresOnlySelectedArmInSingleMode: true,
+  },
+  isImplemented: true,
+  createTracker: (options?: LungeExerciseTrackerOptions) =>
+    new LungeExerciseTracker(options),
+  resetBehavior: {
+    onTrackingLoss: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onCameraSwitch: ExerciseResetPolicy.ABORT_IN_PROGRESS_PRESERVE_REPS,
+    onExerciseSwitch: ExerciseResetPolicy.FULL_SESSION_RESET,
+  },
+  stages: [
+    LungeStage.TOP,
+    LungeStage.DESCENDING,
+    LungeStage.BOTTOM,
+    LungeStage.ASCENDING,
+    LungeStage.UNKNOWN,
+  ],
+};
+
 export function createDefaultExerciseRegistry(): ExerciseRegistry {
   const registry = new ExerciseRegistry();
   registry.register(SQUAT_EXERCISE_DEFINITION);
   registry.register(BICEP_CURL_EXERCISE_DEFINITION);
   registry.register(PUSH_UP_EXERCISE_DEFINITION);
+  registry.register(PLANK_EXERCISE_DEFINITION);
+  registry.register(GLUTE_BRIDGE_EXERCISE_DEFINITION);
+  registry.register(LUNGE_EXERCISE_DEFINITION);
   return registry;
 }
 

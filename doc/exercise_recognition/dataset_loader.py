@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 from validate_dataset import (
     SUPPORTED_SCHEMA_VERSION,
     VALID_LABELS,
-    load_dataset_from_directory,
+    load_dataset_from_path,
     validate_dataset,
 )
 
@@ -75,7 +75,7 @@ def load_and_validate_dataset(
                 ),
             )
         try:
-            manifest, recordings = load_dataset_from_directory(dataset_dir)
+            manifest, recordings = load_dataset_from_path(dataset_dir)
             if manifest.get("schemaVersion") != SUPPORTED_SCHEMA_VERSION:
                 return DatasetLoadResult(
                     ok=False,
@@ -88,7 +88,7 @@ def load_and_validate_dataset(
                         f"(expected {SUPPORTED_SCHEMA_VERSION!r})."
                     ),
                 )
-        except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+        except (FileNotFoundError, ValueError, json.JSONDecodeError, OSError) as exc:
             return DatasetLoadResult(
                 ok=False,
                 recordings=[],

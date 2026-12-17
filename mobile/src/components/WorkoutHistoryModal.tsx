@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ExerciseTrackingMode } from '../types/exercise';
 import type { WorkoutHistoryEntry } from '../types/workout';
 import {
   formatDurationMs,
@@ -100,8 +101,17 @@ export const WorkoutHistoryModal: React.FC<WorkoutHistoryModalProps> = ({
                         </Text>
                       </View>
                       <Text style={styles.entryMeta}>
-                        {summary.totalCompletedSets} sets · {summary.totalReps} tracked
-                        reps · {formatDurationMs(summary.totalElapsedMs)}
+                        {summary.totalCompletedSets} sets ·{' '}
+                        {summary.totalReps > 0 ? `${summary.totalReps} tracked reps` : ''}
+                        {summary.totalReps > 0 && (summary.totalHoldDurationSec ?? 0) > 0
+                          ? ' · '
+                          : ''}
+                        {(summary.totalHoldDurationSec ?? 0) > 0
+                          ? `${(summary.totalHoldDurationSec ?? 0).toFixed(1)}s hold`
+                          : summary.totalReps === 0
+                            ? '0 tracked reps'
+                            : ''}{' '}
+                        · {formatDurationMs(summary.totalElapsedMs)}
                       </Text>
                     </TouchableOpacity>
 
@@ -117,12 +127,18 @@ export const WorkoutHistoryModal: React.FC<WorkoutHistoryModalProps> = ({
                             <Text style={styles.exName}>
                               {ex.displayName}
                               {ex.selectedSide ? ` (${ex.selectedSide})` : ''}:{' '}
-                              {ex.completedSetsCount} sets, {ex.totalReps} reps
+                              {ex.completedSetsCount} sets,{' '}
+                              {ex.trackingMode === ExerciseTrackingMode.HOLD_DURATION
+                                ? `${(ex.totalHoldDurationSec ?? 0).toFixed(1)}s hold`
+                                : `${ex.totalReps} reps`}
                             </Text>
                             {ex.sets.map((s) => (
                               <Text key={s.id} style={styles.setLine}>
-                                · Set {s.setNumber}: {s.actualReps}/{s.targetReps} reps (
-                                {s.status})
+                                · Set {s.setNumber}:{' '}
+                                {s.trackingMode === ExerciseTrackingMode.HOLD_DURATION
+                                  ? `${(s.actualHoldDurationSec ?? 0).toFixed(1)}s/${s.targetHoldDurationSec ?? 0}s hold`
+                                  : `${s.actualReps}/${s.targetReps} reps`}{' '}
+                                ({s.status})
                               </Text>
                             ))}
                           </View>

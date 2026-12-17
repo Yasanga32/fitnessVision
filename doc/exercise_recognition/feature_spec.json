@@ -1,6 +1,6 @@
 {
   "featureSchemaVersion": "1.0.0",
-  "description": "Shared Python/TypeScript feature specification for temporal exercise recognition (STEP 6.2.2).",
+  "description": "Audited Python/TypeScript feature specification for temporal exercise recognition (STEP 6.2.2 / audited in STEP 6.2.3a).",
   "selectedKeyLandmarks": [
     { "index": 11, "name": "left_shoulder" },
     { "index": 12, "name": "right_shoulder" },
@@ -22,11 +22,55 @@
     "scale": "isotropic scalar torso_length (fallback shoulder_width)",
     "depthNote": "Normalized Z preserves negative sign and is relative image-space depth, NOT metric meters."
   },
+  "temporalCnnInput": {
+    "tensorShape": [30, 66],
+    "sampling": {
+      "targetSampleRateHz": 15.0,
+      "windowDurationSec": 2.0,
+      "windowStrideSec": 0.5,
+      "maxInterpolationGapMs": 200.0
+    },
+    "featureLayout66": [
+      { "slice": [0, 36], "count": 36, "description": "12 selected landmarks * (x, y, z) body-centered & isotropically scaled" },
+      { "slice": [36, 48], "count": 12, "description": "12 selected landmark binary missing-value masks (0 or 1)" },
+      { "slice": [48, 54], "count": 6, "description": "6 ordered smoothed joint angles (L-Elb, R-Elb, L-Hip, R-Hip, L-Knee, R-Knee)" },
+      { "slice": [54, 60], "count": 6, "description": "6 joint angle binary reliability masks (0 or 1)" },
+      { "slice": [60, 66], "count": 6, "description": "6 joint angular velocities (deg/sec across continuous frames)" }
+    ],
+    "standardization": "TrainOnlyStandardizer (per-feature training mean imputation + z-score standardization) stored in artifact_manifest.json"
+  },
+  "randomForestInput": {
+    "featureCount": 50,
+    "featureNames50": [
+      "L-Elb_mean", "L-Elb_min", "L-Elb_max", "L-Elb_range", "L-Elb_std",
+      "R-Elb_mean", "R-Elb_min", "R-Elb_max", "R-Elb_range", "R-Elb_std",
+      "L-Hip_mean", "L-Hip_min", "L-Hip_max", "L-Hip_range", "L-Hip_std",
+      "R-Hip_mean", "R-Hip_min", "R-Hip_max", "R-Hip_range", "R-Hip_std",
+      "L-Knee_mean", "L-Knee_min", "L-Knee_max", "L-Knee_range", "L-Knee_std",
+      "R-Knee_mean", "R-Knee_min", "R-Knee_max", "R-Knee_range", "R-Knee_std",
+      "L-Elb_vel_abs_mean", "L-Elb_vel_std",
+      "R-Elb_vel_abs_mean", "R-Elb_vel_std",
+      "L-Hip_vel_abs_mean", "L-Hip_vel_std",
+      "R-Hip_vel_abs_mean", "R-Hip_vel_std",
+      "L-Knee_vel_abs_mean", "L-Knee_vel_std",
+      "R-Knee_vel_abs_mean", "R-Knee_vel_std",
+      "torso_dx_mean", "torso_dy_mean",
+      "wrist_y_range_mean", "knee_y_range_mean", "hip_y_range_mean",
+      "landmark_motion_std_mean", "reliable_frame_ratio", "missing_angle_ratio"
+    ]
+  },
   "excludedLeakageFields": [
     "participantId",
     "recordingId",
     "sessionId",
     "label",
     "diagnosticTrackerStage"
+  ],
+  "remainingMobileInferenceParityTasks": [
+    "Timestamp-aware causal 15 Hz window resampling & <= 200ms gap interpolation (currently Python-only in temporal_windows.py)",
+    "66-dim per-step CNN tensor assembly & 50-dim RF summary extraction in TypeScript (currently Python-only in model_features.py)",
+    "TrainOnlyStandardizer (mean imputation + z-score) application from artifact_manifest.json in TypeScript",
+    "UNKNOWN vs ABSTAIN confidence/coverage gating & temporal smoothing of classifier predictions in TypeScript",
+    "End-to-end window-level Python/TypeScript tensor parity tests (existing 618 checks cover per-frame preprocessing only)"
   ]
 }

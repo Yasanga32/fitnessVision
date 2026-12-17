@@ -30,7 +30,22 @@ import {
   isPushUpExerciseOutput,
   type PushUpMeasurements,
 } from '../exercises/pushUpTracker.ts';
+import {
+  isPlankExerciseOutput,
+  type PlankMeasurements,
+} from '../exercises/plankTracker.ts';
+import {
+  isGluteBridgeExerciseOutput,
+  type GluteBridgeMeasurements,
+} from '../exercises/gluteBridgeTracker.ts';
+import {
+  isLungeExerciseOutput,
+  type LungeMeasurements,
+} from '../exercises/lungeTracker.ts';
 import { PushUpEligibilityStatus } from './pushUpPosition.ts';
+import { PlankEligibilityStatus } from './plankPosition.ts';
+import { GluteBridgeEligibilityStatus } from './gluteBridgePosition.ts';
+import { LungeStanceStatus } from './lungeStage.ts';
 import { CameraView } from './torsoInclination.ts';
 import type { TorsoObservationRecorder } from './torsoValidation.ts';
 
@@ -53,7 +68,7 @@ export interface TrackingStatusPresentation {
 }
 
 export interface EligibilityBadgePresentation {
-  status: PushUpEligibilityStatus;
+  status: string;
   label: string;
   tone: StatusTone;
 }
@@ -112,6 +127,62 @@ export interface PushUpDashboardViewModel {
   sessionNote: string;
 }
 
+export interface PlankDashboardViewModel {
+  kind: 'plank';
+  exerciseId: typeof ExerciseId.PLANK;
+  exerciseName: string;
+  stage: string;
+  reps: 0;
+  isInProgress: boolean;
+  holdDurationSec: number;
+  holdDurationText: string;
+  isHolding: boolean;
+  selectedSide: AnatomicalSide;
+  eligibilityBadge: EligibilityBadgePresentation;
+  bodyLineText: string;
+  hipAngleText: string;
+  elbowAngleText: string;
+  cameraGuidance: string;
+  trackingStatus: TrackingStatusPresentation;
+  diagnosticRows: DiagnosticRow[];
+  sessionNote: string;
+}
+
+export interface GluteBridgeDashboardViewModel {
+  kind: 'glute_bridge';
+  exerciseId: typeof ExerciseId.GLUTE_BRIDGE;
+  exerciseName: string;
+  stage: string;
+  reps: number;
+  isInProgress: boolean;
+  selectedSide: AnatomicalSide;
+  activeHipText: string;
+  activeKneeText: string;
+  eligibilityBadge: EligibilityBadgePresentation;
+  cameraGuidance: string;
+  trackingStatus: TrackingStatusPresentation;
+  diagnosticRows: DiagnosticRow[];
+  sessionNote: string;
+}
+
+export interface LungeDashboardViewModel {
+  kind: 'lunge';
+  exerciseId: typeof ExerciseId.LUNGE;
+  exerciseName: string;
+  stage: string;
+  reps: number;
+  isInProgress: boolean;
+  selectedLeadLeg: AnatomicalSide;
+  leadKneeText: string;
+  trailKneeText: string;
+  leadHipText: string;
+  stanceBadge: EligibilityBadgePresentation;
+  cameraGuidance: string;
+  trackingStatus: TrackingStatusPresentation;
+  diagnosticRows: DiagnosticRow[];
+  sessionNote: string;
+}
+
 export interface UnsupportedDashboardViewModel {
   kind: 'unsupported';
   exerciseId: ExerciseTypeId;
@@ -127,6 +198,9 @@ export type ExerciseDashboardViewModel =
   | SquatDashboardViewModel
   | BicepCurlDashboardViewModel
   | PushUpDashboardViewModel
+  | PlankDashboardViewModel
+  | GluteBridgeDashboardViewModel
+  | LungeDashboardViewModel
   | UnsupportedDashboardViewModel;
 
 export const SESSION_SWITCH_NOTICE =
@@ -139,6 +213,9 @@ const EXERCISE_ICONS: Record<string, string> = {
   [ExerciseId.SQUAT]: '🏋️',
   [ExerciseId.BICEP_CURL]: '💪',
   [ExerciseId.PUSH_UP]: '🤸',
+  [ExerciseId.PLANK]: '🧘',
+  [ExerciseId.GLUTE_BRIDGE]: '🌉',
+  [ExerciseId.LUNGE]: '🦵',
 };
 
 /**
@@ -184,6 +261,27 @@ export function formatAngleDegrees(
     return unavailableLabel;
   }
   return `${Math.round(value)}°`;
+}
+
+export function formatHoldDurationSec(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
+    return '0.0s';
+  }
+  return `${seconds.toFixed(1)}s`;
+}
+
+export function getGenericEligibilityPresentation(
+  status: string,
+  notEligibleLabel: string = 'Position not recognized',
+  cannotAssessLabel: string = 'Cannot assess position'
+): EligibilityBadgePresentation {
+  if (status === 'ELIGIBLE') {
+    return { status, label: 'Tracking available', tone: 'success' };
+  }
+  if (status === 'NOT_ELIGIBLE' || status === 'UNSUPPORTED_VARIATION') {
+    return { status, label: notEligibleLabel, tone: 'warning' };
+  }
+  return { status, label: cannotAssessLabel, tone: 'neutral' };
 }
 
 /**
@@ -292,6 +390,65 @@ export function getTrackingStatusPresentation(
         'Keep your selected shoulder, elbow, and wrist visible in side view.',
       tone: 'warning',
     };
+  }
+
+  if (isPlankExerciseOutput(output)) {
+    const elig = output.measurements.positionEligibility.status;
+    if (elig === PlankEligibilityStatus.NOT_ELIGIBLE) {
+      return {
+        label: 'Position not recognized',
+        detail:
+          'Move into a forearm plank in side view; hold timer is paused.',
+        tone: 'warning',
+      };
+    }
+    if (elig === PlankEligibilityStatus.CANNOT_ASSESS) {
+      return {
+        label: 'Cannot assess plank position',
+        detail:
+          'Keep selected-side shoulder, elbow, hip, and ankle visible in side view.',
+        tone: 'warning',
+      };
+    }
+  }
+
+  if (isGluteBridgeExerciseOutput(output)) {
+    const elig = output.measurements.positionEligibility.status;
+    if (elig === GluteBridgeEligibilityStatus.NOT_ELIGIBLE) {
+      return {
+        label: 'Position not recognized',
+        detail:
+          'Lie supine with knees bent in side view to track glute bridge cycles.',
+        tone: 'warning',
+      };
+    }
+    if (elig === GluteBridgeEligibilityStatus.CANNOT_ASSESS) {
+      return {
+        label: 'Cannot assess position',
+        detail:
+          'Keep selected-side shoulder, hip, knee, and ankle visible in side view.',
+        tone: 'warning',
+      };
+    }
+  }
+
+  if (isLungeExerciseOutput(output)) {
+    if (output.measurements.stanceEvaluation.status === LungeStanceStatus.UNSUPPORTED_VARIATION) {
+      return {
+        label: 'Unsupported lunge stance',
+        detail:
+          'Use a stationary split stance in side view with your selected lead leg forward.',
+        tone: 'warning',
+      };
+    }
+    if (output.measurements.stanceEvaluation.status === LungeStanceStatus.CANNOT_ASSESS) {
+      return {
+        label: 'Cannot assess stance',
+        detail:
+          'Keep hips, knees, and ankles visible in side view to track split-stance lunges.',
+        tone: 'warning',
+      };
+    }
   }
 
   if (
@@ -543,6 +700,207 @@ export function buildExerciseDashboardViewModel(
       kneeAngleText,
       hipDisplacementText,
       cameraGuidance: 'Side view preferred · Standard floor push-up (Experimental)',
+      trackingStatus,
+      diagnosticRows,
+      sessionNote: SESSION_SWITCH_NOTICE,
+    };
+  }
+
+  if (isPlankExerciseOutput(output)) {
+    const m: PlankMeasurements = output.measurements;
+    const stage = maskLiveMeasurements ? CommonMovementStage.UNKNOWN : output.stage.stage;
+    const eligibilityStatus = maskLiveMeasurements
+      ? PlankEligibilityStatus.CANNOT_ASSESS
+      : m.positionEligibility.status;
+    const eligibilityBadge = getGenericEligibilityPresentation(eligibilityStatus);
+    const bodyLineText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.torsoInclinationDeg, m.torsoInclinationDeg !== null);
+    const hipAngleText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.bodyInclinationDeg, m.bodyInclinationDeg !== null);
+    const elbowAngleText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.activeElbowAngle, m.activeElbowAngle !== null);
+    const holdDurationSec = output.repetition.holdDurationSec ?? m.holdDurationSec;
+    const camView = m.positionEligibility.cameraView;
+
+    const diagnosticRows: DiagnosticRow[] = [
+      {
+        label: 'SIDE & ELIGIBILITY',
+        value: `${m.selectedSide} · ${eligibilityStatus}`,
+        isWarning: eligibilityStatus !== PlankEligibilityStatus.ELIGIBLE,
+      },
+      {
+        label: 'HOLD DURATION',
+        value: `${formatHoldDurationSec(holdDurationSec)} (${m.isHolding ? 'HOLDING' : 'PAUSED'})`,
+      },
+      {
+        label: 'ELBOW / BODY',
+        value: `Elbow: ${elbowAngleText} | Body: ${hipAngleText}`,
+      },
+      {
+        label: 'BODY LINE (2D)',
+        value: `Sh-Hip: ${bodyLineText} | Sh-Ank: ${hipAngleText}`,
+      },
+      {
+        label: 'CAMERA VIEW',
+        value: `${camView} (Side preferred)`,
+        isWarning: camView !== CameraView.SIDE,
+      },
+    ];
+    if (output.reliability.reasons.length > 0) {
+      diagnosticRows.push({
+        label: 'DIAGNOSTIC',
+        value: output.reliability.reasons[0],
+        isWarning: true,
+      });
+    }
+
+    return {
+      kind: 'plank',
+      exerciseId: ExerciseId.PLANK,
+      exerciseName: activeDefinition?.displayName ?? 'Forearm Plank',
+      stage,
+      reps: 0,
+      isInProgress: !maskLiveMeasurements && m.isHolding,
+      holdDurationSec,
+      holdDurationText: formatHoldDurationSec(holdDurationSec),
+      isHolding: !maskLiveMeasurements && m.isHolding,
+      selectedSide: m.selectedSide,
+      eligibilityBadge,
+      bodyLineText,
+      hipAngleText,
+      elbowAngleText,
+      cameraGuidance: 'Side view preferred · Forearm plank hold timer (Experimental)',
+      trackingStatus,
+      diagnosticRows,
+      sessionNote: SESSION_SWITCH_NOTICE,
+    };
+  }
+
+  if (isGluteBridgeExerciseOutput(output)) {
+    const m: GluteBridgeMeasurements = output.measurements;
+    const stage = maskLiveMeasurements ? CommonMovementStage.UNKNOWN : output.stage.stage;
+    const eligibilityStatus = maskLiveMeasurements
+      ? GluteBridgeEligibilityStatus.CANNOT_ASSESS
+      : m.positionEligibility.status;
+    const eligibilityBadge = getGenericEligibilityPresentation(eligibilityStatus);
+    const activeHipText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.activeHipAngle, output.reliability.isReliableForStaging);
+    const activeKneeText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.activeKneeAngle, m.activeKneeAngle !== null);
+    const camView = m.positionEligibility.cameraView;
+
+    const diagnosticRows: DiagnosticRow[] = [
+      {
+        label: 'SIDE & ELIGIBILITY',
+        value: `${m.selectedSide} · ${eligibilityStatus}`,
+        isWarning: eligibilityStatus !== GluteBridgeEligibilityStatus.ELIGIBLE,
+      },
+      {
+        label: 'HIP / KNEE',
+        value: `Hip: ${activeHipText} | Knee: ${activeKneeText}`,
+      },
+      {
+        label: 'CAMERA VIEW',
+        value: `${camView} (Side preferred)`,
+        isWarning: camView !== CameraView.SIDE,
+      },
+    ];
+    if (output.reliability.reasons.length > 0) {
+      diagnosticRows.push({
+        label: 'DIAGNOSTIC',
+        value: output.reliability.reasons[0],
+        isWarning: true,
+      });
+    }
+
+    return {
+      kind: 'glute_bridge',
+      exerciseId: ExerciseId.GLUTE_BRIDGE,
+      exerciseName: activeDefinition?.displayName ?? 'Glute Bridge',
+      stage,
+      reps: output.repetition.reps,
+      isInProgress: maskLiveMeasurements ? false : output.repetition.isInProgress,
+      selectedSide: m.selectedSide,
+      activeHipText,
+      activeKneeText,
+      eligibilityBadge,
+      cameraGuidance: 'Side view preferred · Supine glute bridge (Experimental)',
+      trackingStatus,
+      diagnosticRows,
+      sessionNote: SESSION_SWITCH_NOTICE,
+    };
+  }
+
+  if (isLungeExerciseOutput(output)) {
+    const m: LungeMeasurements = output.measurements;
+    const stage = maskLiveMeasurements ? CommonMovementStage.UNKNOWN : output.stage.stage;
+    const stanceStatus = maskLiveMeasurements
+      ? LungeStanceStatus.CANNOT_ASSESS
+      : m.stanceEvaluation.status;
+    const stanceBadge = getGenericEligibilityPresentation(
+      stanceStatus,
+      'Unsupported stance',
+      'Cannot assess stance'
+    );
+    const leadKneeText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.leadKneeAngle, output.reliability.isReliableForStaging);
+    const splitRatio = m.stanceEvaluation.ankleSplitRatio;
+    const trailKneeText =
+      !maskLiveMeasurements && splitRatio !== null && Number.isFinite(splitRatio)
+        ? `${splitRatio.toFixed(2)}x`
+        : '--';
+    const leadHipText = maskLiveMeasurements
+      ? '--'
+      : formatAngleDegrees(m.leadHipAngle, m.leadHipAngle !== null);
+    const camView = m.stanceEvaluation.cameraView;
+
+    const diagnosticRows: DiagnosticRow[] = [
+      {
+        label: 'LEAD LEG & STANCE',
+        value: `${m.leadLeg} · ${stanceStatus}`,
+        isWarning: stanceStatus !== LungeStanceStatus.ELIGIBLE,
+      },
+      {
+        label: 'LEAD KNEE / SPLIT',
+        value: `Knee: ${leadKneeText} | Split: ${trailKneeText}`,
+      },
+      {
+        label: 'LEAD HIP',
+        value: leadHipText,
+      },
+      {
+        label: 'CAMERA VIEW',
+        value: `${camView} (Side preferred)`,
+        isWarning: camView !== CameraView.SIDE,
+      },
+    ];
+    if (output.reliability.reasons.length > 0) {
+      diagnosticRows.push({
+        label: 'DIAGNOSTIC',
+        value: output.reliability.reasons[0],
+        isWarning: true,
+      });
+    }
+
+    return {
+      kind: 'lunge',
+      exerciseId: ExerciseId.LUNGE,
+      exerciseName: activeDefinition?.displayName ?? 'Stationary Lunge',
+      stage,
+      reps: output.repetition.reps,
+      isInProgress: maskLiveMeasurements ? false : output.repetition.isInProgress,
+      selectedLeadLeg: m.leadLeg,
+      leadKneeText,
+      trailKneeText,
+      leadHipText,
+      stanceBadge,
+      cameraGuidance: 'Side view preferred · Stationary split-stance lunge (Experimental)',
       trackingStatus,
       diagnosticRows,
       sessionNote: SESSION_SWITCH_NOTICE,

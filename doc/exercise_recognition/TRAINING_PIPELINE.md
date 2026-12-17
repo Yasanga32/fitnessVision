@@ -48,7 +48,19 @@ Defined in `doc/exercise_recognition/feature_spec.json` (`v1.0.0`) and implement
 doc\exercise_recognition\.venv\Scripts\python.exe doc\exercise_recognition\train_random_forest.py --synthetic-smoke-test --output-dir doc\exercise_recognition\artifacts\rf_smoke
 doc\exercise_recognition\.venv\Scripts\python.exe doc\exercise_recognition\train_temporal_cnn.py --synthetic-smoke-test --epochs 4 --output-dir doc\exercise_recognition\artifacts\cnn_smoke
 
-# Future real-world training (once exported multi-participant dataset exists)
-doc\exercise_recognition\.venv\Scripts\python.exe doc\exercise_recognition\train_random_forest.py --dataset-dir <path_to_exported_dataset> --output-dir doc\exercise_recognition\artifacts\rf_real
-doc\exercise_recognition\.venv\Scripts\python.exe doc\exercise_recognition\train_temporal_cnn.py --dataset-dir <path_to_exported_dataset> --output-dir doc\exercise_recognition\artifacts\cnn_real
+# Future real-world training (accepts either an exported directory OR a self-contained .json export file)
+doc\exercise_recognition\.venv\Scripts\python.exe doc\exercise_recognition\train_random_forest.py --dataset-dir <path_to_exported_dir_or_json> --output-dir doc\exercise_recognition\artifacts\rf_real
+doc\exercise_recognition\.venv\Scripts\python.exe doc\exercise_recognition\train_temporal_cnn.py --dataset-dir <path_to_exported_dir_or_json> --output-dir doc\exercise_recognition\artifacts\cnn_real
 ```
+
+---
+
+## 7. Feature Contract Audit & Remaining Mobile Inference Parity (STEP 6.2.3a)
+- `feature_spec.json` documents all **50 Random Forest features** and all **66 Temporal CNN per-timestep features** (`[30, 66]`).
+- **Important**: The existing 618 Python/TypeScript parity checks cover per-frame preprocessing (`feature_preprocessing.py` vs `featurePreprocessing.ts`) only — they do **not** yet establish full end-to-end model input parity.
+- **Remaining operations required before mobile inference deployment**:
+  1. Causal 15 Hz timestamp-aware window resampling & `<= 200ms` gap interpolation in TypeScript.
+  2. 66-dim CNN sequence tensor assembly & 50-dim RF summary extraction in TypeScript.
+  3. Applying `TrainOnlyStandardizer` parameters from `artifact_manifest.json` in TypeScript.
+  4. `UNKNOWN` vs `ABSTAIN` confidence/coverage gating & temporal prediction smoothing in TypeScript.
+  5. End-to-end window-level Python/TypeScript tensor parity tests.

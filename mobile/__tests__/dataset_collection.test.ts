@@ -3,6 +3,12 @@
  * Automatic Exercise Recognition Dataset Collection Infrastructure.
  */
 
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import {
   DATASET_MANIFEST_STORAGE_KEY,
   DATASET_SCHEMA_VERSION,
@@ -11,17 +17,22 @@ import {
   ExerciseRecognitionLabel,
 } from '../src/types/dataset.ts';
 import {
+  DATASET_SELF_CONTAINED_FORMAT,
   DatasetRepository,
   InMemoryDatasetFileStore,
   PoseSequenceRecorder,
   assertSafeDatasetRelativePath,
   buildDatasetExportBundle,
+  buildDatasetReadinessOverview,
+  buildSelfContainedDatasetExport,
   createExpoDatasetFileStore,
   createSyntheticDatasetFixtures,
   evaluateDatasetQuality,
   preprocessDatasetSequence,
   registerPersistentDatasetFileStore,
+  resolveResearchModeStatus,
   validateDatasetSequenceSchema,
+  type DatasetFileShareProvider,
   type DatasetFileStore,
   type ExpoFileSystemLike,
 } from '../src/dataset/index.ts';
@@ -570,6 +581,113 @@ async function testDurableExpoFileStoreAndCoordinateAudit(): Promise<void> {
   registerPersistentDatasetFileStore(null);
 }
 
+// ---------------------------------------------------------------------------
+// 5. Scoped Export, Python Round-Trip, Share Mocks, Coverage & Research Mode
+// ---------------------------------------------------------------------------
+
+async function testScopedExportPythonRoundTripCoverageAndGate(): Promise<void> {
+  console.log('\n--- 5. Scoped Export, Python Round-Trip, Share Mocks & Research Gate ---');
+  const fixtures = createSyntheticDatasetFixtures();
+  const kv = new InMemoryKeyValueStorage();
+  const fileStore = new InMemoryDatasetFileStore();
+  const repo = new DatasetRepository({ manifestStorage: kv, fileStore });
+
+  await repo.saveRecording(fixtures.squat); // SYNTH_P01
+  await repo.saveRecording(fixtures.bicepCurl); // SYNTH_P02
+  await repo.saveRecording(fixtures.pushUp); // SYNTH_P03
+
+  const manifest = (await repo.loadManifest()).manifest;
+  const allSeqs = [fixtures.squat, fixtures.bicepCurl, fixtures.pushUp];
+
+  // 1. Single recording export
+  const singleExp = buildSelfContainedDatasetExport(manifest, allSeqs, {
+    kind: 'single_recording',
+    recordingId: fixtures.squat.recordingId,
+  });
+  assertEqual(singleExp.exportFormat, DATASET_SELF_CONTAINED_FORMAT, 'Single export uses bundle v1 format');
+  assertEqual(singleExp.recordings.length, 1, 'Single export contains exactly 1 recording');
+  assertEqual(singleExp.manifest.totalRecordings, 1, 'Single export manifest matches count 1');
+
+  // 2. Participant-specific export
+  const partExp = buildSelfContainedDatasetExport(manifest, allSeqs, {
+    kind: 'participant',
+    participantId: 'SYNTH_P02',
+  });
+  assertEqual(partExp.recordings.length, 1, 'Participant export contains only SYNTH_P02');
+  assertEqual(partExp.recordings[0].participantId, 'SYNTH_P02', 'Participant ID matches SYNTH_P02');
+
+  // 3. Full dataset export + Python round-trip verification via validate_dataset.py
+  const fullExp = buildSelfContainedDatasetExport(manifest, allSeqs, {
+    kind: 'full_dataset',
+  });
+  assertEqual(fullExp.recordings.length, 3, 'Full export contains all 3 recordings');
+
+  const tmpFile = path.join(os.tmpdir(), `fv_roundtrip_${Date.now()}.json`);
+  fs.writeFileSync(tmpFile, JSON.stringify(fullExp, null, 2), 'utf8');
+  try {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const pyDir = path.resolve(__dirname, '../../doc/exercise_recognition');
+    const pyScript = [
+      'import json, sys',
+      'from pathlib import Path',
+      `sys.path.insert(0, ${JSON.stringify(pyDir)})`,
+      'from dataset_loader import load_and_validate_dataset',
+      `res = load_and_validate_dataset(Path(${JSON.stringify(tmpFile)}), allow_synthetic=True)`,
+      'print(json.dumps({"ok": res.ok, "count": len(res.recordings), "error": res.error}))',
+    ].join('\n');
+    const stdout = execFileSync('python', ['-B', '-c', pyScript], { encoding: 'utf8' });
+    const parsed = JSON.parse(stdout);
+    assertEqual(parsed.ok, true, 'Python dataset_loader ingests self-contained JSON export cleanly');
+    assertEqual(parsed.count, 3, 'Python round-trip preserves all 3 exported recordings');
+  } finally {
+    if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+  }
+
+  // 4. App-managed export cleanup when participant is deleted
+  await repo.writeSelfContainedExportFile(JSON.stringify(fullExp), 'full.json', 'exports');
+  const exportsBefore = await fileStore.listFiles('exports');
+  assertEqual(exportsBefore.length, 1, 'Export file created under exports/');
+  await repo.deleteParticipantRecordings('SYNTH_P01');
+  const exportsAfter = await fileStore.listFiles('exports');
+  assertEqual(exportsAfter.length, 0, 'Deleting participant purges app-managed export copies');
+
+  // 5. Mock DatasetFileShareProvider outcomes (sheet_presented, unavailable, cancelled, error)
+  const mockShare = (status: 'sheet_presented' | 'unavailable' | 'cancelled' | 'error'): DatasetFileShareProvider => ({
+    providerName: 'mock-share',
+    isAvailable: async () => status !== 'unavailable',
+    shareFile: async () => ({
+      ok: status === 'sheet_presented',
+      status,
+      message: `Mock ${status}`,
+    }),
+  });
+  const okShare = await mockShare('sheet_presented').shareFile('file:///a.json');
+  assert(okShare.ok && okShare.status === 'sheet_presented', 'Share provider returns sheet_presented');
+  const unavailShare = await mockShare('unavailable').shareFile('file:///a.json');
+  assert(!unavailShare.ok && unavailShare.status === 'unavailable', 'Unavailable sharing handled');
+  const cancelShare = await mockShare('cancelled').shareFile('file:///a.json');
+  assert(!cancelShare.ok && cancelShare.status === 'cancelled', 'Cancelled sharing handled');
+  const errShare = await mockShare('error').shareFile('file:///a.json');
+  assert(!errShare.ok && errShare.status === 'error', 'Sharing error handled');
+
+  // 6. Collection readiness overview strictly separates real vs synthetic recordings
+  const overview = buildDatasetReadinessOverview(manifest, { storageLimit: 50 });
+  assertEqual(overview.syntheticRecordingsCount, 3, 'Overview counts 3 synthetic fixtures separately');
+  assertEqual(overview.realRecordingsCount, 0, 'Overview never presents synthetic fixtures as real data');
+  assertEqual(overview.meetsMinimumSplitParticipants, false, '0 real participants does not meet 3-participant minimum');
+  assert(overview.missingCategories.includes('label:unknown'), 'Missing unknown label flagged');
+
+  // 7. Research Mode production build isolation
+  const prodDefault = resolveResearchModeStatus({ isDev: false, explicitResearchFlag: undefined });
+  assertEqual(prodDefault.enabled, false, 'Research Mode disabled by default in production builds');
+  const devBuild = resolveResearchModeStatus({ isDev: true, explicitResearchFlag: undefined });
+  assertEqual(devBuild.enabled, true, 'Research Mode enabled in development builds');
+  const authResearch = resolveResearchModeStatus({ isDev: false, explicitResearchFlag: 'true' });
+  assertEqual(authResearch.enabled, true, 'Research Mode enabled when explicitly authorized');
+  const forcedOff = resolveResearchModeStatus({ isDev: true, explicitResearchFlag: 'false' });
+  assertEqual(forcedOff.enabled, false, 'Explicit false disables Research Mode even in dev');
+}
+
 async function main(): Promise<void> {
   console.log('====================================================');
   console.log('STEP 6.2.1 — Dataset Collection Infrastructure Tests');
@@ -579,6 +697,7 @@ async function main(): Promise<void> {
   testQualityPreprocessingAndFixtures();
   await testRepositoryExportAndIsolation();
   await testDurableExpoFileStoreAndCoordinateAudit();
+  await testScopedExportPythonRoundTripCoverageAndGate();
 
   console.log('\n====================================================');
   console.log(`Dataset Collection Tests Summary: ${passed} passed, ${failed} failed`);

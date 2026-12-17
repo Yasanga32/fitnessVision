@@ -26,6 +26,9 @@ import type {
 import { CameraView } from '../utils/torsoInclination.ts';
 import { BicepCurlExerciseTracker } from './bicepCurlTracker.ts';
 import { PushUpExerciseTracker } from './pushUpTracker.ts';
+import { PlankExerciseTracker } from './plankTracker.ts';
+import { GluteBridgeExerciseTracker } from './gluteBridgeTracker.ts';
+import { LungeExerciseTracker } from './lungeTracker.ts';
 import { defaultExerciseRegistry, type ExerciseRegistry } from './registry.ts';
 
 export interface ExerciseTrackerManagerOptions {
@@ -260,7 +263,12 @@ export class ExerciseTrackerManager {
       }
       return changed;
     }
-    if (this.activeTracker instanceof PushUpExerciseTracker) {
+    if (
+      this.activeTracker instanceof PushUpExerciseTracker ||
+      this.activeTracker instanceof PlankExerciseTracker ||
+      this.activeTracker instanceof GluteBridgeExerciseTracker ||
+      this.activeTracker instanceof LungeExerciseTracker
+    ) {
       const changed = this.activeTracker.setSelectedSide(side);
       if (changed) {
         this.trackerGeneration += 1;
@@ -283,7 +291,12 @@ export class ExerciseTrackerManager {
     if (this.activeTracker instanceof BicepCurlExerciseTracker) {
       return this.activeTracker.getSelectedArm();
     }
-    if (this.activeTracker instanceof PushUpExerciseTracker) {
+    if (
+      this.activeTracker instanceof PushUpExerciseTracker ||
+      this.activeTracker instanceof PlankExerciseTracker ||
+      this.activeTracker instanceof GluteBridgeExerciseTracker ||
+      this.activeTracker instanceof LungeExerciseTracker
+    ) {
       return this.activeTracker.getSelectedSide();
     }
     return null;

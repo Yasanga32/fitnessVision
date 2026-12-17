@@ -12,10 +12,11 @@
 
 import { defaultExerciseRegistry } from '../exercises/registry.ts';
 import type { ExerciseRegistry } from '../exercises/registry.ts';
-import type {
-  AnatomicalSide,
-  ExerciseFrameOutput,
-  ExerciseTypeId,
+import {
+  ExerciseTrackingMode,
+  type AnatomicalSide,
+  type ExerciseFrameOutput,
+  type ExerciseTypeId,
 } from '../types/exercise.ts';
 import {
   DEFAULT_WORKOUT_EXERCISE_TARGETS,
@@ -68,6 +69,7 @@ export interface IngestTrackerResult {
   accepted: boolean;
   reason?: string;
   deltaReps: number;
+  deltaHoldSec?: number;
   targetReached: boolean;
   session: WorkoutSession | null;
   event?: WorkoutSessionEvent;
@@ -129,9 +131,10 @@ export class WorkoutSessionManager {
   private session: WorkoutSession | null = null;
   private cachedSummary: WorkoutSummary | null = null;
 
-  // Repetition deduplication binding for the active set
+  // Repetition / hold-duration deduplication binding for the active set
   private expectedTrackerGeneration: number | null = null;
   private lastObservedTrackerReps = 0;
+  private lastObservedHoldDurationSec = 0;
   private lastTrackingReliable = true;
 
   constructor(options: WorkoutSessionManagerOptions = {}) {
@@ -273,6 +276,7 @@ export class WorkoutSessionManager {
       completedSets: [],
       cancelledSets: [],
       totalReps: 0,
+      totalHoldDurationSec: 0,
       durations: {
         totalElapsedMs: 0,
         activeSetDurationMs: 0,
@@ -537,13 +541,21 @@ export class WorkoutSessionManager {
     const setNumber = activeExercise.completedSets.length + 1;
     const setId = this.generateId('set');
 
+    const isHoldMode =
+      activeExercise.trackingMode === ExerciseTrackingMode.HOLD_DURATION;
     const newSet: WorkoutSet = {
       id: setId,
       setNumber,
       exerciseInstanceId: activeExercise.instanceId,
       exerciseId: activeExercise.exerciseId,
-      targetReps: activeExercise.targetRepsPerSet,
+      trackingMode: activeExercise.trackingMode ?? ExerciseTrackingMode.REPETITIONS,
+      targetReps: isHoldMode ? 0 : activeExercise.targetRepsPerSet,
       actualReps: 0,
+      targetHoldDurationSec: isHoldMode
+        ? (activeExercise.targetHoldDurationSec ??
+          DEFAULT_WORKOUT_EXERCISE_TARGETS.targetHoldDurationSec)
+        : 0,
+      actualHoldDurationSec: 0,
       selectedSide: activeExercise.selectedSide,
       startedAtMs: now,
       completedAtMs: null,
@@ -559,9 +571,10 @@ export class WorkoutSessionManager {
     this.restTimer.reset(activeExercise.restDurationSec);
     this.session.restTimer = this.restTimer.getState();
 
-    // Bind repetition deduplication to this exact tracker generation starting at 0
+    // Bind deduplication to this exact tracker generation starting at 0
     this.expectedTrackerGeneration = trackerGeneration;
     this.lastObservedTrackerReps = 0;
+    this.lastObservedHoldDurationSec = 0;
     this.lastTrackingReliable = true;
 
     const event: WorkoutSessionEvent = {
@@ -674,6 +687,57 @@ export class WorkoutSessionManager {
       activeSet.trackingInterruptions += 1;
     }
     this.lastTrackingReliable = currentlyReliable;
+
+    // Handle HOLD_DURATION exercises without ever treating seconds as repetitions
+    const isHoldMode =
+      activeSet.trackingMode === ExerciseTrackingMode.HOLD_DURATION ||
+      output.repetition.trackingMode === ExerciseTrackingMode.HOLD_DURATION;
+    if (isHoldMode) {
+      const rawHold = output.repetition.holdDurationSec ?? 0;
+      if (!Number.isFinite(rawHold) || rawHold < 0) {
+        return {
+          accepted: false,
+          reason: 'Ignored non-finite or negative hold duration.',
+          deltaReps: 0,
+          targetReached:
+            (activeSet.actualHoldDurationSec ?? 0) >=
+            (activeSet.targetHoldDurationSec ?? 0),
+          session: this.getSession(),
+        };
+      }
+      const deltaHold = rawHold - this.lastObservedHoldDurationSec;
+      if (deltaHold < 0) {
+        this.lastObservedHoldDurationSec = rawHold;
+        return {
+          accepted: true,
+          reason: 'Re-baselined after hold timer reset.',
+          deltaReps: 0,
+          targetReached:
+            (activeSet.actualHoldDurationSec ?? 0) >=
+            (activeSet.targetHoldDurationSec ?? 0),
+          session: this.getSession(),
+        };
+      }
+      if (deltaHold > 0) {
+        this.lastObservedHoldDurationSec = rawHold;
+        activeSet.actualHoldDurationSec =
+          Math.round(((activeSet.actualHoldDurationSec ?? 0) + deltaHold) * 1000) /
+          1000;
+        this.session.totalHoldDurationSec =
+          Math.round(
+            ((this.session.totalHoldDurationSec ?? 0) + deltaHold) * 1000,
+          ) / 1000;
+      }
+      const targetSec = activeSet.targetHoldDurationSec ?? 0;
+      return {
+        accepted: true,
+        deltaReps: 0,
+        deltaHoldSec: deltaHold > 0 ? deltaHold : 0,
+        targetReached:
+          targetSec > 0 && (activeSet.actualHoldDurationSec ?? 0) >= targetSec,
+        session: this.getSession(),
+      };
+    }
 
     const rawReps = output.repetition.reps;
     if (!Number.isFinite(rawReps) || rawReps < 0) {
@@ -1092,9 +1156,10 @@ export class WorkoutSessionManager {
       this.session.status = WorkoutSessionStatus.ACTIVE_SET;
       this.session.activeSetSegmentStartedAtMs = now;
       // Bind to the freshly reset tracker starting at 0 so pre-pause / pre-restart
-      // repetitions already recorded on activeSet.actualReps are never double-counted.
+      // repetitions or hold duration are never double-counted.
       this.expectedTrackerGeneration = newTrackerGeneration!;
       this.lastObservedTrackerReps = 0;
+      this.lastObservedHoldDurationSec = 0;
       this.lastTrackingReliable = true;
     } else if (targetStatus === WorkoutSessionStatus.RESTING) {
       const resumedRest = this.restTimer.resume();
@@ -1250,7 +1315,10 @@ export class WorkoutSessionManager {
       const exercise = this.session.exercises.find(
         (ex) => ex.instanceId === activeSet.exerciseInstanceId,
       );
-      if (activeSet.actualReps > 0 && exercise) {
+      if (
+        (activeSet.actualReps > 0 || (activeSet.actualHoldDurationSec ?? 0) > 0) &&
+        exercise
+      ) {
         const finalizedSet: WorkoutSet = {
           ...activeSet,
           status: WorkoutSetStatus.COMPLETED,
@@ -1476,6 +1544,8 @@ export class WorkoutSessionManager {
       selectedSide = requested;
     }
 
+    const resolvedTrackingMode =
+      config.trackingMode ?? def.trackingMode ?? ExerciseTrackingMode.REPETITIONS;
     return {
       ok: true,
       exercise: {
@@ -1485,16 +1555,28 @@ export class WorkoutSessionManager {
           config.displayName && config.displayName.trim().length > 0
             ? config.displayName.trim()
             : def.displayName,
+        trackingMode: resolvedTrackingMode,
         targetSets: clampPositiveInt(
           config.targetSets,
           DEFAULT_WORKOUT_EXERCISE_TARGETS.targetSets,
           1,
         ),
-        targetRepsPerSet: clampPositiveInt(
-          config.targetRepsPerSet,
-          DEFAULT_WORKOUT_EXERCISE_TARGETS.targetRepsPerSet,
-          1,
-        ),
+        targetRepsPerSet:
+          resolvedTrackingMode === ExerciseTrackingMode.HOLD_DURATION
+            ? 0
+            : clampPositiveInt(
+                config.targetRepsPerSet,
+                DEFAULT_WORKOUT_EXERCISE_TARGETS.targetRepsPerSet,
+                1,
+              ),
+        targetHoldDurationSec:
+          resolvedTrackingMode === ExerciseTrackingMode.HOLD_DURATION
+            ? clampPositiveInt(
+                config.targetHoldDurationSec,
+                DEFAULT_WORKOUT_EXERCISE_TARGETS.targetHoldDurationSec,
+                5,
+              )
+            : 0,
         selectedSide,
         restDurationSec: clampNonNegativeInt(
           config.restDurationSec,
@@ -1538,6 +1620,7 @@ export class WorkoutSessionManager {
   private clearTrackerBinding(): void {
     this.expectedTrackerGeneration = null;
     this.lastObservedTrackerReps = 0;
+    this.lastObservedHoldDurationSec = 0;
     this.lastTrackingReliable = true;
   }
 
@@ -1551,21 +1634,38 @@ export class WorkoutSessionManager {
         (sum, s) => sum + s.actualReps,
         0,
       );
+      const holdSecForExercise =
+        Math.round(
+          completedForExercise.reduce(
+            (sum, s) => sum + (s.actualHoldDurationSec ?? 0),
+            0,
+          ) * 1000,
+        ) / 1000;
       return {
         instanceId: ex.instanceId,
         exerciseId: ex.exerciseId,
         displayName: ex.displayName,
+        trackingMode: ex.trackingMode ?? ExerciseTrackingMode.REPETITIONS,
         selectedSide: ex.selectedSide,
         targetSets: ex.targetSets,
         targetRepsPerSet: ex.targetRepsPerSet,
+        targetHoldDurationSec: ex.targetHoldDurationSec ?? 0,
         completedSetsCount: completedForExercise.length,
         cancelledSetsCount: cancelledForExercise.length,
         totalReps: repsForExercise,
+        totalHoldDurationSec: holdSecForExercise,
         sets: [...completedForExercise, ...cancelledForExercise],
       };
     });
 
     const totalReps = session.completedSets.reduce((sum, s) => sum + s.actualReps, 0);
+    const totalHoldDurationSec =
+      Math.round(
+        session.completedSets.reduce(
+          (sum, s) => sum + (s.actualHoldDurationSec ?? 0),
+          0,
+        ) * 1000,
+      ) / 1000;
 
     return {
       schemaVersion: WORKOUT_SCHEMA_VERSION,
@@ -1582,6 +1682,7 @@ export class WorkoutSessionManager {
       totalCompletedSets: session.completedSets.length,
       totalCancelledSets: session.cancelledSets.length,
       totalReps,
+      totalHoldDurationSec,
       exercises: exerciseSummaries,
       repCountDisclaimer: WORKOUT_REP_DISCLAIMER,
     };

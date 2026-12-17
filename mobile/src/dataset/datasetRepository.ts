@@ -443,6 +443,7 @@ export class DatasetRepository {
           (r) => r.recordingId !== recordingId,
         );
         await this.fileStore.deleteFile(`recordings/${recordingId}.json`);
+        await this.cleanupManagedExportsInternal();
         const updated: DatasetManifest = {
           schemaVersion: DATASET_SCHEMA_VERSION,
           updatedAtIso: new Date(this.clock()).toISOString(),
@@ -492,6 +493,9 @@ export class DatasetRepository {
         );
         for (const entry of toDelete) {
           await this.fileStore.deleteFile(entry.relativePath);
+        }
+        if (toDelete.length > 0) {
+          await this.cleanupManagedExportsInternal();
         }
         const updated: DatasetManifest = {
           schemaVersion: DATASET_SCHEMA_VERSION,
@@ -654,6 +658,67 @@ export class DatasetRepository {
   }
 
   /**
+   * Writes a single self-contained versioned JSON export file under `exports/`
+   * and returns its full file URI (when supported) for native attachment sharing.
+   */
+  public writeSelfContainedExportFile(
+    payloadJson: string,
+    fileName = 'fitnessVision_dataset_export.json',
+    exportFolder = 'exports',
+  ): Promise<{ ok: boolean; relativePath: string; fileUri: string | null; error?: string }> {
+    return this.enqueueWrite(async () => {
+      const relativePath = `${exportFolder}/${fileName}`;
+      try {
+        await this.fileStore.writeFile(relativePath, payloadJson);
+        const fileUri =
+          typeof this.fileStore.getRootDirectoryUri === 'function'
+            ? `${this.fileStore.getRootDirectoryUri()}${relativePath}`
+            : null;
+        return { ok: true, relativePath, fileUri };
+      } catch (err) {
+        return {
+          ok: false,
+          relativePath,
+          fileUri: null,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Failed to write self-contained dataset export file.',
+        };
+      }
+    });
+  }
+
+  /**
+   * Deletes all application-managed export files under `exports/` (called
+   * automatically when recordings or participant data are deleted so stale
+   * local export copies do not linger on device).
+   */
+  public cleanupManagedExports(): Promise<{ ok: boolean; deletedFiles: number }> {
+    return this.enqueueWrite(async () => {
+      const deletedFiles = await this.cleanupManagedExportsInternal();
+      return { ok: true, deletedFiles };
+    });
+  }
+
+  private async cleanupManagedExportsInternal(): Promise<number> {
+    if (typeof this.fileStore.listFiles !== 'function') {
+      return 0;
+    }
+    try {
+      const files = await this.fileStore.listFiles('exports');
+      let count = 0;
+      for (const rel of files) {
+        await this.fileStore.deleteFile(rel);
+        count += 1;
+      }
+      return count;
+    } catch {
+      return 0;
+    }
+  }
+
+  /**
    * Deletes all collected dataset recordings and clears only the dataset
    * manifest key — never affects ordinary workout history or voice settings.
    */
@@ -666,6 +731,7 @@ export class DatasetRepository {
             await this.fileStore.deleteFile(entry.relativePath);
           }
         }
+        await this.cleanupManagedExportsInternal();
         await this.manifestStorage.removeItem(DATASET_MANIFEST_STORAGE_KEY);
         return { ok: true };
       } catch (err) {

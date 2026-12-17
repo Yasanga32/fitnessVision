@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ExerciseTrackingMode } from '../types/exercise';
 import {
   WORKOUT_REP_DISCLAIMER,
   WorkoutSessionStatus,
@@ -53,8 +54,17 @@ export const WorkoutActiveBanner: React.FC<WorkoutActiveBannerProps> = ({
   const displaySetNumber = activeSet
     ? activeSet.setNumber
     : Math.min(completedSetsForExercise + 1, targetSets);
+  const isHoldMode =
+    activeSet?.trackingMode === ExerciseTrackingMode.HOLD_DURATION ||
+    activeExercise?.trackingMode === ExerciseTrackingMode.HOLD_DURATION;
+  const targetHoldSec =
+    activeSet?.targetHoldDurationSec ?? activeExercise?.targetHoldDurationSec ?? 30;
+  const actualHoldSec = activeSet?.actualHoldDurationSec ?? 0;
   const targetReached =
-    activeSet !== null && activeSet.actualReps >= activeSet.targetReps;
+    activeSet !== null &&
+    (isHoldMode
+      ? targetHoldSec > 0 && actualHoldSec >= targetHoldSec
+      : activeSet.actualReps >= activeSet.targetReps);
 
   return (
     <View style={styles.card}>
@@ -78,25 +88,35 @@ export const WorkoutActiveBanner: React.FC<WorkoutActiveBannerProps> = ({
         </View>
       </View>
 
-      {/* Row 2: Set progress & target vs tracked reps */}
+      {/* Row 2: Set progress & target vs tracked reps or hold duration */}
       <View style={styles.statsRow}>
         <Text style={styles.statText}>
           Set {displaySetNumber}/{targetSets}
         </Text>
         <Text style={styles.statDivider}>·</Text>
         <Text style={styles.statText}>
-          {activeSet
-            ? `Tracked: ${activeSet.actualReps} / ${activeSet.targetReps} reps`
-            : `Target: ${activeExercise?.targetRepsPerSet ?? 0} reps`}
+          {isHoldMode
+            ? activeSet
+              ? `Hold: ${actualHoldSec.toFixed(1)}s / ${targetHoldSec}s`
+              : `Target: ${targetHoldSec}s hold`
+            : activeSet
+              ? `Tracked: ${activeSet.actualReps} / ${activeSet.targetReps} reps`
+              : `Target: ${activeExercise?.targetRepsPerSet ?? 0} reps`}
         </Text>
         <Text style={styles.statDivider}>·</Text>
-        <Text style={styles.statText}>Total: {session.totalReps}</Text>
+        <Text style={styles.statText}>
+          {isHoldMode
+            ? `Total Hold: ${(session.totalHoldDurationSec ?? 0).toFixed(0)}s`
+            : `Total: ${session.totalReps}`}
+        </Text>
       </View>
 
       {targetReached ? (
         <View style={styles.targetReachedBanner}>
           <Text style={styles.targetReachedText}>
-            Target reached ({activeSet?.actualReps}/{activeSet?.targetReps}) — keep going or tap Complete Set
+            {isHoldMode
+              ? `Target hold reached (${actualHoldSec.toFixed(1)}s/${targetHoldSec}s) — keep holding or tap Complete Set`
+              : `Target reached (${activeSet?.actualReps}/${activeSet?.targetReps}) — keep going or tap Complete Set`}
           </Text>
         </View>
       ) : null}

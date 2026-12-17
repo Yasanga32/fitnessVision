@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 SUPPORTED_SCHEMA_VERSION = "1.0.0"
+SUPPORTED_BUNDLE_FORMAT = "fitnessVision.dataset.bundle.v1"
 VALID_LABELS = {"squat", "bicep_curl", "push_up", "unknown"}
 VALID_TRACKING_STATUSES = {"TRACKING", "NO_POSE", "TRACKING_LOST", "STALE"}
 
@@ -83,6 +84,42 @@ def validate_recording(recording: Any) -> Tuple[bool, List[str]]:
                             )
 
     return len(errors) == 0, errors
+
+
+def load_dataset_from_self_contained_json(
+    bundle_path: Path,
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """Load manifest and recordings from a self-contained JSON export file."""
+    if not bundle_path.exists():
+        raise FileNotFoundError(f"Export file not found: {bundle_path}")
+
+    payload = json.loads(bundle_path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Self-contained dataset export root must be a JSON object.")
+    if payload.get("exportFormat") != SUPPORTED_BUNDLE_FORMAT:
+        raise ValueError(
+            f"Unsupported exportFormat: {payload.get('exportFormat')!r} "
+            f"(expected {SUPPORTED_BUNDLE_FORMAT!r})."
+        )
+    if payload.get("schemaVersion") != SUPPORTED_SCHEMA_VERSION:
+        raise ValueError(
+            f"Unsupported bundle schemaVersion: {payload.get('schemaVersion')!r} "
+            f"(expected {SUPPORTED_SCHEMA_VERSION!r})."
+        )
+    manifest = payload.get("manifest")
+    recordings = payload.get("recordings")
+    if not isinstance(manifest, dict) or not isinstance(recordings, list):
+        raise ValueError("Self-contained export must contain 'manifest' object and 'recordings' list.")
+    return manifest, recordings
+
+
+def load_dataset_from_path(
+    dataset_path: Path,
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """Loads either a directory-based dataset export or a self-contained JSON file."""
+    if dataset_path.is_file():
+        return load_dataset_from_self_contained_json(dataset_path)
+    return load_dataset_from_directory(dataset_path)
 
 
 def load_dataset_from_directory(dataset_dir: Path) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:

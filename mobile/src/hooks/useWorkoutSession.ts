@@ -192,9 +192,12 @@ export function useWorkoutSession(
     };
   }, []);
 
+  const lastPersistedHoldWholeSecRef = useRef<number>(-1);
+
   // Ingest AI exercise tracker outputs into the active workout set
   useEffect(() => {
     if (!session || session.status !== WorkoutSessionStatus.ACTIVE_SET) {
+      lastPersistedHoldWholeSecRef.current = -1;
       return;
     }
     const result = managerRef.current!.ingestTrackerOutput(
@@ -202,10 +205,22 @@ export function useWorkoutSession(
       trackerGeneration,
       { isStale },
     );
-    if (result.deltaReps > 0 && result.session) {
+    const hasRepUpdate = result.deltaReps > 0;
+    const hasHoldUpdate = (result.deltaHoldSec ?? 0) > 0;
+    if ((hasRepUpdate || hasHoldUpdate) && result.session) {
       setSession(result.session);
       if (result.event) setLastWorkoutEvent(result.event);
-      persistSnapshotIfUnfinished(result.session);
+      if (hasRepUpdate) {
+        persistSnapshotIfUnfinished(result.session);
+      } else if (hasHoldUpdate) {
+        const wholeSec = Math.floor(
+          result.session.activeSet?.actualHoldDurationSec ?? 0,
+        );
+        if (wholeSec > lastPersistedHoldWholeSecRef.current) {
+          lastPersistedHoldWholeSecRef.current = wholeSec;
+          persistSnapshotIfUnfinished(result.session);
+        }
+      }
     }
   }, [
     exerciseOutput,

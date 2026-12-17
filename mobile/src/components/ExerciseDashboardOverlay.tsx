@@ -34,6 +34,12 @@ const STAGE_COLOR_MAP: Record<string, string> = {
   STANDING: '#00E676',
   EXTENDED: '#00E676',
   TOP: '#00E676',
+  READY: '#00E5FF',
+  HOLDING: '#00E676',
+  INTERRUPTED: '#FFA726',
+  LOWERED: '#00E676',
+  RISING: '#00E5FF',
+  RAISED: '#FFD600',
   DESCENDING: '#00E5FF',
   CURLING: '#00E5FF',
   BOTTOM: '#FFD600',
@@ -150,14 +156,80 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
     );
   }
 
-  // 3. Shared dashboard card for Bicep Curl & Push-Up
+  // 3. Shared dashboard card for Bicep Curl, Push-Up, Plank, Glute Bridge & Lunge
   const stageColor = STAGE_COLOR_MAP[viewModel.stage] ?? '#FFFFFF';
   const statusPalette = TONE_COLORS[viewModel.trackingStatus.tone];
+  const isPlank = viewModel.kind === 'plank';
+
+  const sideConfig =
+    viewModel.kind === 'bicep_curl'
+      ? {
+          selected: viewModel.selectedArm,
+          leftLabel: 'Left Arm',
+          rightLabel: 'Right Arm',
+          badge: 'SINGLE-ARM',
+        }
+      : viewModel.kind === 'lunge'
+        ? {
+            selected: viewModel.selectedLeadLeg,
+            leftLabel: 'Left Lead',
+            rightLabel: 'Right Lead',
+            badge: 'SPLIT-STANCE',
+          }
+        : viewModel.kind === 'plank'
+          ? {
+              selected: viewModel.selectedSide,
+              leftLabel: 'Left Side',
+              rightLabel: 'Right Side',
+              badge: 'HOLD',
+            }
+          : viewModel.kind === 'glute_bridge'
+            ? {
+                selected: viewModel.selectedSide,
+                leftLabel: 'Left Side',
+                rightLabel: 'Right Side',
+                badge: 'SUPINE',
+              }
+            : {
+                selected: viewModel.selectedSide,
+                leftLabel: 'Left Side',
+                rightLabel: 'Right Side',
+                badge: 'FLOOR',
+              };
+
+  const primaryMetricLabel =
+    viewModel.kind === 'bicep_curl'
+      ? `ACTIVE ELBOW (${viewModel.selectedArm})`
+      : viewModel.kind === 'push_up'
+        ? `ACTIVE ELBOW (${viewModel.selectedSide})`
+        : viewModel.kind === 'plank'
+          ? `BODY LINE (${viewModel.selectedSide})`
+          : viewModel.kind === 'glute_bridge'
+            ? `ACTIVE HIP (${viewModel.selectedSide})`
+            : `LEAD KNEE (${viewModel.selectedLeadLeg})`;
+
+  const primaryMetricValue =
+    viewModel.kind === 'bicep_curl' || viewModel.kind === 'push_up'
+      ? viewModel.activeElbowText
+      : viewModel.kind === 'plank'
+        ? viewModel.bodyLineText
+        : viewModel.kind === 'glute_bridge'
+          ? viewModel.activeHipText
+          : viewModel.leadKneeText;
+
+  const badgePresentation =
+    viewModel.kind === 'push_up' ||
+    viewModel.kind === 'plank' ||
+    viewModel.kind === 'glute_bridge'
+      ? viewModel.eligibilityBadge
+      : viewModel.kind === 'lunge'
+        ? viewModel.stanceBadge
+        : null;
 
   return (
     <View style={styles.container} pointerEvents="box-none">
       <View style={styles.card}>
-        {/* Top Row: Stage, Reps, Reset */}
+        {/* Top Row: Stage, Reps or Hold Duration, Reset */}
         <View style={styles.mainRow}>
           <View style={styles.stageColumn}>
             <Text style={styles.label}>
@@ -174,8 +246,10 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
           <View style={styles.divider} />
 
           <View style={styles.repsColumn}>
-            <Text style={styles.label}>REPETITIONS</Text>
-            <Text style={styles.repsNumber}>{viewModel.reps}</Text>
+            <Text style={styles.label}>{isPlank ? 'HOLD TIME' : 'REPETITIONS'}</Text>
+            <Text style={styles.repsNumber}>
+              {isPlank ? viewModel.holdDurationText : viewModel.reps}
+            </Text>
           </View>
 
           <TouchableOpacity
@@ -184,42 +258,27 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
-            accessibilityLabel={`Reset ${viewModel.exerciseName} repetitions`}
+            accessibilityLabel={`Reset ${viewModel.exerciseName} ${isPlank ? 'hold timer' : 'repetitions'}`}
           >
             <Text style={styles.resetButtonText}>RESET</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Arm / Body Side Configuration Control */}
-        {viewModel.kind === 'bicep_curl' ? (
-          <SideSelectorControl
-            selectedSide={viewModel.selectedArm}
-            leftLabel="Left Arm"
-            rightLabel="Right Arm"
-            modeBadge="SINGLE-ARM"
-            disabled={disableSideSelection}
-            onSelectSide={onSelectSide}
-          />
-        ) : (
-          <SideSelectorControl
-            selectedSide={viewModel.selectedSide}
-            leftLabel="Left Side"
-            rightLabel="Right Side"
-            modeBadge="FLOOR"
-            disabled={disableSideSelection}
-            onSelectSide={onSelectSide}
-          />
-        )}
+        {/* Arm / Body Side / Lead Leg Configuration Control */}
+        <SideSelectorControl
+          selectedSide={sideConfig.selected}
+          leftLabel={sideConfig.leftLabel}
+          rightLabel={sideConfig.rightLabel}
+          modeBadge={sideConfig.badge}
+          disabled={disableSideSelection}
+          onSelectSide={onSelectSide}
+        />
 
         {/* Middle Section: Exercise-Specific Measurements */}
         <View style={styles.metricsSection}>
           <View style={styles.metricsHeaderRow}>
             <View style={styles.metricTitleRow}>
-              <Text style={styles.label}>
-                {viewModel.kind === 'bicep_curl'
-                  ? `ACTIVE ELBOW (${viewModel.selectedArm})`
-                  : `ACTIVE ELBOW (${viewModel.selectedSide})`}
-              </Text>
+              <Text style={styles.label}>{primaryMetricLabel}</Text>
               <TouchableOpacity
                 style={[
                   styles.debugTogglePill,
@@ -242,27 +301,23 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
               </TouchableOpacity>
             </View>
 
-            {viewModel.kind === 'push_up' ? (
+            {badgePresentation ? (
               <View
                 style={[
                   styles.pillBadge,
                   {
-                    backgroundColor:
-                      TONE_COLORS[viewModel.eligibilityBadge.tone].bg,
-                    borderColor:
-                      TONE_COLORS[viewModel.eligibilityBadge.tone].border,
+                    backgroundColor: TONE_COLORS[badgePresentation.tone].bg,
+                    borderColor: TONE_COLORS[badgePresentation.tone].border,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.pillBadgeText,
-                    {
-                      color: TONE_COLORS[viewModel.eligibilityBadge.tone].text,
-                    },
+                    { color: TONE_COLORS[badgePresentation.tone].text },
                   ]}
                 >
-                  {viewModel.eligibilityBadge.label}
+                  {badgePresentation.label}
                 </Text>
               </View>
             ) : (
@@ -285,12 +340,22 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
           </View>
 
           <View style={styles.metricValuesRow}>
-            <Text style={styles.primaryAngleText}>
-              {viewModel.activeElbowText}
-            </Text>
+            <Text style={styles.primaryAngleText}>{primaryMetricValue}</Text>
             {viewModel.kind === 'push_up' ? (
               <Text style={styles.secondaryMetricText}>
                 Hip: {viewModel.hipAngleText} | Knee: {viewModel.kneeAngleText}
+              </Text>
+            ) : viewModel.kind === 'plank' ? (
+              <Text style={styles.secondaryMetricText}>
+                Elbow: {viewModel.elbowAngleText} | Hip: {viewModel.hipAngleText}
+              </Text>
+            ) : viewModel.kind === 'glute_bridge' ? (
+              <Text style={styles.secondaryMetricText}>
+                Knee: {viewModel.activeKneeText}
+              </Text>
+            ) : viewModel.kind === 'lunge' ? (
+              <Text style={styles.secondaryMetricText}>
+                Trail Knee: {viewModel.trailKneeText} | Hip: {viewModel.leadHipText}
               </Text>
             ) : (
               <Text style={styles.secondaryMetricText}>
@@ -299,7 +364,7 @@ export const ExerciseDashboardOverlay: React.FC<ExerciseDashboardOverlayProps> =
             )}
           </View>
 
-          {viewModel.kind === 'push_up' ? (
+          {viewModel.kind !== 'bicep_curl' ? (
             <Text style={styles.guidanceText}>{viewModel.cameraGuidance}</Text>
           ) : null}
 

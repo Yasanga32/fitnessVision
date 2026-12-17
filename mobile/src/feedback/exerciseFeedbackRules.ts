@@ -10,6 +10,9 @@
  */
 
 import { isBicepCurlExerciseOutput } from '../exercises/bicepCurlTracker.ts';
+import { isGluteBridgeExerciseOutput } from '../exercises/gluteBridgeTracker.ts';
+import { isLungeExerciseOutput } from '../exercises/lungeTracker.ts';
+import { isPlankExerciseOutput } from '../exercises/plankTracker.ts';
 import { isPushUpExerciseOutput } from '../exercises/pushUpTracker.ts';
 import { isSquatExerciseOutput } from '../exercises/squatTrackerAdapter.ts';
 import {
@@ -26,6 +29,9 @@ import {
   type FeedbackRule,
   type FeedbackValidationMetadata,
 } from '../types/feedback.ts';
+import { GluteBridgeEligibilityStatus } from '../utils/gluteBridgePosition.ts';
+import { LungeStanceStatus } from '../utils/lungeStage.ts';
+import { PlankEligibilityStatus } from '../utils/plankPosition.ts';
 import { PushUpEligibilityStatus } from '../utils/pushUpPosition.ts';
 
 function operationalMeta(
@@ -528,6 +534,310 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
     },
   };
 
+  // -------------------------------------------------------------------------
+  // 4. Forearm Plank Operational Rules
+  // -------------------------------------------------------------------------
+
+  const plankPositionNotRecognized: FeedbackRule = {
+    id: 'plank.position_not_recognized',
+    displayName: 'Plank Position Not Recognized',
+    category: FeedbackCategory.CAMERA_GUIDANCE,
+    exerciseId: ExerciseId.PLANK,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('forearm_plank', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isPlankExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      const eligibility = ctx.output.measurements.positionEligibility.status;
+      if (eligibility === PlankEligibilityStatus.NOT_ELIGIBLE) {
+        return {
+          semanticId: 'plank.position_not_recognized',
+          title: 'Plank Position Not Recognized',
+          message:
+            'Forearm plank position not recognized; hold timer paused. Side view recommended.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+          supportingDiagnostics: { eligibility },
+        };
+      }
+      return null;
+    },
+  };
+
+  const plankPositionCannotAssess: FeedbackRule = {
+    id: 'plank.position_cannot_assess',
+    displayName: 'Plank Position Cannot Be Assessed',
+    category: FeedbackCategory.MEASUREMENT_AVAILABILITY,
+    exerciseId: ExerciseId.PLANK,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('forearm_plank', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: false,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isPlankExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      const eligibility = ctx.output.measurements.positionEligibility.status;
+      if (eligibility === PlankEligibilityStatus.CANNOT_ASSESS) {
+        return {
+          semanticId: 'plank.position_cannot_assess',
+          title: 'Cannot Assess Plank Position',
+          message:
+            'Keep selected-side shoulder, elbow, hip, and ankle visible in side view.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+          supportingDiagnostics: { eligibility },
+        };
+      }
+      return null;
+    },
+  };
+
+  // -------------------------------------------------------------------------
+  // 5. Glute Bridge Operational Rules
+  // -------------------------------------------------------------------------
+
+  const gluteBridgePositionNotRecognized: FeedbackRule = {
+    id: 'glute_bridge.position_not_recognized',
+    displayName: 'Glute Bridge Position Not Recognized',
+    category: FeedbackCategory.CAMERA_GUIDANCE,
+    exerciseId: ExerciseId.GLUTE_BRIDGE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('supine_glute_bridge', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isGluteBridgeExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      const eligibility = ctx.output.measurements.positionEligibility.status;
+      if (eligibility === GluteBridgeEligibilityStatus.NOT_ELIGIBLE) {
+        return {
+          semanticId: 'glute_bridge.position_not_recognized',
+          title: 'Glute Bridge Position Not Recognized',
+          message:
+            'Lie supine with knees bent in side view to track glute bridge cycles.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+          supportingDiagnostics: { eligibility },
+        };
+      }
+      return null;
+    },
+  };
+
+  const gluteBridgeCycleCompleted: FeedbackRule = {
+    id: 'glute_bridge.cycle_completed',
+    displayName: 'Glute Bridge Movement Cycle Completed',
+    category: FeedbackCategory.MOVEMENT_EVENT,
+    exerciseId: ExerciseId.GLUTE_BRIDGE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: true,
+    validation: operationalMeta('supine_glute_bridge', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.NEUTRAL_OBSERVATION,
+      timing: {
+        entryDebounceMs: 0,
+        exitDebounceMs: 0,
+        cooldownMs: 0,
+        minDisplayDurationMs: 900,
+        maxDisplayDurationMs: 2200,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (!ctx.output || !isGluteBridgeExerciseOutput(ctx.output)) return null;
+      const newRep = detectNewCycleRep(
+        ExerciseId.GLUTE_BRIDGE,
+        ctx.expectedTrackerGeneration,
+        ctx.output.repetition.reps,
+      );
+      if (newRep === null) return null;
+      return {
+        semanticId: 'glute_bridge.cycle_completed',
+        title: `Rep ${newRep} Recorded`,
+        message: 'Configured glute bridge movement cycle completed.',
+        availability: FeedbackAvailabilityStatus.AVAILABLE,
+        isPersistentStatus: false,
+        dependsOnLiveMeasurement: false,
+        eventKey: `cycle:glute_bridge:${ctx.expectedTrackerGeneration}:${newRep}`,
+      };
+    },
+  };
+
+  // -------------------------------------------------------------------------
+  // 6. Stationary Split-Stance Lunge Operational Rules
+  // -------------------------------------------------------------------------
+
+  const lungeUnsupportedVariation: FeedbackRule = {
+    id: 'lunge.unsupported_variation',
+    displayName: 'Unsupported Lunge Stance',
+    category: FeedbackCategory.CAMERA_GUIDANCE,
+    exerciseId: ExerciseId.LUNGE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: false,
+    validation: operationalMeta('stationary_split_stance_lunge', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.CAMERA_GUIDANCE,
+      timing: {
+        entryDebounceMs: 500,
+        exitDebounceMs: 0,
+        cooldownMs: 3500,
+        minDisplayDurationMs: 1000,
+        maxDisplayDurationMs: null,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (
+        !ctx.isPersonDetected ||
+        ctx.isStale ||
+        !ctx.output ||
+        ctx.output.exerciseId !== ctx.expectedExerciseId ||
+        ctx.outputTrackerGeneration !== ctx.expectedTrackerGeneration ||
+        !isLungeExerciseOutput(ctx.output)
+      ) {
+        return null;
+      }
+      if (ctx.output.measurements.stanceEvaluation.status === LungeStanceStatus.UNSUPPORTED_VARIATION) {
+        return {
+          semanticId: 'lunge.unsupported_variation',
+          title: 'Unsupported Lunge Stance',
+          message:
+            'Use a stationary split stance in side view with your selected lead leg forward.',
+          availability: FeedbackAvailabilityStatus.CANNOT_ASSESS,
+          isPersistentStatus: true,
+          dependsOnLiveMeasurement: true,
+          supportingDiagnostics: {
+            stanceStatus: ctx.output.measurements.stanceEvaluation.status,
+          },
+        };
+      }
+      return null;
+    },
+  };
+
+  const lungeCycleCompleted: FeedbackRule = {
+    id: 'lunge.cycle_completed',
+    displayName: 'Lunge Movement Cycle Completed',
+    category: FeedbackCategory.MOVEMENT_EVENT,
+    exerciseId: ExerciseId.LUNGE,
+    requiredMeasurements: [],
+    supportedCameraViews: null,
+    applicableStages: null,
+    requiresReliableTracking: true,
+    validation: operationalMeta('stationary_split_stance_lunge', [CameraView.SIDE], []),
+    defaultConfig: {
+      enabled: true,
+      priority: FeedbackPriority.NEUTRAL_OBSERVATION,
+      timing: {
+        entryDebounceMs: 0,
+        exitDebounceMs: 0,
+        cooldownMs: 0,
+        minDisplayDurationMs: 900,
+        maxDisplayDurationMs: 2200,
+      },
+      visualEligible: true,
+      voiceEligible: true,
+    },
+    evaluate(ctx) {
+      if (!ctx.output || !isLungeExerciseOutput(ctx.output)) return null;
+      const newRep = detectNewCycleRep(
+        ExerciseId.LUNGE,
+        ctx.expectedTrackerGeneration,
+        ctx.output.repetition.reps,
+      );
+      if (newRep === null) return null;
+      const leg = ctx.output.measurements.leadLeg;
+      return {
+        semanticId: 'lunge.cycle_completed',
+        title: `Rep ${newRep} Recorded (${leg} Lead)`,
+        message: 'Configured split-stance lunge movement cycle completed.',
+        availability: FeedbackAvailabilityStatus.AVAILABLE,
+        isPersistentStatus: false,
+        dependsOnLiveMeasurement: false,
+        eventKey: `cycle:lunge:${ctx.expectedTrackerGeneration}:${newRep}`,
+      };
+    },
+  };
+
   return [
     squatTorsoCannotAssess,
     squatCycleCompleted,
@@ -535,6 +845,12 @@ export function createExerciseFeedbackRules(): FeedbackRule[] {
     pushUpPositionNotRecognized,
     pushUpPositionCannotAssess,
     pushUpCycleCompleted,
+    plankPositionNotRecognized,
+    plankPositionCannotAssess,
+    gluteBridgePositionNotRecognized,
+    gluteBridgeCycleCompleted,
+    lungeUnsupportedVariation,
+    lungeCycleCompleted,
     experimentalSquatTorsoExample,
     experimentalBicepCurlExample,
     experimentalPushUpExample,

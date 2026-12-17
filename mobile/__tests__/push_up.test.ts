@@ -885,7 +885,7 @@ console.log('\n=== SCENARIOS 27–31 & 33: Side Selection, Registry & 3-Exercise
     pushDef !== undefined &&
       pushDef.isImplemented &&
       pushDef.displayName === 'Push-Up' &&
-      defaultExerciseRegistry.listAvailable().length === 3,
+      defaultExerciseRegistry.listAvailable().length >= 3,
     '[29] push_up is implemented alongside squat and bicep_curl in defaultExerciseRegistry'
   );
   assert(

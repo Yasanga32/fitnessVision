@@ -18,11 +18,22 @@ export const ExerciseId = {
   SQUAT: 'squat',
   BICEP_CURL: 'bicep_curl',
   PUSH_UP: 'push_up',
+  PLANK: 'plank',
+  GLUTE_BRIDGE: 'glute_bridge',
+  LUNGE: 'lunge',
   UNKNOWN: 'unknown',
 } as const;
 
 export type KnownExerciseId = (typeof ExerciseId)[keyof typeof ExerciseId];
 export type ExerciseTypeId = KnownExerciseId | (string & {});
+
+export const ExerciseTrackingMode = {
+  REPETITIONS: 'REPETITIONS',
+  HOLD_DURATION: 'HOLD_DURATION',
+} as const;
+
+export type ExerciseTrackingMode =
+  (typeof ExerciseTrackingMode)[keyof typeof ExerciseTrackingMode];
 
 // ---------------------------------------------------------------------------
 // 2. Measurement Keys & Availability
@@ -119,6 +130,12 @@ export interface ExerciseRepetitionSnapshot {
   isInProgress: boolean;
   isReady: boolean;
   repJustCompleted: boolean;
+  /** Tracking mode for this exercise (defaults to REPETITIONS for backward compatibility). */
+  trackingMode?: ExerciseTrackingMode;
+  /** Cumulative eligible hold duration in seconds for HOLD_DURATION exercises (never treated as reps). */
+  holdDurationSec?: number;
+  /** True while actively accumulating eligible hold duration. */
+  isHolding?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -288,6 +305,7 @@ export interface ExerciseDefinition<
   id: ExerciseTypeId;
   displayName: string;
   description?: string;
+  trackingMode?: ExerciseTrackingMode;
   requiredLandmarks: readonly number[];
   requiredMeasurements: readonly ExerciseMeasurementKey[];
   optionalMeasurements?: readonly ExerciseMeasurementKey[];

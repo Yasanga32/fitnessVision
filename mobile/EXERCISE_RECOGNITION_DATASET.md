@@ -35,8 +35,9 @@ This document describes the opt-in research dataset collection, quality evaluati
   - Writes atomically via temp file + `moveAsync`, validates safe paths to prevent directory traversal, and cleans up stray `.tmp` files.
   - Startup `reconcileStartupManifest()` prunes orphaned manifest entries without deleting valid files on disk.
   - Supports deleting individual recordings, deleting all local recordings for a specific `participantId`, or clearing the entire dataset without touching ordinary workout history or voice settings.
-- **File-Based Export** (`mobile/src/dataset/datasetExport.ts`, `writeExportBundle()`): Writes `manifest.json`, `data_dictionary.json`, `dataset_flattened.csv`, and recording JSON files into `exports/` for direct ingestion by `doc/exercise_recognition/validate_dataset.py` and shares the export location with a sensitivity warning.
-- **Native Rebuild Required**: Because `expo-file-system@18.0.12` adds native Android/iOS module code, rebuild development-client binaries (`npx expo run:android` / `npx expo run:ios` / EAS development build) before hardware persistence testing.
+- **Native File Export & Sharing (STEP 6.2.3a)**: Uses `expo-sharing@13.0.1` to share self-contained versioned JSON dataset files (`fitnessVision.dataset.bundle.v1`) for one recording, one participant, or the complete dataset after explicit sensitive-data confirmation (while preserving directory-based exports). Deleting any recording or participant automatically purges app-managed copies under `exports/` (copies already transferred outside the app cannot be deleted by the app).
+- **Research Mode Production Isolation**: Controlled by `mobile/src/dataset/researchModeConfig.ts` — disabled by default in production builds (`__DEV__ === false`) at both UI and hook layers unless `EXPO_PUBLIC_ENABLE_RESEARCH_MODE="true"`.
+- **Native Rebuild Required**: Because `expo-file-system@18.0.12` and `expo-sharing@13.0.1` add native Android/iOS module code, rebuild development-client binaries (`npx expo run:android` / `npx expo run:ios` / EAS development build) before hardware persistence and file-sharing testing.
 
 ---
 
@@ -51,3 +52,15 @@ Located under `doc/exercise_recognition/` (standard-library Python only):
 ### Planned Real-World Collection Protocol (Deferred)
 - Recruit multiple consenting adult participants across separate sessions, camera angles (`SIDE`, `THREE_QUARTER`, `FRONT`), movement speeds, clothing/backgrounds, natural tracking interruptions, and representative `unknown` movements.
 - Conduct independent annotation review before training; evaluate strictly on held-out participants without assuming any fixed sample count guarantees accuracy.
+
+## Future Taxonomy Expansion (STEP 6.3.1 — Home Workout Batch 1)
+
+Three additional selectable home-workout exercises are now implemented in the mobile tracker engine:
+- **Forearm Plank** (`plank`, `HOLD_DURATION` mode — timestamp-based hold duration, stages `READY`, `HOLDING`, `INTERRUPTED`, `UNKNOWN`)
+- **Glute Bridge** (`glute_bridge`, `REPETITIONS` mode — stages `LOWERED -> RISING -> RAISED -> LOWERING -> LOWERED`)
+- **Stationary Split-Stance Lunge** (`lunge`, `REPETITIONS` mode — explicit lead-leg selection, stages `TOP -> DESCENDING -> BOTTOM -> ASCENDING -> TOP`)
+
+**Backward-compatibility guarantee:**
+- The existing four-label ML dataset schema and Python training pipeline (`squat`, `bicep_curl`, `push_up`, `unknown`) remain **unchanged and backward-compatible**.
+- No production classifier currently recognizes `plank`, `glute_bridge`, or `lunge`, and no model has been retrained on synthetic fixtures.
+- Future expansion of automatic recognition to include Batch 1 exercises will require a versioned dataset taxonomy bump, real multi-participant consenting-adult recordings across both left/right side views, and held-out participant evaluation before any production deployment.

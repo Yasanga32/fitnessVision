@@ -498,7 +498,7 @@ export default function App() {
               >
                 <Text style={styles.headerActionText}>Voice</Text>
               </TouchableOpacity>
-              {!workout.isWorkoutActive ? (
+              {dataset.researchMode.enabled && !workout.isWorkoutActive ? (
                 <TouchableOpacity
                   style={styles.headerActionBtn}
                   onPress={() => setShowDatasetModal(true)}
@@ -725,39 +725,42 @@ export default function App() {
         onClose={() => setShowVoiceSettings(false)}
       />
 
-      {/* Opt-In Research Dataset Collector Modal (STEP 6.2.1) */}
-      <DatasetCollectionModal
-        visible={showDatasetModal}
-        consent={dataset.consent}
-        status={dataset.status}
-        frameCount={dataset.frameCount}
-        elapsedMs={dataset.elapsedMs}
-        reviewSequence={dataset.reviewSequence}
-        manifest={dataset.manifest}
-        storageInfo={dataset.storageInfo}
-        lastError={dataset.lastError}
-        lastNotice={dataset.lastNotice}
-        onSetConsent={dataset.setConsent}
-        onStartRecording={dataset.startRecording}
-        onStopRecording={dataset.stopRecording}
-        onCancelRecording={dataset.cancelRecording}
-        onSaveReview={() => {
-          void dataset.saveReviewRecording();
-        }}
-        onExportDataset={() => {
-          void dataset.exportDataset();
-        }}
-        onDeleteRecording={(id) => {
-          void dataset.deleteRecording(id);
-        }}
-        onDeleteParticipant={(pid) => {
-          void dataset.deleteParticipantRecordings(pid);
-        }}
-        onDeleteAll={() => {
-          void dataset.deleteAllRecordings();
-        }}
-        onClose={() => setShowDatasetModal(false)}
-      />
+      {/* Opt-In Research Dataset Collector Modal (STEP 6.2.1 / 6.2.3a — gated by researchMode) */}
+      {dataset.researchMode.enabled ? (
+        <DatasetCollectionModal
+          visible={showDatasetModal}
+          consent={dataset.consent}
+          status={dataset.status}
+          frameCount={dataset.frameCount}
+          elapsedMs={dataset.elapsedMs}
+          reviewSequence={dataset.reviewSequence}
+          manifest={dataset.manifest}
+          overview={dataset.overview}
+          storageInfo={dataset.storageInfo}
+          lastError={dataset.lastError}
+          lastNotice={dataset.lastNotice}
+          onSetConsent={dataset.setConsent}
+          onStartRecording={dataset.startRecording}
+          onStopRecording={dataset.stopRecording}
+          onCancelRecording={dataset.cancelRecording}
+          onSaveReview={() => {
+            void dataset.saveReviewRecording();
+          }}
+          onExportDataset={(scope) => {
+            void dataset.exportDataset(scope);
+          }}
+          onDeleteRecording={(id) => {
+            void dataset.deleteRecording(id);
+          }}
+          onDeleteParticipant={(pid) => {
+            void dataset.deleteParticipantRecordings(pid);
+          }}
+          onDeleteAll={() => {
+            void dataset.deleteAllRecordings();
+          }}
+          onClose={() => setShowDatasetModal(false)}
+        />
+      ) : null}
     </View>
   );
 }

@@ -22,6 +22,25 @@ import { ORDERED_JOINT_KEYS } from './featurePreprocessing.ts';
 export const DATASET_EXPORT_SENSITIVITY_WARNING =
   'Exported pose and motion sequences may still be potentially sensitive personal data even without video or names. Share only according to participant consent.';
 
+export const DATASET_SELF_CONTAINED_FORMAT =
+  'fitnessVision.dataset.bundle.v1' as const;
+
+export type DatasetExportScope =
+  | { kind: 'full_dataset' }
+  | { kind: 'participant'; participantId: string }
+  | { kind: 'single_recording'; recordingId: string };
+
+export interface SelfContainedDatasetExport {
+  exportFormat: typeof DATASET_SELF_CONTAINED_FORMAT;
+  schemaVersion: string;
+  exportedAtIso: string;
+  scope: DatasetExportScope;
+  sensitivityWarning: string;
+  manifest: DatasetManifest;
+  dataDictionary: Record<string, unknown>;
+  recordings: DatasetSequence[];
+}
+
 export interface DatasetExportBundle {
   schemaVersion: string;
   manifestJson: string;
@@ -148,5 +167,46 @@ export function buildDatasetExportBundle(
     recordingFiles,
     flattenedCsv: csvBlocks.filter((b) => b.length > 0).join('\n'),
     sensitivityWarning: DATASET_EXPORT_SENSITIVITY_WARNING,
+  };
+}
+
+/**
+ * Builds a single self-contained, versioned JSON dataset export file suitable
+ * for native file sharing (`expo-sharing`) and direct ingestion by Python
+ * `validate_dataset.py` / `dataset_loader.py`.
+ */
+export function buildSelfContainedDatasetExport(
+  manifest: DatasetManifest,
+  sequences: readonly DatasetSequence[],
+  scope: DatasetExportScope,
+  nowIso: string = new Date().toISOString(),
+): SelfContainedDatasetExport {
+  const filteredSequences = sequences.filter((seq) => {
+    if (scope.kind === 'single_recording') {
+      return seq.recordingId === scope.recordingId;
+    }
+    if (scope.kind === 'participant') {
+      return seq.participantId === scope.participantId;
+    }
+    return true;
+  });
+
+  const includedIds = new Set(filteredSequences.map((s) => s.recordingId));
+  const scopedManifest: DatasetManifest = {
+    schemaVersion: manifest.schemaVersion,
+    updatedAtIso: nowIso,
+    totalRecordings: includedIds.size,
+    recordings: manifest.recordings.filter((r) => includedIds.has(r.recordingId)),
+  };
+
+  return {
+    exportFormat: DATASET_SELF_CONTAINED_FORMAT,
+    schemaVersion: DATASET_SCHEMA_VERSION,
+    exportedAtIso: nowIso,
+    scope,
+    sensitivityWarning: DATASET_EXPORT_SENSITIVITY_WARNING,
+    manifest: scopedManifest,
+    dataDictionary: buildDatasetDataDictionary(),
+    recordings: [...filteredSequences],
   };
 }

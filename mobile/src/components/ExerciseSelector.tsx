@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { ExerciseTypeId } from '../types/exercise';
 import type { ExerciseSelectorOption } from '../utils/exerciseDashboardPresentation';
 
@@ -22,7 +22,12 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
 }) => {
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
-      <View style={styles.pillRow} accessibilityRole="tablist">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.pillRow}
+        accessibilityRole="tablist"
+      >
         {options.map((opt) => {
           const isDisabled = disabled || opt.disabled;
           return (
@@ -61,7 +66,7 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
             </TouchableOpacity>
           );
         })}
-      </View>
+      </ScrollView>
       <Text style={styles.sessionHint}>
         {disabled && disabledHint
           ? disabledHint
@@ -88,7 +93,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   optionButton: {
-    flex: 1,
+    minWidth: 96,
     minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',

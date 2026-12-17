@@ -327,4 +327,60 @@ export class VoiceFeedbackChannel implements FeedbackDeliveryChannel {
   public resetRepTracking(): void {
     this.lastAnnouncedRepByScope.clear();
   }
+
+  /**
+   * Announces hold-duration milestones (every 10 seconds and target reached
+   * once per set) for HOLD_DURATION exercises such as Forearm Plank.
+   */
+  public announceHoldDuration(input: {
+    holdDurationSec: number;
+    targetHoldDurationSec: number;
+    scopeKey: string;
+    holdSessionKey: string;
+  }): boolean {
+    const settings = this.controller.getSettings();
+    if (!settings.enabled || !settings.workoutAnnouncementsEnabled) {
+      return false;
+    }
+    const sec = Math.floor(input.holdDurationSec);
+    if (sec <= 0) return false;
+
+    const now = this.clock();
+    if (
+      input.targetHoldDurationSec > 0 &&
+      sec >= input.targetHoldDurationSec
+    ) {
+      const targetKey = `hold:target:${input.holdSessionKey}`;
+      return this.controller.enqueue({
+        eventId: targetKey,
+        semanticId: 'hold.target_reached',
+        text: `Target hold duration of ${input.targetHoldDurationSec} seconds reached.`,
+        category: FeedbackCategory.WORKOUT_EVENT,
+        priority: FeedbackPriority.WORKOUT_MILESTONE,
+        enqueuedAtMs: now,
+        expiresAtMs: now + this.timing.maxMilestonePendingAgeMs,
+        dependsOnLiveMeasurement: false,
+        scopeKey: input.scopeKey,
+        dedupeKey: targetKey,
+      });
+    }
+
+    if (sec % 10 === 0) {
+      const milestoneKey = `hold:milestone:${input.holdSessionKey}:${sec}`;
+      return this.controller.enqueue({
+        eventId: milestoneKey,
+        semanticId: 'hold.milestone',
+        text: `${sec} seconds held.`,
+        category: FeedbackCategory.MOVEMENT_EVENT,
+        priority: FeedbackPriority.NEUTRAL_OBSERVATION,
+        enqueuedAtMs: now,
+        expiresAtMs: now + 2000,
+        dependsOnLiveMeasurement: false,
+        scopeKey: input.scopeKey,
+        dedupeKey: milestoneKey,
+      });
+    }
+
+    return false;
+  }
 }

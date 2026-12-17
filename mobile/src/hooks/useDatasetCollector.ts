@@ -9,8 +9,8 @@
  *   or consent withdrawal.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Share } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { AppStateStatus } from 'react-native';
 
 import type { AnatomicalSide } from '../types/exercise';
@@ -26,11 +26,21 @@ import {
   type UnknownMovementSubtype,
 } from '../types/dataset';
 import {
-  DATASET_EXPORT_SENSITIVITY_WARNING,
-  buildDatasetExportBundle,
+  buildDatasetReadinessOverview,
+  type DatasetReadinessOverview,
+} from '../dataset/datasetCoverage';
+import {
+  buildSelfContainedDatasetExport,
+  type DatasetExportScope,
 } from '../dataset/datasetExport';
 import { DatasetRepository } from '../dataset/datasetRepository';
+import type { DatasetFileShareProvider } from '../dataset/datasetSharing';
+import { createExpoDatasetShareProvider } from '../dataset/expoDatasetShareProvider';
 import { PoseSequenceRecorder } from '../dataset/poseSequenceRecorder';
+import {
+  resolveResearchModeStatus,
+  type ResearchModeStatus,
+} from '../dataset/researchModeConfig';
 
 export interface UseDatasetCollectorParams {
   landmarks: Landmark[] | null;
@@ -42,6 +52,7 @@ export interface UseDatasetCollectorParams {
   isWorkoutActive: boolean;
   diagnosticTrackerStage?: string | null;
   repository?: DatasetRepository;
+  shareProvider?: DatasetFileShareProvider;
 }
 
 export interface StartCollectionInput {
@@ -57,12 +68,14 @@ export interface StartCollectionInput {
 }
 
 export interface UseDatasetCollectorResult {
+  researchMode: ResearchModeStatus;
   consent: DatasetConsentRecord;
   status: DatasetRecordingStatus;
   frameCount: number;
   elapsedMs: number;
   reviewSequence: DatasetSequence | null;
   manifest: DatasetManifest | null;
+  overview: DatasetReadinessOverview;
   storageInfo: {
     fileStoreBackend: string;
     isDurableFileStore: boolean;
@@ -75,7 +88,7 @@ export interface UseDatasetCollectorResult {
   stopRecording: () => void;
   cancelRecording: () => void;
   saveReviewRecording: () => Promise<boolean>;
-  exportDataset: () => Promise<boolean>;
+  exportDataset: (scope?: DatasetExportScope) => Promise<boolean>;
   deleteRecording: (recordingId: string) => Promise<void>;
   deleteParticipantRecordings: (participantId: string) => Promise<void>;
   deleteAllRecordings: () => Promise<void>;
@@ -95,7 +108,10 @@ export function useDatasetCollector(
     isWorkoutActive,
     diagnosticTrackerStage,
     repository: injectedRepo,
+    shareProvider: injectedShareProvider,
   } = params;
+
+  const researchMode = useMemo(() => resolveResearchModeStatus(), []);
 
   const recorderRef = useRef<PoseSequenceRecorder | null>(null);
   if (recorderRef.current === null) {
@@ -105,6 +121,12 @@ export function useDatasetCollector(
   const repoRef = useRef<DatasetRepository | null>(null);
   if (repoRef.current === null) {
     repoRef.current = injectedRepo ?? new DatasetRepository();
+  }
+
+  const shareProviderRef = useRef<DatasetFileShareProvider | null>(null);
+  if (shareProviderRef.current === null) {
+    shareProviderRef.current =
+      injectedShareProvider ?? createExpoDatasetShareProvider();
   }
 
   const [consent, setConsentState] = useState<DatasetConsentRecord>({
@@ -250,6 +272,10 @@ export function useDatasetCollector(
 
   const startRecording = useCallback(
     (input: StartCollectionInput): boolean => {
+      if (!researchMode.enabled) {
+        setLastError(researchMode.reason);
+        return false;
+      }
       if (isWorkoutActive) {
         setLastError(
           'Finish or discard the active managed workout before recording dataset sequences.',
@@ -333,46 +359,98 @@ export function useDatasetCollector(
     return true;
   }, [reviewSequence, refreshManifest]);
 
-  const exportDataset = useCallback(async (): Promise<boolean> => {
-    const loaded = await repoRef.current!.loadManifest();
-    if (!loaded.ok || loaded.manifest.recordings.length === 0) {
-      setLastError('No saved dataset recordings available to export.');
-      return false;
-    }
-    const sequences: DatasetSequence[] = [];
-    for (const entry of loaded.manifest.recordings) {
-      const seqRes = await repoRef.current!.loadRecording(entry.recordingId);
-      if (seqRes.ok && seqRes.sequence) {
-        sequences.push(seqRes.sequence);
+  const exportDataset = useCallback(
+    async (
+      scope: DatasetExportScope = { kind: 'full_dataset' },
+    ): Promise<boolean> => {
+      if (!researchMode.enabled) {
+        setLastError(researchMode.reason);
+        return false;
       }
-    }
-    const bundle = buildDatasetExportBundle(loaded.manifest, sequences);
-    const writeRes = await repoRef.current!.writeExportBundle(bundle, 'exports');
-    if (!writeRes.ok) {
-      setLastError(writeRes.error ?? 'Failed to write dataset export files.');
-      return false;
-    }
+      const loaded = await repoRef.current!.loadManifest();
+      if (!loaded.ok || loaded.manifest.recordings.length === 0) {
+        setLastError('No saved dataset recordings available to export.');
+        return false;
+      }
 
-    const locationNote = writeRes.exportRootUri
-      ? `Exported ${writeRes.writtenFiles.length} file(s) to:\n${writeRes.exportRootUri}`
-      : `Prepared ${writeRes.writtenFiles.length} file(s) in temporary store.`;
-
-    try {
-      await Share.share({
-        title: 'fitnessVision Research Dataset Export',
-        message: `${DATASET_EXPORT_SENSITIVITY_WARNING}\n\n${locationNote}\n\nFiles:\n${writeRes.writtenFiles.join('\n')}`,
+      const targetEntries = loaded.manifest.recordings.filter((entry) => {
+        if (scope.kind === 'single_recording') {
+          return entry.recordingId === scope.recordingId;
+        }
+        if (scope.kind === 'participant') {
+          return entry.participantId === scope.participantId;
+        }
+        return true;
       });
-      setLastNotice(
-        `Exported ${sequences.length} recording(s) (${writeRes.writtenFiles.length} files).`,
+
+      if (targetEntries.length === 0) {
+        setLastError('No recordings match the selected export scope.');
+        return false;
+      }
+
+      const sequences: DatasetSequence[] = [];
+      for (const entry of targetEntries) {
+        const seqRes = await repoRef.current!.loadRecording(entry.recordingId);
+        if (seqRes.ok && seqRes.sequence) {
+          sequences.push(seqRes.sequence);
+        }
+      }
+
+      if (sequences.length === 0) {
+        setLastError('Matching recording files could not be loaded for export.');
+        return false;
+      }
+
+      const exportObj = buildSelfContainedDatasetExport(
+        loaded.manifest,
+        sequences,
+        scope,
       );
-      return true;
-    } catch (err) {
-      setLastError(
-        err instanceof Error ? err.message : 'Unable to share dataset export summary.',
+      const fileSuffix =
+        scope.kind === 'single_recording'
+          ? scope.recordingId
+          : scope.kind === 'participant'
+          ? `participant_${scope.participantId}`
+          : 'full_dataset';
+      const fileName = `fitnessVision_${fileSuffix}.json`;
+
+      const writeRes = await repoRef.current!.writeSelfContainedExportFile(
+        JSON.stringify(exportObj, null, 2),
+        fileName,
+        'exports',
       );
+      if (!writeRes.ok) {
+        setLastError(writeRes.error ?? 'Failed to write dataset export file.');
+        return false;
+      }
+
+      if (!writeRes.fileUri) {
+        setLastNotice(
+          `Prepared ${fileName} in temporary store (durable filesystem required for native file sharing).`,
+        );
+        return true;
+      }
+
+      const shareRes = await shareProviderRef.current!.shareFile(
+        writeRes.fileUri,
+        {
+          mimeType: 'application/json',
+          dialogTitle: `Export ${fileName}`,
+          UTI: 'public.json',
+        },
+      );
+
+      if (shareRes.ok) {
+        setLastError(null);
+        setLastNotice(shareRes.message);
+        return true;
+      }
+
+      setLastError(shareRes.message);
       return false;
-    }
-  }, []);
+    },
+    [researchMode],
+  );
 
   const deleteRecording = useCallback(
     async (recordingId: string) => {
@@ -414,13 +492,20 @@ export function useDatasetCollector(
     setLastNotice(null);
   }, []);
 
+  const overview = useMemo(
+    () => buildDatasetReadinessOverview(manifest, { storageLimit: 50 }),
+    [manifest],
+  );
+
   return {
+    researchMode,
     consent,
     status,
     frameCount,
     elapsedMs,
     reviewSequence,
     manifest,
+    overview,
     storageInfo: repoRef.current!.getStorageInfo(),
     lastError,
     lastNotice,

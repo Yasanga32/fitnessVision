@@ -10,18 +10,23 @@
  * safety guarantees.
  */
 
-import type { AnatomicalSide, ExerciseTypeId } from './exercise.ts';
+import type {
+  AnatomicalSide,
+  ExerciseTrackingMode,
+  ExerciseTypeId,
+} from './exercise.ts';
 
 export const WORKOUT_SCHEMA_VERSION = 1 as const;
 
 export const DEFAULT_WORKOUT_EXERCISE_TARGETS = {
   targetSets: 3,
   targetRepsPerSet: 10,
+  targetHoldDurationSec: 30,
   restDurationSec: 60,
 } as const;
 
 export const WORKOUT_REP_DISCLAIMER =
-  'AI-tracked movement cycles (not form-validated repetitions).';
+  'AI-tracked movement cycles / hold durations (not form-validated technique).';
 
 // ---------------------------------------------------------------------------
 // 1. Status Enums (as const)
@@ -68,8 +73,10 @@ export type RestTimerStatus =
 export interface WorkoutExerciseConfiguration {
   exerciseId: ExerciseTypeId;
   displayName?: string;
+  trackingMode?: ExerciseTrackingMode;
   targetSets?: number;
   targetRepsPerSet?: number;
+  targetHoldDurationSec?: number;
   restDurationSec?: number;
   selectedSide?: AnatomicalSide | null;
 }
@@ -79,9 +86,15 @@ export interface WorkoutSet {
   setNumber: number;
   exerciseInstanceId: string;
   exerciseId: ExerciseTypeId;
+  /** Defaults to REPETITIONS when absent in older persisted v1 records. */
+  trackingMode?: ExerciseTrackingMode;
   targetReps: number;
-  /** AI-counted movement cycles recorded during this set (not form-validated). */
+  /** AI-counted movement cycles recorded during this set (0 for HOLD_DURATION exercises). */
   actualReps: number;
+  /** Target hold duration in seconds (HOLD_DURATION exercises only). */
+  targetHoldDurationSec?: number;
+  /** Cumulative eligible hold duration in seconds (HOLD_DURATION exercises only; never stored in actualReps). */
+  actualHoldDurationSec?: number;
   selectedSide: AnatomicalSide | null;
   startedAtMs: number | null;
   completedAtMs: number | null;
@@ -96,8 +109,10 @@ export interface WorkoutExercise {
   instanceId: string;
   exerciseId: ExerciseTypeId;
   displayName: string;
+  trackingMode?: ExerciseTrackingMode;
   targetSets: number;
   targetRepsPerSet: number;
+  targetHoldDurationSec?: number;
   selectedSide: AnatomicalSide | null;
   restDurationSec: number;
   completedSets: WorkoutSet[];
@@ -154,6 +169,8 @@ export interface WorkoutSession {
   completedSets: WorkoutSet[];
   cancelledSets: WorkoutSet[];
   totalReps: number;
+  /** Total cumulative hold duration (sec) across completed/active HOLD_DURATION sets. */
+  totalHoldDurationSec?: number;
   durations: WorkoutDurationBreakdown;
   restTimer: RestTimerState;
   lastActiveStatusBeforePause: ResumableWorkoutStatus | null;
@@ -166,12 +183,15 @@ export interface WorkoutExerciseSummary {
   instanceId: string;
   exerciseId: ExerciseTypeId;
   displayName: string;
+  trackingMode?: ExerciseTrackingMode;
   selectedSide: AnatomicalSide | null;
   targetSets: number;
   targetRepsPerSet: number;
+  targetHoldDurationSec?: number;
   completedSetsCount: number;
   cancelledSetsCount: number;
   totalReps: number;
+  totalHoldDurationSec?: number;
   sets: WorkoutSet[];
 }
 
@@ -189,6 +209,7 @@ export interface WorkoutSummary {
   totalCompletedSets: number;
   totalCancelledSets: number;
   totalReps: number;
+  totalHoldDurationSec?: number;
   exercises: WorkoutExerciseSummary[];
   repCountDisclaimer: string;
 }
