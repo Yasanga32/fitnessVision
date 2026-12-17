@@ -46,6 +46,7 @@ Located under `doc/exercise_recognition/` (standard-library Python only):
 - `inspect_dataset.py` — Label/participant distributions & missing-landmark statistics.
 - `split_dataset.py` — Deterministic subject-separated `train`/`val`/`test` split planner (keeps all recordings per `participantId` in one partition, excludes synthetic/corrupted recordings by default, and reports insufficient participants `< 3`).
 - `tests/test_dataset_utilities.py` — Automated verification tests.
+- `TRAINING_PIPELINE.md` — Offline Python feature engineering, temporal windowing, Random Forest baseline, and lightweight 1D Temporal CNN training/evaluation pipeline (STEP 6.2.2).
 
 ### Planned Real-World Collection Protocol (Deferred)
 - Recruit multiple consenting adult participants across separate sessions, camera angles (`SIDE`, `THREE_QUARTER`, `FRONT`), movement speeds, clothing/backgrounds, natural tracking interruptions, and representative `unknown` movements.

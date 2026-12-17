@@ -1,0 +1,32 @@
+{
+  "featureSchemaVersion": "1.0.0",
+  "description": "Shared Python/TypeScript feature specification for temporal exercise recognition (STEP 6.2.2).",
+  "selectedKeyLandmarks": [
+    { "index": 11, "name": "left_shoulder" },
+    { "index": 12, "name": "right_shoulder" },
+    { "index": 13, "name": "left_elbow" },
+    { "index": 14, "name": "right_elbow" },
+    { "index": 15, "name": "left_wrist" },
+    { "index": 16, "name": "right_wrist" },
+    { "index": 23, "name": "left_hip" },
+    { "index": 24, "name": "right_hip" },
+    { "index": 25, "name": "left_knee" },
+    { "index": 26, "name": "right_knee" },
+    { "index": 27, "name": "left_ankle" },
+    { "index": 28, "name": "right_ankle" }
+  ],
+  "orderedJointKeys": ["L-Elb", "R-Elb", "L-Hip", "R-Hip", "L-Knee", "R-Knee"],
+  "normalization": {
+    "coordinateSpace": "pixel_aspect_corrected (x*W, y*H, z*W) with normalized_fallback when dimensions missing",
+    "anchor": "hip_midpoint (fallback shoulder_midpoint)",
+    "scale": "isotropic scalar torso_length (fallback shoulder_width)",
+    "depthNote": "Normalized Z preserves negative sign and is relative image-space depth, NOT metric meters."
+  },
+  "excludedLeakageFields": [
+    "participantId",
+    "recordingId",
+    "sessionId",
+    "label",
+    "diagnosticTrackerStage"
+  ]
+}

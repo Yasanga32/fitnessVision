@@ -1,0 +1,5 @@
+# Isolated ML training dependencies for STEP 6.2.2 (Python 3.12 compatible)
+# Install inside doc/exercise_recognition/.venv only — never into mobile/package.json
+numpy>=1.26.4,<2.2.0
+scikit-learn>=1.5.0,<1.7.0
+tensorflow>=2.16.1,<2.20.0
