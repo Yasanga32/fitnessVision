@@ -14,13 +14,14 @@ import {
   Typography,
 } from '../theme/designSystem';
 import type { WorkoutProgram } from '../types/program';
+import type { UserProfile } from '../types/profile';
 import type { WorkoutHistoryEntry, WorkoutSession } from '../types/workout';
 import {
   INITIAL_WORKOUT_PROGRAMS,
   programToExerciseConfigurations,
 } from '../workouts/workoutPrograms';
 import type { CreateWorkoutOptions } from '../workouts/workoutSessionManager';
-import { selectTodaysSuggestedProgram } from '../navigation/appNavigation';
+import { buildPersonalizedWorkoutSuggestions } from '../profile/profilePersonalization';
 import {
   aggregateWorkoutHistoryByPeriod,
   computeOverallWorkoutAnalytics,
@@ -31,6 +32,7 @@ import {
 } from '../workouts/workoutFormatting';
 
 interface HomeScreenProps {
+  profile?: UserProfile | null;
   history: readonly WorkoutHistoryEntry[];
   pendingRecovery: WorkoutSession | null;
   onQuickStartTrainer: () => void;
@@ -42,6 +44,7 @@ interface HomeScreenProps {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
+  profile = null,
   history,
   pendingRecovery,
   onQuickStartTrainer,
@@ -51,10 +54,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenWorkoutsTab,
   onOpenProgressTab,
 }) => {
-  const suggested = useMemo(
-    () => selectTodaysSuggestedProgram(INITIAL_WORKOUT_PROGRAMS),
-    [],
+  const suggestions = useMemo(
+    () =>
+      buildPersonalizedWorkoutSuggestions(
+        INITIAL_WORKOUT_PROGRAMS,
+        profile?.preferences ?? null,
+      ),
+    [profile?.preferences],
   );
+  const suggested = suggestions.primarySuggestion;
   const overall = useMemo(
     () => computeOverallWorkoutAnalytics(history),
     [history],
@@ -88,7 +96,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           fitness<Text style={styles.brandAccent}>Vision</Text>
         </Text>
         <Text style={styles.tagline}>
-          On-Device AI Home Workout Coach · 10 Tracked Exercises
+          {profile?.displayName
+            ? `Welcome back, ${profile.displayName} · Local AI Home Workout Coach`
+            : 'On-Device AI Home Workout Coach · 10 Tracked Exercises'}
         </Text>
       </View>
 
@@ -196,7 +206,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Text style={styles.linkText}>All 6 →</Text>
           </TouchableOpacity>
         </View>
-        {INITIAL_WORKOUT_PROGRAMS.slice(0, 3).map((prog) => (
+        {suggestions.compatiblePrograms.slice(0, 3).map((prog) => (
           <TouchableOpacity
             key={prog.id}
             style={styles.listCard}

@@ -19,6 +19,8 @@ import {
   ProgramEquipment,
   type WorkoutProgram,
 } from '../types/program';
+import type { UserProfile } from '../types/profile';
+import { getDefaultEquipmentFilterForProfile } from '../profile/profilePersonalization';
 import {
   INITIAL_WORKOUT_PROGRAMS,
   filterWorkoutPrograms,
@@ -27,6 +29,7 @@ import {
 import type { CreateWorkoutOptions } from '../workouts/workoutSessionManager';
 
 interface WorkoutsScreenProps {
+  profile?: UserProfile | null;
   onStartProgram: (options: CreateWorkoutOptions) => void;
   onOpenCustomWorkout: () => void;
   onOpenExerciseLibrary: () => void;
@@ -40,11 +43,14 @@ const EQUIPMENT_OPTIONS: readonly (ProgramEquipment | 'ALL')[] = [
 ];
 
 export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
+  profile = null,
   onStartProgram,
   onOpenCustomWorkout,
   onOpenExerciseLibrary,
 }) => {
-  const [equipment, setEquipment] = useState<ProgramEquipment | 'ALL'>('ALL');
+  const [equipment, setEquipment] = useState<ProgramEquipment | 'ALL'>(() =>
+    getDefaultEquipmentFilterForProfile(profile),
+  );
   const [difficulty, setDifficulty] = useState<ProgramDifficulty | 'ALL'>('ALL');
   const [expandedId, setExpandedId] = useState<string>(
     INITIAL_WORKOUT_PROGRAMS[0].id,
@@ -151,6 +157,13 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
                   <Text style={styles.cardTitle}>{program.name}</Text>
                   <Text style={styles.durationText}>
                     ~{program.estimatedDurationMin} min
+                    {profile &&
+                    Math.abs(
+                      program.estimatedDurationMin -
+                        profile.preferences.preferredDurationMin,
+                    ) <= 5
+                      ? ' · Preferred'
+                      : ''}
                   </Text>
                 </View>
                 <Text style={styles.metaText}>

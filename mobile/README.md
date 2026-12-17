@@ -195,6 +195,9 @@ For the end-to-end live workout performance analytics pipeline, durable persiste
 For the commercial dark-charcoal/lime UI design system, 5-tab navigation, exercise library, and camera lifecycle isolation (STEP 7.1), see:
 👉 [COMMERCIAL_UI_ARCHITECTURE.md](./COMMERCIAL_UI_ARCHITECTURE.md)
 
+For the 6-screen first-launch onboarding flow, local `UserProfileRepository`, and Home/Workouts personalization (STEP 7.2), see:
+👉 [USER_PROFILES_AND_ONBOARDING.md](./USER_PROFILES_AND_ONBOARDING.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

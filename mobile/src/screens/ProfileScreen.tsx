@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -14,14 +15,27 @@ import {
   TouchTarget,
   Typography,
 } from '../theme/designSystem';
+import {
+  ExperienceLevel,
+  FitnessGoal,
+  PREFERRED_DURATION_OPTIONS,
+  TrainingDay,
+  UserEquipmentOption,
+  type PreferredWorkoutDurationMin,
+  type UserProfile,
+} from '../types/profile';
 
 interface ProfileScreenProps {
+  profile: UserProfile | null;
   voiceEnabled: boolean;
   showSkeletonOverlay: boolean;
   showAngleLabels: boolean;
   storageBackendName: string;
   isPersistentStorage: boolean;
   historyCount: number;
+  onUpdateProfile: (patch: Partial<UserProfile>) => Promise<boolean>;
+  onResetPreferences: () => Promise<boolean>;
+  onRestartOnboarding: () => Promise<void>;
   onToggleVoice: () => void;
   onOpenVoiceSettings: () => void;
   onToggleSkeletonOverlay: (value: boolean) => void;
@@ -35,18 +49,43 @@ interface ProfileScreenProps {
  * transparent on-device privacy information. Zero fake sign-in or subscriptions.
  */
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
+  profile,
   voiceEnabled,
   showSkeletonOverlay,
   showAngleLabels,
   storageBackendName,
   isPersistentStorage,
   historyCount,
+  onUpdateProfile,
+  onResetPreferences,
+  onRestartOnboarding,
   onToggleVoice,
   onOpenVoiceSettings,
   onToggleSkeletonOverlay,
   onToggleAngleLabels,
   onOpenWorkoutHistory,
 }) => {
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState(profile?.displayName ?? '');
+
+  const prefs = profile?.preferences;
+
+  const handleSaveName = () => {
+    void onUpdateProfile({ displayName: draftName.trim() || null });
+    setEditing(false);
+  };
+
+  const toggleTrainingDay = (day: TrainingDay) => {
+    if (!prefs) return;
+    const current = prefs.preferredTrainingDays;
+    const next = current.includes(day)
+      ? current.filter((d) => d !== day)
+      : [...current, day];
+    void onUpdateProfile({
+      preferences: { ...prefs, preferredTrainingDays: next },
+    });
+  };
+
   return (
     <ScrollView
       style={styles.screen}
@@ -55,8 +94,206 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     >
       <Text style={styles.title}>Profile & Settings</Text>
       <Text style={styles.subtitle}>
-        Local device preferences · Accounts & cloud sync scheduled for later STEP 7
+        Local fitness profile · Cloud accounts & sync scheduled for STEP 7.3
       </Text>
+
+      {/* Local Fitness Profile */}
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <Text style={styles.cardHeading}>Local Fitness Profile</Text>
+          <TouchableOpacity
+            onPress={() => {
+              setDraftName(profile?.displayName ?? '');
+              setEditing((prev) => !prev);
+            }}
+          >
+            <Text style={styles.editLink}>{editing ? 'Close' : 'Edit Profile'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {editing ? (
+          <View style={styles.editBlock}>
+            <Text style={styles.rowTitle}>Display Name</Text>
+            <View style={styles.nameRow}>
+              <TextInput
+                style={styles.input}
+                value={draftName}
+                onChangeText={setDraftName}
+                placeholder="Optional display name"
+                placeholderTextColor={Colors.textMuted}
+                maxLength={40}
+              />
+              <TouchableOpacity style={styles.saveMiniBtn} onPress={handleSaveName}>
+                <Text style={styles.saveMiniText}>Save</Text>
+              </TouchableOpacity>
+            </View>
+
+            {prefs ? (
+              <>
+                <Text style={styles.rowTitle}>Fitness Goal</Text>
+                <View style={styles.chipWrap}>
+                  {Object.values(FitnessGoal).map((goal) => (
+                    <TouchableOpacity
+                      key={goal}
+                      style={[
+                        styles.chip,
+                        prefs.fitnessGoal === goal && styles.chipActive,
+                      ]}
+                      onPress={() =>
+                        void onUpdateProfile({
+                          preferences: { ...prefs, fitnessGoal: goal },
+                        })
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          prefs.fitnessGoal === goal && styles.chipTextActive,
+                        ]}
+                      >
+                        {goal.replace(/_/g, ' ')}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={styles.rowTitle}>Experience Level</Text>
+                <View style={styles.chipWrap}>
+                  {Object.values(ExperienceLevel).map((lvl) => (
+                    <TouchableOpacity
+                      key={lvl}
+                      style={[
+                        styles.chip,
+                        prefs.experienceLevel === lvl && styles.chipActive,
+                      ]}
+                      onPress={() =>
+                        void onUpdateProfile({
+                          preferences: { ...prefs, experienceLevel: lvl },
+                        })
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          prefs.experienceLevel === lvl && styles.chipTextActive,
+                        ]}
+                      >
+                        {lvl}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={styles.rowTitle}>Available Equipment</Text>
+                <View style={styles.chipWrap}>
+                  {Object.values(UserEquipmentOption).map((eq) => (
+                    <TouchableOpacity
+                      key={eq}
+                      style={[
+                        styles.chip,
+                        prefs.availableEquipment === eq && styles.chipActive,
+                      ]}
+                      onPress={() =>
+                        void onUpdateProfile({
+                          preferences: { ...prefs, availableEquipment: eq },
+                        })
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          prefs.availableEquipment === eq && styles.chipTextActive,
+                        ]}
+                      >
+                        {eq.replace(/_/g, ' ')}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={styles.rowTitle}>Preferred Duration</Text>
+                <View style={styles.chipWrap}>
+                  {PREFERRED_DURATION_OPTIONS.map(
+                    (mins: PreferredWorkoutDurationMin) => (
+                      <TouchableOpacity
+                        key={mins}
+                        style={[
+                          styles.chip,
+                          prefs.preferredDurationMin === mins && styles.chipActive,
+                        ]}
+                        onPress={() =>
+                          void onUpdateProfile({
+                            preferences: { ...prefs, preferredDurationMin: mins },
+                          })
+                        }
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            prefs.preferredDurationMin === mins &&
+                              styles.chipTextActive,
+                          ]}
+                        >
+                          {mins} min
+                        </Text>
+                      </TouchableOpacity>
+                    ),
+                  )}
+                </View>
+
+                <Text style={styles.rowTitle}>Training Days (Optional)</Text>
+                <View style={styles.chipWrap}>
+                  {Object.values(TrainingDay).map((day) => {
+                    const active = prefs.preferredTrainingDays.includes(day);
+                    return (
+                      <TouchableOpacity
+                        key={day}
+                        style={[styles.chip, active && styles.chipActive]}
+                        onPress={() => toggleTrainingDay(day)}
+                      >
+                        <Text
+                          style={[styles.chipText, active && styles.chipTextActive]}
+                        >
+                          {day}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
+          </View>
+        ) : (
+          <View style={{ gap: 4 }}>
+            <Text style={styles.rowTitle}>
+              {profile?.displayName ?? 'Local Athlete (No name set)'}
+            </Text>
+            {prefs ? (
+              <Text style={styles.rowSub}>
+                Goal: {prefs.fitnessGoal.replace(/_/g, ' ')} · Level:{' '}
+                {prefs.experienceLevel} · Equipment:{' '}
+                {prefs.availableEquipment.replace(/_/g, ' ')} ·{' '}
+                {prefs.preferredDurationMin} min
+              </Text>
+            ) : null}
+          </View>
+        )}
+
+        <View style={styles.profileActionsRow}>
+          <TouchableOpacity
+            style={styles.miniActionBtn}
+            onPress={() => void onResetPreferences()}
+          >
+            <Text style={styles.miniActionText}>Reset Preferences</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.miniActionBtn}
+            onPress={() => void onRestartOnboarding()}
+          >
+            <Text style={styles.miniActionText}>Restart Onboarding</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       {/* Voice Coaching */}
       <View style={styles.card}>
@@ -219,6 +456,84 @@ const styles = StyleSheet.create({
   actionRowText: {
     color: Colors.textPrimary,
     fontSize: Typography.bodySize,
+    fontWeight: '700',
+  },
+  editLink: {
+    color: Colors.accentLime,
+    fontSize: Typography.captionSize,
+    fontWeight: '700',
+  },
+  editBlock: {
+    gap: Spacing.sm,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  input: {
+    flex: 1,
+    backgroundColor: Colors.bgElevated,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    color: Colors.textPrimary,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+  },
+  saveMiniBtn: {
+    backgroundColor: Colors.accentLime,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.md,
+    justifyContent: 'center',
+  },
+  saveMiniText: {
+    color: Colors.textOnLime,
+    fontWeight: '800',
+    fontSize: Typography.captionSize,
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  chip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    backgroundColor: Colors.bgElevated,
+  },
+  chipActive: {
+    borderColor: Colors.accentLime,
+    backgroundColor: Colors.accentLimeSoft,
+  },
+  chipText: {
+    color: Colors.textSecondary,
+    fontSize: Typography.microSize,
+    fontWeight: '600',
+  },
+  chipTextActive: {
+    color: Colors.accentLime,
+    fontWeight: '700',
+  },
+  profileActionsRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  miniActionBtn: {
+    flex: 1,
+    minHeight: TouchTarget.minHeight,
+    backgroundColor: Colors.bgElevated,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  miniActionText: {
+    color: Colors.textPrimary,
+    fontSize: Typography.captionSize,
     fontWeight: '700',
   },
 });

@@ -24,6 +24,7 @@ import { useExerciseFeedback } from './src/hooks/useExerciseFeedback';
 import { useVoiceFeedback } from './src/hooks/useVoiceFeedback';
 import { useDatasetCollector } from './src/hooks/useDatasetCollector';
 import { useCameraReadiness } from './src/hooks/useCameraReadiness';
+import { useUserProfile } from './src/hooks/useUserProfile';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -60,6 +61,7 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { WorkoutsScreen } from './src/screens/WorkoutsScreen';
 import { ProgressScreen } from './src/screens/ProgressScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import {
   AppTab,
   evaluateTabTransition,
@@ -254,6 +256,11 @@ export default function App() {
     setIsRestingForReadiness(workout.session?.status === 'RESTING');
   }, [workout.session?.status]);
 
+  // Local User Profile & First-Launch Onboarding (STEP 7.2)
+  const userProfile = useUserProfile({
+    hasPendingWorkoutRecovery: workout.pendingRecovery !== null,
+  });
+
   // Real-Time Voice Feedback Infrastructure (STEP 6.1.7)
   const voice = useVoiceFeedback({
     exerciseId,
@@ -365,19 +372,22 @@ export default function App() {
     return () => subscription.remove();
   }, [resetPose, resetSmoother, resetInProgressRep]);
 
-  // Request camera permission ONLY when the user enters AI Trainer
+  // Request camera permission ONLY when the user enters AI Trainer (never during onboarding)
   useEffect(() => {
-    if (activeTab === AppTab.AI_TRAINER && !hasPermission) {
+    if (!userProfile.showOnboarding && activeTab === AppTab.AI_TRAINER && !hasPermission) {
       requestPermission();
     }
-  }, [activeTab, hasPermission, requestPermission]);
+  }, [userProfile.showOnboarding, activeTab, hasPermission, requestPermission]);
+
+  const isSessionProtected =
+    workout.isActiveSet || readiness.isSetupOverlayVisible;
 
   const handleSelectTab = useCallback(
     (targetTab: AppTab) => {
       const transition = evaluateTabTransition(
         activeTab,
         targetTab,
-        workout.isActiveSet,
+        isSessionProtected,
       );
       if (!transition.allowed) {
         setNavNotice(transition.blockedReason ?? null);
@@ -393,17 +403,18 @@ export default function App() {
     },
     [
       activeTab,
-      workout.isActiveSet,
+      isSessionProtected,
       resetPose,
       resetSmoother,
       resetInProgressRep,
     ],
   );
 
-  // Android hardware back-button handling with active-set protection
+  // Android hardware back-button handling with active-set & readiness protection
   useEffect(() => {
+    if (userProfile.showOnboarding) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      const back = resolveAndroidBackAction(activeTab, workout.isActiveSet);
+      const back = resolveAndroidBackAction(activeTab, isSessionProtected);
       if (back.blockedReason) {
         setNavNotice(back.blockedReason);
       } else {
@@ -415,7 +426,7 @@ export default function App() {
       return back.handled;
     });
     return () => sub.remove();
-  }, [activeTab, workout.isActiveSet]);
+  }, [userProfile.showOnboarding, activeTab, isSessionProtected]);
 
   const handleLaunchProgramToTrainer = useCallback(
     (options: CreateWorkoutOptions) => {
@@ -435,11 +446,13 @@ export default function App() {
     [handleSelectExercise],
   );
 
-  const cameraIsActive = shouldActivateCamera({
-    activeTab,
-    isAppForeground: isActive,
-    hasCameraPermission: hasPermission,
-  });
+  const cameraIsActive =
+    !userProfile.showOnboarding &&
+    shouldActivateCamera({
+      activeTab,
+      isAppForeground: isActive,
+      hasCameraPermission: hasPermission,
+    });
 
   // Switch between front and back camera and reset active tracking state
   const toggleCameraPosition = useCallback(() => {
@@ -762,12 +775,24 @@ export default function App() {
     );
   };
 
+  if (userProfile.showOnboarding) {
+    return (
+      <OnboardingScreen
+        initialProfile={userProfile.profile}
+        onSaveStep={userProfile.saveOnboardingStep}
+        onFinish={userProfile.completeOnboarding}
+        onSkip={userProfile.skipOnboarding}
+      />
+    );
+  }
+
   return (
     <SafeAreaView style={styles.appShell}>
       <StatusBar barStyle="light-content" backgroundColor="#0D0F12" />
       <View style={styles.screenArea}>
         {activeTab === AppTab.HOME ? (
           <HomeScreen
+            profile={userProfile.profile}
             history={workout.history}
             pendingRecovery={workout.pendingRecovery}
             onQuickStartTrainer={() => handleSelectTab(AppTab.AI_TRAINER)}
@@ -784,6 +809,7 @@ export default function App() {
           />
         ) : activeTab === AppTab.WORKOUTS ? (
           <WorkoutsScreen
+            profile={userProfile.profile}
             onStartProgram={handleLaunchProgramToTrainer}
             onOpenCustomWorkout={() => setShowWorkoutSetup(true)}
             onOpenExerciseLibrary={() => setShowExerciseLibrary(true)}
@@ -799,12 +825,16 @@ export default function App() {
           />
         ) : (
           <ProfileScreen
+            profile={userProfile.profile}
             voiceEnabled={voice.settings.enabled}
             showSkeletonOverlay={showSkeletonOverlay}
             showAngleLabels={showAngleLabels}
             storageBackendName={workout.storageInfo.backendName}
             isPersistentStorage={workout.storageInfo.isPersistent}
             historyCount={workout.history.length}
+            onUpdateProfile={userProfile.updateProfile}
+            onResetPreferences={userProfile.resetPreferences}
+            onRestartOnboarding={userProfile.restartOnboarding}
             onToggleVoice={voice.toggleVoiceEnabled}
             onOpenVoiceSettings={() => setShowVoiceSettings(true)}
             onToggleSkeletonOverlay={setShowSkeletonOverlay}
