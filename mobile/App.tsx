@@ -25,6 +25,8 @@ import { useVoiceFeedback } from './src/hooks/useVoiceFeedback';
 import { useDatasetCollector } from './src/hooks/useDatasetCollector';
 import { useCameraReadiness } from './src/hooks/useCameraReadiness';
 import { useUserProfile } from './src/hooks/useUserProfile';
+import { useAuth } from './src/hooks/useAuth';
+import { useCloudSync } from './src/hooks/useCloudSync';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -56,6 +58,7 @@ import { WorkoutSummaryModal } from './src/components/WorkoutSummaryModal';
 import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
 import { VoiceSettingsModal } from './src/components/VoiceSettingsModal';
 import { DatasetCollectionModal } from './src/components/DatasetCollectionModal';
+import { AuthModal, type AuthModalView } from './src/components/AuthModal';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { WorkoutsScreen } from './src/screens/WorkoutsScreen';
@@ -90,6 +93,8 @@ export default function App() {
   const [showWorkoutHistory, setShowWorkoutHistory] = useState<boolean>(false);
   const [showVoiceSettings, setShowVoiceSettings] = useState<boolean>(false);
   const [showDatasetModal, setShowDatasetModal] = useState<boolean>(false);
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [authModalView, setAuthModalView] = useState<AuthModalView>('SIGN_IN');
 
   // Select camera device based on active position ('front' | 'back')
   const device = useCameraDevice(cameraPosition);
@@ -260,6 +265,40 @@ export default function App() {
   const userProfile = useUserProfile({
     hasPendingWorkoutRecovery: workout.pendingRecovery !== null,
   });
+
+  // Authentication & Offline-First Cloud Sync (STEP 7.3 — optional, never blocks workouts)
+  const isSessionProtectedForAuth =
+    workout.isActiveSet || readiness.isSetupOverlayVisible;
+  const auth = useAuth({
+    isSessionProtected: isSessionProtectedForAuth,
+  });
+  const cloudSync = useCloudSync({
+    authState: auth.authState,
+    isSessionProtected: isSessionProtectedForAuth,
+    getValidAccessToken: auth.getValidAccessToken,
+  });
+
+  // Auto-open password reset modal if a valid recovery deep link arrives
+  useEffect(() => {
+    if (auth.pendingRecoveryToken) {
+      setAuthModalView('RESET_PASSWORD');
+      setShowAuthModal(true);
+    }
+  }, [auth.pendingRecoveryToken]);
+
+  // Queue newly saved completed workouts for background cloud sync (non-blocking)
+  const lastSyncedWorkoutIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const newest = workout.history[0];
+    if (
+      newest &&
+      workout.saveStatus === 'saved' &&
+      lastSyncedWorkoutIdRef.current !== newest.id
+    ) {
+      lastSyncedWorkoutIdRef.current = newest.id;
+      void cloudSync.syncWorkoutCompleted(newest);
+    }
+  }, [workout.history, workout.saveStatus, cloudSync.syncWorkoutCompleted]);
 
   // Real-Time Voice Feedback Infrastructure (STEP 6.1.7)
   const voice = useVoiceFeedback({
@@ -826,15 +865,42 @@ export default function App() {
         ) : (
           <ProfileScreen
             profile={userProfile.profile}
+            authState={auth.authState}
+            syncSnapshot={cloudSync.syncSnapshot}
             voiceEnabled={voice.settings.enabled}
             showSkeletonOverlay={showSkeletonOverlay}
             showAngleLabels={showAngleLabels}
             storageBackendName={workout.storageInfo.backendName}
             isPersistentStorage={workout.storageInfo.isPersistent}
             historyCount={workout.history.length}
-            onUpdateProfile={userProfile.updateProfile}
+            onUpdateProfile={async (patch) => {
+              const ok = await userProfile.updateProfile(patch);
+              if (ok && userProfile.profile) {
+                void cloudSync.syncProfileUpdate({
+                  ...userProfile.profile,
+                  ...patch,
+                  preferences: patch.preferences
+                    ? { ...userProfile.profile.preferences, ...patch.preferences }
+                    : userProfile.profile.preferences,
+                });
+              }
+              return ok;
+            }}
             onResetPreferences={userProfile.resetPreferences}
             onRestartOnboarding={userProfile.restartOnboarding}
+            onOpenAuthModal={(initialView) => {
+              setAuthModalView(initialView);
+              setShowAuthModal(true);
+            }}
+            onSignOut={async () => {
+              const res = await auth.signOut();
+              if (!res.ok && res.error) {
+                setNavNotice(res.error);
+              }
+            }}
+            onManualSync={async () => {
+              await cloudSync.triggerManualSync();
+            }}
             onToggleVoice={voice.toggleVoiceEnabled}
             onOpenVoiceSettings={() => setShowVoiceSettings(true)}
             onToggleSkeletonOverlay={setShowSkeletonOverlay}
@@ -895,6 +961,45 @@ export default function App() {
         onClose={() => setShowWorkoutHistory(false)}
         onDeleteEntry={(workoutId) => {
           void workout.deleteHistoryEntry(workoutId);
+          void cloudSync.syncWorkoutDeleted(workoutId);
+        }}
+      />
+
+      {/* Authentication, Migration & Account Deletion Modal (STEP 7.3) */}
+      <AuthModal
+        visible={showAuthModal}
+        initialView={authModalView}
+        authState={auth.authState}
+        localWorkoutCount={workout.history.length}
+        pendingRecoveryToken={auth.pendingRecoveryToken}
+        onClose={() => {
+          auth.dismissRecoveryToken();
+          setShowAuthModal(false);
+        }}
+        onSignIn={auth.signIn}
+        onSignUp={auth.signUp}
+        onRequestPasswordReset={auth.requestPasswordReset}
+        onCompletePasswordReset={auth.completePasswordReset}
+        onDeleteAccount={async (currentPassword) => {
+          const prevAccountId = auth.authState.user?.id ?? null;
+          const res = await auth.deleteAccount(currentPassword);
+          if (res.ok && prevAccountId) {
+            await cloudSync.clearDeletedAccountSyncState(prevAccountId);
+            await userProfile.updateProfile({ accountId: null });
+          }
+          return res;
+        }}
+        onContinueAsGuest={auth.continueAsGuest}
+        onConfirmMigration={async (includeWorkoutHistory) => {
+          if (!userProfile.profile) return;
+          const summary = await cloudSync.migrateGuestData({
+            localProfile: userProfile.profile,
+            localWorkouts: workout.history,
+            includeWorkoutHistory,
+          });
+          if (summary) {
+            await userProfile.updateProfile(summary.resolvedProfile);
+          }
         }}
       />
 

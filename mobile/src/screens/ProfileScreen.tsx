@@ -24,9 +24,13 @@ import {
   type PreferredWorkoutDurationMin,
   type UserProfile,
 } from '../types/profile';
+import { AuthMode, type AuthState } from '../types/auth';
+import type { SyncStateSnapshot } from '../types/sync';
 
 interface ProfileScreenProps {
   profile: UserProfile | null;
+  authState: AuthState;
+  syncSnapshot: SyncStateSnapshot;
   voiceEnabled: boolean;
   showSkeletonOverlay: boolean;
   showAngleLabels: boolean;
@@ -36,6 +40,9 @@ interface ProfileScreenProps {
   onUpdateProfile: (patch: Partial<UserProfile>) => Promise<boolean>;
   onResetPreferences: () => Promise<boolean>;
   onRestartOnboarding: () => Promise<void>;
+  onOpenAuthModal: (initialView: 'SIGN_IN' | 'REGISTER' | 'DELETE_ACCOUNT') => void;
+  onSignOut: () => Promise<void>;
+  onManualSync: () => Promise<void>;
   onToggleVoice: () => void;
   onOpenVoiceSettings: () => void;
   onToggleSkeletonOverlay: (value: boolean) => void;
@@ -50,6 +57,8 @@ interface ProfileScreenProps {
  */
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   profile,
+  authState,
+  syncSnapshot,
   voiceEnabled,
   showSkeletonOverlay,
   showAngleLabels,
@@ -59,6 +68,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onUpdateProfile,
   onResetPreferences,
   onRestartOnboarding,
+  onOpenAuthModal,
+  onSignOut,
+  onManualSync,
   onToggleVoice,
   onOpenVoiceSettings,
   onToggleSkeletonOverlay,
@@ -94,8 +106,90 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     >
       <Text style={styles.title}>Profile & Settings</Text>
       <Text style={styles.subtitle}>
-        Local fitness profile · Cloud accounts & sync scheduled for STEP 7.3
+        {authState.mode === AuthMode.AUTHENTICATED
+          ? `Signed in · ${authState.user?.email ?? 'Cloud Account'}`
+          : 'Guest Mode · Offline-first local storage'}
       </Text>
+
+      {/* Account & Cloud Sync (STEP 7.3) */}
+      <View style={styles.card}>
+        <Text style={styles.cardHeading}>Account & Cloud Sync</Text>
+        {authState.mode === AuthMode.AUTHENTICATED && authState.user ? (
+          <View style={{ gap: 8 }}>
+            <Text style={styles.rowTitle}>{authState.user.email}</Text>
+            <Text style={styles.rowSub}>
+              Email:{' '}
+              {authState.user.emailVerified
+                ? 'Verified'
+                : 'Verification pending'}{' '}
+              · Sync: {syncSnapshot.status}
+              {syncSnapshot.pendingCount > 0
+                ? ` (${syncSnapshot.pendingCount} pending)`
+                : ''}
+            </Text>
+            {syncSnapshot.lastSyncedAtMs ? (
+              <Text style={styles.rowSub}>
+                Last synced:{' '}
+                {new Date(syncSnapshot.lastSyncedAtMs).toLocaleString()}
+              </Text>
+            ) : null}
+            {syncSnapshot.lastError ? (
+              <Text style={[styles.rowSub, { color: '#FF8A80' }]}>
+                Sync notice: {syncSnapshot.lastError}
+              </Text>
+            ) : null}
+            <View style={styles.profileActionsRow}>
+              <TouchableOpacity
+                style={styles.miniActionBtn}
+                onPress={() => void onManualSync()}
+              >
+                <Text style={styles.miniActionText}>Sync Now</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.miniActionBtn}
+                onPress={() => void onSignOut()}
+              >
+                <Text style={styles.miniActionText}>Sign Out</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              onPress={() => onOpenAuthModal('DELETE_ACCOUNT')}
+            >
+              <Text style={[styles.editLink, { color: '#FF8A80' }]}>
+                Delete Cloud Account
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            <Text style={styles.rowTitle}>Guest Mode Active</Text>
+            <Text style={styles.rowSub}>
+              {authState.isConfigured
+                ? 'Sign in or create an account to back up your profile and completed workout history.'
+                : 'Cloud backend is not configured. All tracking and workout history remain 100% functional locally.'}
+            </Text>
+            {authState.lastError ? (
+              <Text style={[styles.rowSub, { color: '#FF8A80' }]}>
+                {authState.lastError}
+              </Text>
+            ) : null}
+            <View style={styles.profileActionsRow}>
+              <TouchableOpacity
+                style={styles.miniActionBtn}
+                onPress={() => onOpenAuthModal('SIGN_IN')}
+              >
+                <Text style={styles.miniActionText}>Sign In</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.miniActionBtn}
+                onPress={() => onOpenAuthModal('REGISTER')}
+              >
+                <Text style={styles.miniActionText}>Create Account</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
 
       {/* Local Fitness Profile */}
       <View style={styles.card}>

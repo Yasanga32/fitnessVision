@@ -2,6 +2,7 @@
   "expo": {
     "name": "fitnessVision",
     "slug": "fitness-vision",
+    "scheme": "fitnessvision",
     "version": "1.0.0",
     "orientation": "portrait",
     "newArchEnabled": true,

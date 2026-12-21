@@ -228,6 +228,8 @@ export class UserProfileRepository implements IUserProfileRepository {
       const now = this.clock();
       const updated: UserProfile = {
         ...base,
+        accountId:
+          patch.accountId !== undefined ? patch.accountId : base.accountId,
         displayName:
           patch.displayName !== undefined
             ? sanitizeDisplayName(patch.displayName)

@@ -198,6 +198,9 @@ For the commercial dark-charcoal/lime UI design system, 5-tab navigation, exerci
 For the 6-screen first-launch onboarding flow, local `UserProfileRepository`, and Home/Workouts personalization (STEP 7.2), see:
 👉 [USER_PROFILES_AND_ONBOARDING.md](./USER_PROFILES_AND_ONBOARDING.md)
 
+For the offline-first Supabase authentication, SQL schema/RLS policies, and cloud sync architecture (STEP 7.3), see:
+👉 [AUTHENTICATION_AND_CLOUD_SYNC.md](./AUTHENTICATION_AND_CLOUD_SYNC.md) and [SUPABASE_SETUP.md](./SUPABASE_SETUP.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol
