@@ -212,6 +212,12 @@ export interface RecommendationStateEnvelope {
   updatedAtMs: number;
   preferences: RecommendationPreferences;
   activePlan: WeeklyTrainingPlan | null;
+  /**
+   * Minimal versioned historical weekly goal snapshots (`weekStartIso` -> `daysPerWeek`).
+   * Preserves the training goal that applied to each recorded week so later
+   * preference changes never retroactively rewrite historical adherence/streaks.
+   */
+  weeklyGoalSnapshots?: Record<string, number>;
   feedbackHistory: UserTrainingFeedback[];
   acceptedProgressionIds: string[];
   dismissedProgramIds: string[];

@@ -26,7 +26,10 @@ import {
   type UserTrainingFeedback,
 } from '../recommendations/recommendationTypes';
 import { generateRecommendations } from '../recommendations/recommendationEngine';
-import { substituteWeeklyPlanDay } from '../recommendations/trainingPlanGenerator';
+import {
+  getWeekStartIso,
+  substituteWeeklyPlanDay,
+} from '../recommendations/trainingPlanGenerator';
 import {
   createDefaultRecommendationEnvelope,
   RecommendationRepository,
@@ -44,6 +47,7 @@ export interface UseRecommendationsParams {
 export interface UseRecommendationsResult {
   result: RecommendationResult;
   preferences: RecommendationPreferences;
+  weeklyGoalSnapshots: Readonly<Record<string, number>>;
   feedbackHistory: readonly UserTrainingFeedback[];
   isHydrated: boolean;
   recordFeedback: (feedback: {
@@ -207,9 +211,17 @@ export function useRecommendations(
     async (patch: Partial<RecommendationPreferences>): Promise<boolean> => {
       if (isSessionProtected) return false;
       setForceRegenCounter((c) => c + 1);
+      const nextPrefs = { ...envelope.preferences, ...patch };
+      const currentWeekIso = getWeekStartIso(Date.now());
+      // Record ONLY the current week's goal snapshot — never overwrite past weeks
+      const nextSnapshots = {
+        ...(envelope.weeklyGoalSnapshots ?? {}),
+        [currentWeekIso]: nextPrefs.daysPerWeek,
+      };
       return persistEnvelope({
         ...envelope,
-        preferences: { ...envelope.preferences, ...patch },
+        preferences: nextPrefs,
+        weeklyGoalSnapshots: nextSnapshots,
         activePlan: null,
       });
     },
@@ -292,6 +304,7 @@ export function useRecommendations(
   return {
     result,
     preferences: envelope.preferences,
+    weeklyGoalSnapshots: envelope.weeklyGoalSnapshots ?? {},
     feedbackHistory: envelope.feedbackHistory,
     isHydrated,
     recordFeedback,

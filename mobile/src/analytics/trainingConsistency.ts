@@ -32,9 +32,16 @@ function parseWeekKeyToEpochDay(weekKey: string): number {
 export function computeTrainingConsistency(params: {
   completedWorkouts: readonly WorkoutHistoryEntry[];
   targetDaysPerWeek: number;
+  /**
+   * Optional historical weekly goal snapshots (`weekStartIso` -> `daysPerWeek`).
+   * When provided, past weeks are evaluated ONLY against their recorded snapshot
+   * and past weeks lacking a snapshot are treated as unverified rather than
+   * retroactively judged by the user's current `targetDaysPerWeek`.
+   */
+  historicalWeeklyGoals?: Readonly<Record<string, number>>;
   nowMs: number;
 }): TrainingConsistencySummary {
-  const { completedWorkouts, nowMs } = params;
+  const { completedWorkouts, historicalWeeklyGoals, nowMs } = params;
   const targetDaysPerWeek = Math.max(1, Math.min(6, Math.floor(params.targetDaysPerWeek || 3)));
 
   const valid = completedWorkouts.filter((w) => w.summary.status === 'COMPLETED');
@@ -46,35 +53,56 @@ export function computeTrainingConsistency(params: {
     (b) => b.periodKey === currentWeekKey,
   );
   const currentWeekWorkouts = currentWeekBucket?.workoutCount ?? 0;
-  const currentWeekGoalMet = currentWeekWorkouts >= targetDaysPerWeek;
+  const currentWeekTarget =
+    historicalWeeklyGoals && historicalWeeklyGoals[currentWeekKey] !== undefined
+      ? historicalWeeklyGoals[currentWeekKey]
+      : targetDaysPerWeek;
+  const currentWeekGoalMet = currentWeekWorkouts >= currentWeekTarget;
 
-  const weeksMeetingGoalCount = weeklyBuckets.filter(
-    (b) => b.workoutCount >= targetDaysPerWeek,
-  ).length;
+  let unverifiedHistoricalWeeksCount = 0;
+  const isWeekGoalMet = (weekKey: string, workoutCount: number): boolean => {
+    if (weekKey === currentWeekKey) {
+      return workoutCount >= currentWeekTarget;
+    }
+    if (historicalWeeklyGoals !== undefined) {
+      const recordedGoal = historicalWeeklyGoals[weekKey];
+      if (recordedGoal === undefined) {
+        unverifiedHistoricalWeeksCount += 1;
+        return false; // Never retroactively apply current goal to unverified past weeks
+      }
+      return workoutCount >= recordedGoal;
+    }
+    return workoutCount >= targetDaysPerWeek;
+  };
 
-  // Weekly goal-adherence streak (consecutive weeks meeting targetDaysPerWeek)
+  const metWeekKeys: string[] = [];
+  for (const b of weeklyBuckets) {
+    if (isWeekGoalMet(b.periodKey, b.workoutCount)) {
+      metWeekKeys.push(b.periodKey);
+    }
+  }
+  const weeksMeetingGoalCount = metWeekKeys.length;
+
+  // Weekly goal-adherence streak (consecutive weeks meeting their applicable goal)
   let weeklyGoalStreakWeeks = 0;
-  if (weeklyBuckets.length > 0) {
-    const meetingWeeks = weeklyBuckets
-      .filter((b) => b.workoutCount >= targetDaysPerWeek)
-      .map((b) => parseWeekKeyToEpochDay(b.periodKey))
+  if (metWeekKeys.length > 0) {
+    const meetingWeeks = metWeekKeys
+      .map((k) => parseWeekKeyToEpochDay(k))
       .sort((a, b) => a - b);
 
-    if (meetingWeeks.length > 0) {
-      const currentWeekEpoch = parseWeekKeyToEpochDay(currentWeekKey);
-      const lastMetEpoch = meetingWeeks[meetingWeeks.length - 1];
-      // Active if current week or immediately preceding week met the goal
-      if (
-        currentWeekEpoch - lastMetEpoch === 0 ||
-        currentWeekEpoch - lastMetEpoch === 7
-      ) {
-        weeklyGoalStreakWeeks = 1;
-        for (let i = meetingWeeks.length - 2; i >= 0; i -= 1) {
-          if (meetingWeeks[i + 1] - meetingWeeks[i] === 7) {
-            weeklyGoalStreakWeeks += 1;
-          } else {
-            break;
-          }
+    const currentWeekEpoch = parseWeekKeyToEpochDay(currentWeekKey);
+    const lastMetEpoch = meetingWeeks[meetingWeeks.length - 1];
+    // Active if current week or immediately preceding week met its goal
+    if (
+      currentWeekEpoch - lastMetEpoch === 0 ||
+      currentWeekEpoch - lastMetEpoch === 7
+    ) {
+      weeklyGoalStreakWeeks = 1;
+      for (let i = meetingWeeks.length - 2; i >= 0; i -= 1) {
+        if (meetingWeeks[i + 1] - meetingWeeks[i] === 7) {
+          weeklyGoalStreakWeeks += 1;
+        } else {
+          break;
         }
       }
     }
@@ -90,11 +118,12 @@ export function computeTrainingConsistency(params: {
     workoutsPerWeekAverage,
     weeklyBuckets,
     dailyStreaks,
-    targetDaysPerWeek,
+    targetDaysPerWeek: currentWeekTarget,
     currentWeekWorkouts,
     currentWeekGoalMet,
     weeksMeetingGoalCount,
     totalTrackedWeeks: weeklyBuckets.length,
+    unverifiedHistoricalWeeksCount,
     weeklyGoalStreakWeeks,
   };
 }

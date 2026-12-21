@@ -213,6 +213,9 @@ For the offline deterministic rule-based fitnessVision Coach, safety policy, dai
 For the offline gamification system, XP/level rules, 15 achievements, weekly challenges, and milestone celebrations (STEP 7.7), see:
 👉 [GAMIFICATION_AND_ACHIEVEMENTS.md](./GAMIFICATION_AND_ACHIEVEMENTS.md)
 
+For the account-isolated local notifications, workout reminders, and historical weekly goal snapshots (STEP 7.8), see:
+👉 [NOTIFICATIONS_AND_REMINDERS.md](./NOTIFICATIONS_AND_REMINDERS.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

@@ -151,7 +151,9 @@ export interface TrainingConsistencySummary {
   currentWeekGoalMet: boolean;
   weeksMeetingGoalCount: number;
   totalTrackedWeeks: number;
-  /** Consecutive weeks meeting `targetDaysPerWeek` (reusable for STEP 7.7 gamification). */
+  /** Number of historical weeks without a recorded goal snapshot (marked unverified). */
+  unverifiedHistoricalWeeksCount?: number;
+  /** Consecutive weeks meeting their applicable weekly goal (reusable for STEP 7.7 gamification). */
   weeklyGoalStreakWeeks: number;
 }
 

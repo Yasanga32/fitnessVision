@@ -128,6 +128,21 @@ function sanitizeStringList(raw: unknown): string[] {
   );
 }
 
+function sanitizeGoalSnapshots(raw: unknown): Record<string, number> {
+  if (!isRecord(raw)) return {};
+  const clean: Record<string, number> = {};
+  for (const [weekIso, val] of Object.entries(raw)) {
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(weekIso) &&
+      typeof val === 'number' &&
+      Number.isFinite(val)
+    ) {
+      clean[weekIso] = Math.max(1, Math.min(6, Math.floor(val)));
+    }
+  }
+  return clean;
+}
+
 export function createDefaultRecommendationEnvelope(
   nowMs: number = Date.now(),
 ): RecommendationStateEnvelope {
@@ -139,6 +154,7 @@ export function createDefaultRecommendationEnvelope(
       preferredTrainingDays: [],
     },
     activePlan: null,
+    weeklyGoalSnapshots: {},
     feedbackHistory: [],
     acceptedProgressionIds: [],
     dismissedProgramIds: [],
@@ -237,6 +253,7 @@ export class RecommendationRepository {
               : this.clock(),
           preferences: sanitizePreferences(parsed.preferences),
           activePlan,
+          weeklyGoalSnapshots: sanitizeGoalSnapshots(parsed.weeklyGoalSnapshots),
           feedbackHistory: sanitizeFeedback(parsed.feedbackHistory),
           acceptedProgressionIds: sanitizeStringList(parsed.acceptedProgressionIds),
           dismissedProgramIds: sanitizeStringList(parsed.dismissedProgramIds),
@@ -266,6 +283,7 @@ export class RecommendationRepository {
         schemaVersion: RECOMMENDATION_SCHEMA_VERSION,
         updatedAtMs: this.clock(),
         preferences: sanitizePreferences(nextState.preferences),
+        weeklyGoalSnapshots: sanitizeGoalSnapshots(nextState.weeklyGoalSnapshots),
         feedbackHistory: sanitizeFeedback(nextState.feedbackHistory),
         acceptedProgressionIds: sanitizeStringList(
           nextState.acceptedProgressionIds,

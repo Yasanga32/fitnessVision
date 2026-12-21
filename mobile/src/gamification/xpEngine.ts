@@ -41,9 +41,16 @@ export function computeDeterministicXPEvents(params: {
   personalRecords: readonly PersonalRecord[];
   consistency: TrainingConsistencySummary;
   weeklyChallenges: readonly WeeklyChallenge[];
+  /** Optional historical weekly goal snapshots; when provided, unverified past weeks do not earn retroactive XP. */
+  historicalWeeklyGoals?: Readonly<Record<string, number>>;
 }): { events: XPEvent[]; totalXp: number } {
-  const { completedWorkouts, personalRecords, consistency, weeklyChallenges } =
-    params;
+  const {
+    completedWorkouts,
+    personalRecords,
+    consistency,
+    weeklyChallenges,
+    historicalWeeklyGoals,
+  } = params;
 
   const eventsById = new Map<string, XPEvent>();
 
@@ -109,9 +116,16 @@ export function computeDeterministicXPEvents(params: {
     });
   }
 
-  // 3. Weekly training goal completions
+  // 3. Weekly training goal completions (respecting historical weekly goal snapshots)
   for (const bucket of consistency.weeklyBuckets) {
-    if (bucket.workoutCount >= consistency.targetDaysPerWeek) {
+    const applicableTarget =
+      historicalWeeklyGoals !== undefined
+        ? historicalWeeklyGoals[bucket.periodKey]
+        : consistency.targetDaysPerWeek;
+    if (
+      applicableTarget !== undefined &&
+      bucket.workoutCount >= applicableTarget
+    ) {
       const id = `xp_weekly_goal_${bucket.periodKey}`;
       const [y, m, d] = bucket.periodKey.split('-').map(Number);
       const awardedAtMs = new Date(y, m - 1, d + 6, 12, 0, 0).getTime();

@@ -30,6 +30,7 @@ import { useCloudSync } from './src/hooks/useCloudSync';
 import { useRecommendations } from './src/hooks/useRecommendations';
 import { useFitnessCoach } from './src/hooks/useFitnessCoach';
 import { useGamification } from './src/hooks/useGamification';
+import { useNotifications } from './src/hooks/useNotifications';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -333,6 +334,24 @@ export default function App() {
     feedbackHistory: recommendations.feedbackHistory,
     targetDaysPerWeek: recommendations.preferences.daysPerWeek,
     isSessionProtected: isSessionProtectedForAuth,
+  });
+
+  // Account-Isolated Local Notifications & Reminders (STEP 7.8 — disabled by default)
+  const notifications = useNotifications({
+    accountId: activeAccountId,
+    weeklyPlan: recommendations.result.weeklyPlan,
+    completedWorkouts: workout.history,
+    recovery: recommendations.result.recovery,
+    currentWeekGoalMet:
+      recommendations.result.weeklyPlan.completedCount >=
+      recommendations.result.weeklyPlan.daysPerWeek,
+    isSessionProtected: isSessionProtectedForAuth,
+    hasPendingWorkoutRecovery: workout.pendingRecovery !== null,
+    onNavigateFromNotification: (targetTab) => {
+      if (targetTab === 'WORKOUTS') setActiveTab(AppTab.WORKOUTS);
+      else if (targetTab === 'PROGRESS') setActiveTab(AppTab.PROGRESS);
+      else setActiveTab(AppTab.HOME);
+    },
   });
 
   const activeLiveCue = useMemo(
@@ -1053,6 +1072,10 @@ export default function App() {
             recommendationPreferences={recommendations.preferences}
             coachPreferences={coach.preferences}
             gamificationPreferences={gamification.preferences}
+            notificationPreferences={notifications.preferences}
+            notificationPermission={notifications.permissionStatus}
+            nextScheduledReminder={notifications.nextScheduledPreview}
+            notificationNotice={notifications.lastNotice}
             voiceEnabled={voice.settings.enabled}
             showSkeletonOverlay={showSkeletonOverlay}
             showAngleLabels={showAngleLabels}
@@ -1080,6 +1103,9 @@ export default function App() {
             onClearCoachHistory={coach.clearConversation}
             onToggleGamification={gamification.setGamificationEnabled}
             onToggleCelebrations={gamification.setCelebrationsEnabled}
+            onToggleNotifications={notifications.setNotificationsEnabled}
+            onUpdateNotificationPreferences={notifications.updatePreferences}
+            onSendTestNotification={notifications.sendTestNotification}
             onOpenAuthModal={(initialView) => {
               setAuthModalView(initialView);
               setShowAuthModal(true);

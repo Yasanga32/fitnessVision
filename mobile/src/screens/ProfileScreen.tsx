@@ -29,6 +29,11 @@ import type { SyncStateSnapshot } from '../types/sync';
 import type { RecommendationPreferences } from '../recommendations/recommendationTypes';
 import type { CoachPreferences } from '../coach/coachTypes';
 import type { GamificationPreferences } from '../gamification/gamificationTypes';
+import type {
+  NotificationPermissionStatus,
+  NotificationPreferences,
+  PlannedLocalNotification,
+} from '../notifications/notificationTypes';
 
 interface ProfileScreenProps {
   profile: UserProfile | null;
@@ -37,6 +42,10 @@ interface ProfileScreenProps {
   recommendationPreferences?: RecommendationPreferences;
   coachPreferences?: CoachPreferences;
   gamificationPreferences?: GamificationPreferences;
+  notificationPreferences?: NotificationPreferences;
+  notificationPermission?: NotificationPermissionStatus;
+  nextScheduledReminder?: PlannedLocalNotification | null;
+  notificationNotice?: string | null;
   voiceEnabled: boolean;
   showSkeletonOverlay: boolean;
   showAngleLabels: boolean;
@@ -54,6 +63,11 @@ interface ProfileScreenProps {
   onClearCoachHistory?: () => Promise<void>;
   onToggleGamification?: (enabled: boolean) => Promise<void>;
   onToggleCelebrations?: (enabled: boolean) => Promise<void>;
+  onToggleNotifications?: (enabled: boolean) => Promise<void>;
+  onUpdateNotificationPreferences?: (
+    patch: Partial<NotificationPreferences>,
+  ) => Promise<void>;
+  onSendTestNotification?: () => Promise<void>;
   onOpenAuthModal: (initialView: 'SIGN_IN' | 'REGISTER' | 'DELETE_ACCOUNT') => void;
   onSignOut: () => Promise<void>;
   onManualSync: () => Promise<void>;
@@ -76,6 +90,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   recommendationPreferences,
   coachPreferences,
   gamificationPreferences,
+  notificationPreferences,
+  notificationPermission,
+  nextScheduledReminder = null,
+  notificationNotice = null,
   voiceEnabled,
   showSkeletonOverlay,
   showAngleLabels,
@@ -91,6 +109,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onClearCoachHistory,
   onToggleGamification,
   onToggleCelebrations,
+  onToggleNotifications,
+  onUpdateNotificationPreferences,
+  onSendTestNotification,
   onOpenAuthModal,
   onSignOut,
   onManualSync,
@@ -472,6 +493,159 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 Reset Personalized Plan (Keeps History)
               </Text>
             </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* Notifications & Local Reminders (STEP 7.8) */}
+      {notificationPreferences &&
+      onToggleNotifications &&
+      onUpdateNotificationPreferences ? (
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>Notifications & Reminders</Text>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Enable Local Reminders</Text>
+              <Text style={styles.rowSub}>
+                Permission: {notificationPermission ?? 'UNDETERMINED'} · Local
+                only (no push servers)
+              </Text>
+            </View>
+            <Switch
+              value={notificationPreferences.enabled}
+              onValueChange={(val) => void onToggleNotifications(val)}
+              trackColor={{ false: '#333A42', true: Colors.accentLime }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {notificationNotice ? (
+            <Text style={[styles.rowSub, { color: Colors.accentLime }]}>
+              {notificationNotice}
+            </Text>
+          ) : null}
+
+          {notificationPreferences.enabled ? (
+            <View style={{ gap: 8 }}>
+              <View style={styles.row}>
+                <Text style={styles.rowSub}>Workout Reminders</Text>
+                <Switch
+                  value={notificationPreferences.workoutRemindersEnabled}
+                  onValueChange={(val) =>
+                    void onUpdateNotificationPreferences({
+                      workoutRemindersEnabled: val,
+                    })
+                  }
+                  trackColor={{ false: '#333A42', true: Colors.accentLime }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.rowSub}>Rest & Recovery Reminders</Text>
+                <Switch
+                  value={notificationPreferences.recoveryRemindersEnabled}
+                  onValueChange={(val) =>
+                    void onUpdateNotificationPreferences({
+                      recoveryRemindersEnabled: val,
+                    })
+                  }
+                  trackColor={{ false: '#333A42', true: Colors.accentLime }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.rowSub}>Weekly Summary Ready</Text>
+                <Switch
+                  value={notificationPreferences.weeklySummaryEnabled}
+                  onValueChange={(val) =>
+                    void onUpdateNotificationPreferences({
+                      weeklySummaryEnabled: val,
+                    })
+                  }
+                  trackColor={{ false: '#333A42', true: Colors.accentLime }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.rowSub}>Achievement Notifications</Text>
+                <Switch
+                  value={notificationPreferences.achievementNotificationsEnabled}
+                  onValueChange={(val) =>
+                    void onUpdateNotificationPreferences({
+                      achievementNotificationsEnabled: val,
+                    })
+                  }
+                  trackColor={{ false: '#333A42', true: Colors.accentLime }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.rowSub}>Quiet Hours (22:00 – 07:00)</Text>
+                <Switch
+                  value={notificationPreferences.quietHours.enabled}
+                  onValueChange={(val) =>
+                    void onUpdateNotificationPreferences({
+                      quietHours: {
+                        ...notificationPreferences.quietHours,
+                        enabled: val,
+                      },
+                    })
+                  }
+                  trackColor={{ false: '#333A42', true: Colors.accentLime }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
+              <Text style={styles.rowTitle}>Preferred Reminder Time</Text>
+              <View style={styles.chipWrap}>
+                {[7, 12, 18, 20].map((hr) => {
+                  const active = notificationPreferences.reminderHour === hr;
+                  return (
+                    <TouchableOpacity
+                      key={hr}
+                      style={[styles.chip, active && styles.chipActive]}
+                      onPress={() =>
+                        void onUpdateNotificationPreferences({
+                          reminderHour: hr,
+                          reminderMinute: 0,
+                        })
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          active && styles.chipTextActive,
+                        ]}
+                      >
+                        {String(hr).padStart(2, '0')}:00
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {nextScheduledReminder ? (
+                <Text style={styles.rowSub}>
+                  Next scheduled: {nextScheduledReminder.title} (
+                  {new Date(nextScheduledReminder.triggerAtMs).toLocaleString()})
+                </Text>
+              ) : (
+                <Text style={styles.rowSub}>
+                  No upcoming reminders scheduled for the current week.
+                </Text>
+              )}
+
+              {onSendTestNotification ? (
+                <TouchableOpacity
+                  style={styles.miniActionBtn}
+                  onPress={() => void onSendTestNotification()}
+                >
+                  <Text style={styles.miniActionText}>
+                    Send Test Notification
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           ) : null}
         </View>
       ) : null}
