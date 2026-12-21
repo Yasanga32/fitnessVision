@@ -34,11 +34,13 @@ import type {
   NotificationPreferences,
   PlannedLocalNotification,
 } from '../notifications/notificationTypes';
+import type { SubscriptionEntitlement } from '../subscriptions/subscriptionTypes';
 
 interface ProfileScreenProps {
   profile: UserProfile | null;
   authState: AuthState;
   syncSnapshot: SyncStateSnapshot;
+  subscriptionEntitlement?: SubscriptionEntitlement;
   recommendationPreferences?: RecommendationPreferences;
   coachPreferences?: CoachPreferences;
   gamificationPreferences?: GamificationPreferences;
@@ -68,6 +70,8 @@ interface ProfileScreenProps {
     patch: Partial<NotificationPreferences>,
   ) => Promise<void>;
   onSendTestNotification?: () => Promise<void>;
+  onOpenSubscriptionModal?: () => void;
+  onRestorePurchases?: () => Promise<void>;
   onOpenAuthModal: (initialView: 'SIGN_IN' | 'REGISTER' | 'DELETE_ACCOUNT') => void;
   onSignOut: () => Promise<void>;
   onManualSync: () => Promise<void>;
@@ -87,6 +91,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   profile,
   authState,
   syncSnapshot,
+  subscriptionEntitlement,
   recommendationPreferences,
   coachPreferences,
   gamificationPreferences,
@@ -112,6 +117,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onToggleNotifications,
   onUpdateNotificationPreferences,
   onSendTestNotification,
+  onOpenSubscriptionModal,
+  onRestorePurchases,
   onOpenAuthModal,
   onSignOut,
   onManualSync,
@@ -494,6 +501,38 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </Text>
             </TouchableOpacity>
           ) : null}
+        </View>
+      ) : null}
+
+      {/* Membership & Subscription (STEP 7.9) */}
+      {subscriptionEntitlement && onOpenSubscriptionModal ? (
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>Membership & Subscription</Text>
+          <Text style={styles.rowTitle}>
+            Plan: {subscriptionEntitlement.plan.replace(/_/g, ' ')} (
+            {subscriptionEntitlement.status.replace(/_/g, ' ')})
+          </Text>
+          <Text style={styles.rowSub}>
+            All 10 exercise trackers, safety warnings, privacy controls, and
+            personal records are always free. Store subscriptions are managed
+            separately by Google Play / Apple App Store.
+          </Text>
+          <View style={styles.profileActionsRow}>
+            <TouchableOpacity
+              style={styles.miniActionBtn}
+              onPress={onOpenSubscriptionModal}
+            >
+              <Text style={styles.miniActionText}>View PRO Plans</Text>
+            </TouchableOpacity>
+            {onRestorePurchases ? (
+              <TouchableOpacity
+                style={styles.miniActionBtn}
+                onPress={() => void onRestorePurchases()}
+              >
+                <Text style={styles.miniActionText}>Restore Purchases</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         </View>
       ) : null}
 

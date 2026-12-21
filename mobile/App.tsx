@@ -31,6 +31,7 @@ import { useRecommendations } from './src/hooks/useRecommendations';
 import { useFitnessCoach } from './src/hooks/useFitnessCoach';
 import { useGamification } from './src/hooks/useGamification';
 import { useNotifications } from './src/hooks/useNotifications';
+import { useSubscription } from './src/hooks/useSubscription';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -65,6 +66,7 @@ import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
 import { VoiceSettingsModal } from './src/components/VoiceSettingsModal';
 import { DatasetCollectionModal } from './src/components/DatasetCollectionModal';
 import { AuthModal, type AuthModalView } from './src/components/AuthModal';
+import { SubscriptionModal } from './src/components/SubscriptionModal';
 import { CoachModal } from './src/components/CoachModal';
 import { LiveCoachingCueBanner } from './src/components/LiveCoachingCueBanner';
 import { MilestoneCelebrationBanner } from './src/components/MilestoneCelebrationBanner';
@@ -113,6 +115,7 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authModalView, setAuthModalView] = useState<AuthModalView>('SIGN_IN');
   const [showCoachModal, setShowCoachModal] = useState<boolean>(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false);
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
 
   // Select camera device based on active position ('front' | 'back')
@@ -334,6 +337,13 @@ export default function App() {
     feedbackHistory: recommendations.feedbackHistory,
     targetDaysPerWeek: recommendations.preferences.daysPerWeek,
     isSessionProtected: isSessionProtectedForAuth,
+  });
+
+  // Subscription & Entitlement Architecture (STEP 7.9 — enforcement disabled by default)
+  const subscription = useSubscription({
+    accountId: activeAccountId,
+    isSessionProtected: isSessionProtectedForAuth,
+    hasPendingWorkoutRecovery: workout.pendingRecovery !== null,
   });
 
   // Account-Isolated Local Notifications & Reminders (STEP 7.8 — disabled by default)
@@ -1069,6 +1079,7 @@ export default function App() {
             profile={userProfile.profile}
             authState={auth.authState}
             syncSnapshot={cloudSync.syncSnapshot}
+            subscriptionEntitlement={subscription.entitlement}
             recommendationPreferences={recommendations.preferences}
             coachPreferences={coach.preferences}
             gamificationPreferences={gamification.preferences}
@@ -1106,6 +1117,14 @@ export default function App() {
             onToggleNotifications={notifications.setNotificationsEnabled}
             onUpdateNotificationPreferences={notifications.updatePreferences}
             onSendTestNotification={notifications.sendTestNotification}
+            onOpenSubscriptionModal={() => {
+              if (subscription.canShowPaywall) {
+                setShowSubscriptionModal(true);
+              }
+            }}
+            onRestorePurchases={async () => {
+              await subscription.restorePurchases();
+            }}
             onOpenAuthModal={(initialView) => {
               setAuthModalView(initialView);
               setShowAuthModal(true);
@@ -1180,6 +1199,25 @@ export default function App() {
         onDeleteEntry={(workoutId) => {
           void workout.deleteHistoryEntry(workoutId);
           void cloudSync.syncWorkoutDeleted(workoutId);
+        }}
+      />
+
+      {/* Subscription & PRO Membership Modal (STEP 7.9 — blocked during active workouts) */}
+      <SubscriptionModal
+        visible={showSubscriptionModal && subscription.canShowPaywall}
+        isAuthenticated={auth.authState.mode === 'AUTHENTICATED'}
+        config={subscription.config}
+        entitlement={subscription.entitlement}
+        products={subscription.products}
+        isLoading={subscription.isLoading}
+        lastError={subscription.lastError}
+        onClose={() => setShowSubscriptionModal(false)}
+        onPurchase={subscription.purchase}
+        onRestore={subscription.restorePurchases}
+        onRequireSignIn={() => {
+          setShowSubscriptionModal(false);
+          setAuthModalView('SIGN_IN');
+          setShowAuthModal(true);
         }}
       />
 

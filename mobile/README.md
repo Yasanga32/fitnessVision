@@ -216,6 +216,9 @@ For the offline gamification system, XP/level rules, 15 achievements, weekly cha
 For the account-isolated local notifications, workout reminders, and historical weekly goal snapshots (STEP 7.8), see:
 👉 [NOTIFICATIONS_AND_REMINDERS.md](./NOTIFICATIONS_AND_REMINDERS.md)
 
+For the Free & fitnessVision PRO subscription architecture, RevenueCat v8.9.0 adapter, and offline entitlement policy (STEP 7.9), see:
+👉 [SUBSCRIPTIONS_AND_PREMIUM.md](./SUBSCRIPTIONS_AND_PREMIUM.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol
