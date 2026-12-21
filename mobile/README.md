@@ -204,6 +204,9 @@ For the offline-first Supabase authentication, SQL schema/RLS policies, and clou
 For the offline deterministic personalized recommendation engine, weekly training plan generator, progressive overload, and recovery heuristics (STEP 7.4), see:
 👉 [PERSONALIZED_RECOMMENDATION_ENGINE.md](./PERSONALIZED_RECOMMENDATION_ENGINE.md)
 
+For the offline advanced progress analytics, personal records, monthly activity calendar, plan adherence, and SVG charts (STEP 7.5), see:
+👉 [ADVANCED_PROGRESS_ANALYTICS.md](./ADVANCED_PROGRESS_ANALYTICS.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

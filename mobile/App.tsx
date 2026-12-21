@@ -910,6 +910,10 @@ export default function App() {
         ) : activeTab === AppTab.PROGRESS ? (
           <ProgressScreen
             history={workout.history}
+            feedbackHistory={recommendations.feedbackHistory}
+            activePlan={recommendations.result.weeklyPlan}
+            targetDaysPerWeek={recommendations.preferences.daysPerWeek}
+            accountId={activeAccountId}
             isLoading={workout.isLoadingHistory}
             error={workout.historyError}
             onOpenFullHistory={() => setShowWorkoutHistory(true)}
