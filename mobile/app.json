@@ -54,7 +54,22 @@
           ]
         }
       ],
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      "expo-asset",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "1.9.25"
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f7a400e0-c597-4c56-940e-6207fc7e0a3b"
+      }
+    },
+    "owner": "shanuka32"
   }
 }

@@ -50,6 +50,7 @@ export interface UseVoiceFeedbackResult {
   updateSettings: (patch: Partial<VoiceFeedbackSettings>) => void;
   toggleVoiceEnabled: () => void;
   testVoice: () => boolean;
+  speakGuidance: (text: string) => boolean;
   cancelForCameraSwitch: () => void;
 }
 
@@ -293,6 +294,13 @@ export function useVoiceFeedback(
     return controllerRef.current!.speakPreview(VOICE_PREVIEW_PHRASE);
   }, []);
 
+  const speakGuidance = useCallback((text: string): boolean => {
+    if (!controllerRef.current!.getSettings().enabled) {
+      return false;
+    }
+    return controllerRef.current!.speakPreview(text);
+  }, []);
+
   const cancelForCameraSwitch = useCallback(() => {
     controllerRef.current!.cancelAll();
   }, []);
@@ -307,6 +315,7 @@ export function useVoiceFeedback(
     updateSettings,
     toggleVoiceEnabled,
     testVoice,
+    speakGuidance,
     cancelForCameraSwitch,
   };
 }

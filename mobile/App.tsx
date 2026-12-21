@@ -24,6 +24,7 @@ import { useExerciseFeedback } from './src/hooks/useExerciseFeedback';
 import { useVoiceFeedback } from './src/hooks/useVoiceFeedback';
 import { useDatasetCollector } from './src/hooks/useDatasetCollector';
 import { useCameraReadiness } from './src/hooks/useCameraReadiness';
+import { getCameraSetupProfile } from './src/camera/cameraProfiles';
 import { useUserProfile } from './src/hooks/useUserProfile';
 import { useAuth } from './src/hooks/useAuth';
 import { useCloudSync } from './src/hooks/useCloudSync';
@@ -100,6 +101,7 @@ import { TorsoObservationRecorder } from './src/utils/torsoValidation';
 export default function App() {
   const { hasPermission, requestPermission } = useCameraPermission();
   const [cameraPosition, setCameraPosition] = useState<'front' | 'back'>('front');
+  const [isCameraInitialized, setIsCameraInitialized] = useState<boolean>(false);
   const [isActive, setIsActive] = useState<boolean>(true);
   const [viewDimensions, setViewDimensions] = useState<Dims>({ width: 0, height: 0 });
   const [activeTab, setActiveTab] = useState<AppTab>(AppTab.HOME);
@@ -133,6 +135,7 @@ export default function App() {
     frameProcessor,
     cameraViewLayoutChangeHandler,
     cameraDeviceChangeHandler,
+    cameraOrientationChangedHandler,
     resetPose,
   } = usePoseTracker({
     modelName: 'pose_landmarker_lite.task',
@@ -186,6 +189,9 @@ export default function App() {
   const [recordedCount, setRecordedCount] = useState<number>(0);
   // Engineering Diagnostics HUD is strictly dev-only AND collapsed by default (STEP 7.10)
   const [showDevDiagnostics, setShowDevDiagnostics] = useState<boolean>(false);
+  // Minimalist AI Trainer HUD toggles — keep camera preview unobstructed by default
+  const [showExercisePicker, setShowExercisePicker] = useState<boolean>(false);
+  const [showTrainerDetails, setShowTrainerDetails] = useState<boolean>(false);
 
   // Record squat torso telemetry frame only when Squat is the active exercise
   useEffect(() => {
@@ -199,6 +205,23 @@ export default function App() {
     }
   }, [isRecording, isSquatActive, stageResult, torsoResult, cameraPosition]);
 
+  // Camera setup profile for the active exercise (Side View / Front View badge + voice)
+  const activeCameraProfile = useMemo(
+    () => getCameraSetupProfile(exerciseId),
+    [exerciseId],
+  );
+  const cameraViewBadgeLabel = useMemo(() => {
+    const views = activeCameraProfile?.preferredCameraViews ?? [];
+    if (views.includes('FRONT') && !views.includes('SIDE')) return 'FRONT VIEW';
+    if (views.includes('SIDE') && views.includes('THREE_QUARTER')) return 'SIDE / 45° VIEW';
+    if (views.includes('SIDE')) return 'SIDE VIEW';
+    if (views.includes('FRONT')) return 'FRONT VIEW';
+    return 'FULL BODY';
+  }, [activeCameraProfile]);
+
+  const voiceSpeakGuidanceRef = useRef<(text: string) => boolean>(() => false);
+  const wasPoseReadyRef = useRef<boolean>(false);
+
   const handleSelectExercise = useCallback(
     (nextExerciseId: ExerciseTypeId) => {
       const telemetryOutcome = prepareTelemetryForExerciseSwitch(
@@ -211,7 +234,14 @@ export default function App() {
         setIsRecording(false);
         setRecordedCount(telemetryOutcome.recordedFrameCount);
       }
+      wasPoseReadyRef.current = false;
       selectExercise(nextExerciseId);
+      const nextProfile = getCameraSetupProfile(nextExerciseId);
+      if (nextProfile) {
+        voiceSpeakGuidanceRef.current(
+          `${nextProfile.displayName} selected. ${nextProfile.viewInstruction}`,
+        );
+      }
     },
     [isRecording, exerciseId, selectExercise]
   );
@@ -503,10 +533,21 @@ export default function App() {
     }
   }, []);
 
-  // Sync camera device updates with MediaPipe frame processor
+  // Sync camera device updates with MediaPipe frame processor ONLY when device actually changes
+  const cameraDeviceChangeRef = useRef(cameraDeviceChangeHandler);
+  cameraDeviceChangeRef.current = cameraDeviceChangeHandler;
   useEffect(() => {
-    cameraDeviceChangeHandler(device);
-  }, [device, cameraDeviceChangeHandler]);
+    if (device) {
+      cameraDeviceChangeRef.current(device);
+    }
+  }, [device]);
+
+  // Reset camera-initialized flag whenever leaving AI Trainer or switching camera
+  useEffect(() => {
+    if (activeTab !== AppTab.AI_TRAINER) {
+      setIsCameraInitialized(false);
+    }
+  }, [activeTab]);
 
   // Pause camera preview and reset active tracking sequence when app is backgrounded
   useEffect(() => {
@@ -752,8 +793,16 @@ export default function App() {
         <Camera
           style={StyleSheet.absoluteFill}
           device={device}
+          pixelFormat="rgb"
           isActive={cameraIsActive}
-          frameProcessor={frameProcessor}
+          frameProcessor={
+            cameraIsActive && isCameraInitialized ? frameProcessor : undefined
+          }
+          onInitialized={() => setIsCameraInitialized(true)}
+          onOutputOrientationChanged={cameraOrientationChangedHandler}
+          onError={(err) => {
+            console.warn('[Camera] Native camera error:', err.message);
+          }}
           resizeMode="cover"
         />
 
@@ -791,37 +840,55 @@ export default function App() {
           onCancel={readiness.cancelSetup}
         />
 
-        {/* Floating HUD & Controls Overlay */}
+        {/* Minimalist Floating HUD — keeps ~80% of camera preview unobstructed */}
         <SafeAreaView style={styles.overlayContainer} pointerEvents="box-none">
+          {/* Top Bar: Slim single row */}
           <View style={styles.topStack} pointerEvents="box-none">
             <View style={styles.header}>
-              <View>
-                <Text style={styles.headerTitle}>AI Trainer</Text>
-                <Text style={styles.headerSubtitle}>
-                  {activeDefinition?.displayName ?? 'Exercise'} · On-Device Tracking
+              <TouchableOpacity
+                style={styles.exerciseTriggerPill}
+                onPress={() => {
+                  if (!workout.isWorkoutActive) {
+                    setShowExercisePicker((prev) => !prev);
+                  }
+                }}
+                activeOpacity={workout.isWorkoutActive ? 1 : 0.8}
+                accessibilityRole="button"
+                accessibilityLabel={`Active exercise: ${activeDefinition?.displayName ?? 'Exercise'}. Tap to switch exercise.`}
+              >
+                <View
+                  style={[
+                    styles.statusDotSmall,
+                    isTracking && !diagnostics.isStale
+                      ? styles.statusTracking
+                      : styles.statusSearching,
+                  ]}
+                />
+                <Text style={styles.exerciseTriggerText} numberOfLines={1}>
+                  {activeDefinition?.displayName ?? 'Exercise'}
+                  {!workout.isWorkoutActive
+                    ? showExercisePicker
+                      ? ' ▴'
+                      : ' ▾'
+                    : ''}
                 </Text>
-              </View>
+              </TouchableOpacity>
+
               <View style={styles.headerActions}>
-                {!workout.isWorkoutActive ? (
-                  <TouchableOpacity
-                    style={styles.headerActionBtn}
-                    onPress={() => setShowExerciseLibrary(true)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.headerActionText}>Library</Text>
-                  </TouchableOpacity>
-                ) : null}
                 <TouchableOpacity
                   style={styles.headerActionBtn}
                   onPress={readiness.beginSetup}
                   activeOpacity={0.8}
                   accessibilityRole="button"
-                  accessibilityLabel="Open camera positioning setup"
+                  accessibilityLabel="Camera positioning setup"
                 >
                   <Text style={styles.headerActionText}>Setup</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.headerActionBtn}
+                  style={[
+                    styles.headerActionBtn,
+                    showSkeletonOverlay && styles.headerActionBtnActive,
+                  ]}
                   onPress={() => setShowSkeletonOverlay((prev) => !prev)}
                   activeOpacity={0.8}
                   accessibilityRole="button"
@@ -831,9 +898,7 @@ export default function App() {
                       : 'Show pose skeleton overlay'
                   }
                 >
-                  <Text style={styles.headerActionText}>
-                    {showSkeletonOverlay ? 'Skel ON' : 'Skel OFF'}
-                  </Text>
+                  <Text style={styles.headerActionText}>Skel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.headerActionBtn}
@@ -851,6 +916,15 @@ export default function App() {
                     {voice.settings.enabled ? '🔊' : '🔇'}
                   </Text>
                 </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.headerActionBtn}
+                  onPress={toggleCameraPosition}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Switch to ${cameraPosition === 'front' ? 'back' : 'front'} camera`}
+                >
+                  <Text style={styles.headerActionText}>🔄</Text>
+                </TouchableOpacity>
                 {typeof __DEV__ !== 'undefined' && __DEV__ ? (
                   <TouchableOpacity
                     style={styles.headerActionBtn}
@@ -859,9 +933,7 @@ export default function App() {
                     accessibilityRole="button"
                     accessibilityLabel="Toggle developer diagnostics"
                   >
-                    <Text style={styles.headerActionText}>
-                      {showDevDiagnostics ? 'HUD ON' : 'HUD'}
-                    </Text>
+                    <Text style={styles.headerActionText}>HUD</Text>
                   </TouchableOpacity>
                 ) : null}
                 {dataset.researchMode.enabled && !workout.isWorkoutActive ? (
@@ -876,76 +948,52 @@ export default function App() {
               </View>
             </View>
 
+            {/* Collapsible Exercise Picker (only visible when tapped) */}
+            {showExercisePicker && !workout.isWorkoutActive ? (
+              <View style={styles.pickerDrawer}>
+                <ExerciseSelector
+                  options={selectorOptions}
+                  onSelectExercise={(id) => {
+                    handleSelectExercise(id);
+                    setShowExercisePicker(false);
+                  }}
+                />
+              </View>
+            ) : null}
+
             {navNotice ? (
               <Text style={styles.errorText}>⚠️ {navNotice}</Text>
             ) : null}
 
-            {/* Rate-Limited Live Coaching Cue Pill (STEP 7.6) */}
-            <LiveCoachingCueBanner cue={activeLiveCue} />
+            {/* Slim Camera View + Pose Ready Status Pill */}
+            <View
+              style={[
+                styles.viewGuidePill,
+                readiness.snapshot.isReady && styles.viewGuidePillReady,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.viewGuideTag,
+                  readiness.snapshot.isReady && styles.viewGuideTagReady,
+                ]}
+              >
+                {readiness.snapshot.isReady ? '✓ READY' : cameraViewBadgeLabel}
+              </Text>
+              <Text style={styles.viewGuideText} numberOfLines={1}>
+                {readiness.snapshot.isReady
+                  ? 'Pose detected — ready to begin'
+                  : activeCameraProfile?.viewInstruction ??
+                    'Position yourself clearly in frame.'}
+              </Text>
+            </View>
 
-            {/* Active Managed Workout Controls & Rest Timer */}
-            {workout.isWorkoutActive && workout.session ? (
-              <WorkoutActiveBanner
-                session={workout.session}
-                liveDurations={workout.liveDurations}
-                onStartSet={workout.startSet}
-                onCompleteSet={() => workout.completeSet()}
-                onCompleteSetManually={() => workout.completeSetManually()}
-                onCancelSet={workout.cancelActiveSet}
-                onSkipRest={workout.skipRest}
-                onAddRestTime={workout.addRestTime}
-                onPause={workout.pauseWorkout}
-                onResume={workout.resumeWorkout}
-                onNextExercise={workout.moveToNextExercise}
-                onSkipExercise={workout.skipCurrentExercise}
-                onFinishWorkout={() => {
-                  void workout.finishWorkout();
-                }}
-                onDiscardWorkout={() => {
-                  void workout.discardWorkout();
-                }}
-              />
+            {/* Single slim live status pill (never stack Coach + Feedback together) */}
+            {!readiness.snapshot.isReady && feedback.result.activeMessages.length > 0 ? (
+              <ExerciseFeedbackBanner evaluation={feedback.result} />
+            ) : !readiness.snapshot.isReady && activeLiveCue ? (
+              <LiveCoachingCueBanner cue={activeLiveCue} />
             ) : null}
-
-            {/* Registry-Driven Exercise Selector */}
-            {!workout.isWorkoutActive ? (
-              <ExerciseSelector
-                options={selectorOptions}
-                onSelectExercise={handleSelectExercise}
-              />
-            ) : (
-              <ExerciseSelector
-                options={selectorOptions}
-                onSelectExercise={handleSelectExercise}
-                disabled={true}
-                disabledHint={
-                  workout.isActiveSet
-                    ? 'Complete or cancel active set before changing exercises'
-                    : 'Use workout controls above to move between workout exercises'
-                }
-              />
-            )}
-
-            {/* Real-Time Visual Feedback Banner */}
-            <ExerciseFeedbackBanner evaluation={feedback.result} />
-
-            {/* Dynamic Exercise-Specific Dashboard */}
-            <ExerciseDashboardOverlay
-              output={exerciseOutput}
-              activeDefinition={activeDefinition}
-              isPersonDetected={isTracking}
-              isStale={diagnostics.isStale}
-              cameraPosition={cameraPosition}
-              disableSideSelection={workout.isActiveSet}
-              onSelectSide={handleSideSelection}
-              onResetReps={resetReps}
-              isRecording={isRecording}
-              recordedFrameCount={recordedCount}
-              onStartRecording={handleStartRecording}
-              onStopRecording={handleStopRecording}
-              onExportCSV={handleExportCSV}
-              onExportJSON={handleExportJSON}
-            />
           </View>
 
           {/* Engineering Diagnostics HUD — development builds only & opt-in toggle */}
@@ -996,17 +1044,111 @@ export default function App() {
             </View>
           ) : null}
 
-          {/* Bottom Switch Button */}
-          <View style={styles.bottomControls} pointerEvents="box-none">
-            <TouchableOpacity
-              style={styles.switchButton}
-              onPress={toggleCameraPosition}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.switchButtonText}>
-                🔄 Switch to {cameraPosition === 'front' ? 'Back' : 'Front'} Camera
-              </Text>
-            </TouchableOpacity>
+          {/* Bottom Dock: Active Workout Controls + Compact Rep/Hold Strip */}
+          <View style={styles.bottomStack} pointerEvents="box-none">
+            {workout.isWorkoutActive && workout.session ? (
+              <WorkoutActiveBanner
+                session={workout.session}
+                liveDurations={workout.liveDurations}
+                onStartSet={workout.startSet}
+                onCompleteSet={() => workout.completeSet()}
+                onCompleteSetManually={() => workout.completeSetManually()}
+                onCancelSet={workout.cancelActiveSet}
+                onSkipRest={workout.skipRest}
+                onAddRestTime={workout.addRestTime}
+                onPause={workout.pauseWorkout}
+                onResume={workout.resumeWorkout}
+                onNextExercise={workout.moveToNextExercise}
+                onSkipExercise={workout.skipCurrentExercise}
+                onFinishWorkout={() => {
+                  void workout.finishWorkout();
+                }}
+                onDiscardWorkout={() => {
+                  void workout.discardWorkout();
+                }}
+              />
+            ) : null}
+
+            {/* Optional Expanded Dashboard (hidden by default so user sees their body clearly) */}
+            {showTrainerDetails ? (
+              <ExerciseDashboardOverlay
+                output={exerciseOutput}
+                activeDefinition={activeDefinition}
+                isPersonDetected={isTracking}
+                isStale={diagnostics.isStale}
+                cameraPosition={cameraPosition}
+                disableSideSelection={workout.isActiveSet}
+                onSelectSide={handleSideSelection}
+                onResetReps={resetReps}
+                isRecording={isRecording}
+                recordedFrameCount={recordedCount}
+                onStartRecording={handleStartRecording}
+                onStopRecording={handleStopRecording}
+                onExportCSV={handleExportCSV}
+                onExportJSON={handleExportJSON}
+              />
+            ) : null}
+
+            {/* Compact Live Counter Dock (always visible, ~56px tall) */}
+            <View style={styles.compactDock}>
+              <View style={styles.dockMetric}>
+                <Text style={styles.dockCount}>
+                  {exerciseId === ExerciseId.PLANK
+                    ? `${((exerciseOutput.measurements as { holdDurationSec?: number })?.holdDurationSec ?? 0).toFixed(1)}s`
+                    : `${exerciseOutput.repetition.reps}`}
+                </Text>
+                <View>
+                  <Text style={styles.dockUnit}>
+                    {exerciseId === ExerciseId.PLANK ? 'HOLD' : 'REPS'}
+                  </Text>
+                  <Text style={styles.dockStage} numberOfLines={1}>
+                    {String(exerciseOutput.stage.stage).replace(/_/g, ' ')}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.dockActions}>
+                {activeSide && !workout.isActiveSet ? (
+                  <TouchableOpacity
+                    style={styles.dockMiniBtn}
+                    onPress={() =>
+                      handleSideSelection(
+                        activeSide === 'LEFT' ? 'RIGHT' : 'LEFT',
+                      )
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Switch active side, currently ${activeSide}`}
+                  >
+                    <Text style={styles.dockMiniText}>
+                      {activeSide === 'LEFT' ? 'L' : 'R'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity
+                  style={styles.dockMiniBtn}
+                  onPress={resetReps}
+                  accessibilityRole="button"
+                  accessibilityLabel="Reset counter"
+                >
+                  <Text style={styles.dockMiniText}>Reset</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.dockMiniBtn,
+                    showTrainerDetails && styles.headerActionBtnActive,
+                  ]}
+                  onPress={() => setShowTrainerDetails((prev) => !prev)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showTrainerDetails ? 'Hide exercise details' : 'Show exercise details'
+                  }
+                >
+                  <Text style={styles.dockMiniText}>
+                    {showTrainerDetails ? 'Less' : 'More'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         </SafeAreaView>
       </View>
@@ -1373,23 +1515,145 @@ const styles = StyleSheet.create({
   overlayContainer: {
     flex: 1,
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: StatusBar.currentHeight ? StatusBar.currentHeight + 8 : 16,
-    paddingBottom: 24,
+    paddingHorizontal: 12,
+    paddingTop: StatusBar.currentHeight ? StatusBar.currentHeight + 6 : 12,
+    paddingBottom: 12,
   },
   topStack: {
     width: '100%',
+    gap: 6,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'rgba(18, 18, 18, 0.82)',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 14,
+    backgroundColor: 'rgba(13, 15, 18, 0.72)',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
+    gap: 6,
+  },
+  exerciseTriggerPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    backgroundColor: 'rgba(196, 255, 46, 0.14)',
+    gap: 6,
+  },
+  statusDotSmall: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  exerciseTriggerText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#C4FF2E',
+  },
+  pickerDrawer: {
+    marginTop: 2,
+  },
+  viewGuidePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(13, 15, 18, 0.72)',
+    borderRadius: 10,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    gap: 8,
+  },
+  viewGuidePillReady: {
+    borderColor: '#C4FF2E',
+    backgroundColor: 'rgba(13, 15, 18, 0.82)',
+  },
+  viewGuideTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FBBF24',
+    backgroundColor: 'rgba(251, 191, 36, 0.16)',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  viewGuideTagReady: {
+    color: '#0C1204',
+    backgroundColor: '#C4FF2E',
+  },
+  viewGuideText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#F5F7FA',
+  },
+  bottomStack: {
+    width: '100%',
+    gap: 6,
+  },
+  compactDock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(13, 15, 18, 0.78)',
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  dockMetric: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  dockCount: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#C4FF2E',
+    fontVariant: ['tabular-nums'],
+  },
+  dockUnit: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#B3BDCB',
+    letterSpacing: 0.6,
+  },
+  dockStage: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#F5F7FA',
+    maxWidth: 120,
+  },
+  dockActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dockMiniBtn: {
+    minHeight: 36,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dockMiniText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#F5F7FA',
+  },
+  headerActionBtnActive: {
+    borderColor: '#C4FF2E',
+    backgroundColor: 'rgba(196, 255, 46, 0.18)',
   },
   headerTitle: {
     fontSize: 18,
@@ -1426,7 +1690,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.18)',
     paddingVertical: 6,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     borderRadius: 8,
   },
   headerActionText: {

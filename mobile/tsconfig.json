@@ -1,7 +1,10 @@
 {
   "compilerOptions": {
     "target": "es2020",
-    "lib": ["es2020", "dom"],
+    "lib": [
+      "es2020",
+      "dom"
+    ],
     "jsx": "react-native",
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -10,5 +13,10 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["App.tsx", "index.ts", "src/**/*"]
+  "include": [
+    "App.tsx",
+    "index.ts",
+    "src/**/*"
+  ],
+  "extends": "expo/tsconfig.base"
 }
