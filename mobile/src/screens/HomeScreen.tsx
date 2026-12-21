@@ -14,8 +14,14 @@ import {
   Typography,
 } from '../theme/designSystem';
 import type { WorkoutProgram } from '../types/program';
-import type { UserProfile } from '../types/profile';
+import type { TrainingDay, UserProfile } from '../types/profile';
 import type { WorkoutHistoryEntry, WorkoutSession } from '../types/workout';
+import {
+  PerceivedDifficulty,
+  type RecommendationResult,
+  type UserTrainingFeedback,
+} from '../recommendations/recommendationTypes';
+import { WeeklyPlanCard } from '../components/WeeklyPlanCard';
 import {
   INITIAL_WORKOUT_PROGRAMS,
   programToExerciseConfigurations,
@@ -35,24 +41,43 @@ interface HomeScreenProps {
   profile?: UserProfile | null;
   history: readonly WorkoutHistoryEntry[];
   pendingRecovery: WorkoutSession | null;
+  recommendation?: RecommendationResult | null;
+  feedbackHistory?: readonly UserTrainingFeedback[];
   onQuickStartTrainer: () => void;
   onStartProgram: (options: CreateWorkoutOptions) => void;
   onResumeRecovery: () => void;
   onDiscardRecovery: () => void;
   onOpenWorkoutsTab: () => void;
   onOpenProgressTab: () => void;
+  onDismissRecommendation?: (programId: string) => void;
+  onAcceptProgression?: (progressionId: string) => void;
+  onRecordFeedback?: (feedback: {
+    workoutId: string;
+    programId: string | null;
+    perceivedDifficulty: PerceivedDifficulty;
+    painReported?: boolean;
+  }) => void;
+  onRegeneratePlan?: () => void;
+  onSubstitutePlanDay?: (day: TrainingDay, programId: string) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   profile = null,
   history,
   pendingRecovery,
+  recommendation = null,
+  feedbackHistory = [],
   onQuickStartTrainer,
   onStartProgram,
   onResumeRecovery,
   onDiscardRecovery,
   onOpenWorkoutsTab,
   onOpenProgressTab,
+  onDismissRecommendation,
+  onAcceptProgression,
+  onRecordFeedback,
+  onRegeneratePlan,
+  onSubstitutePlanDay,
 }) => {
   const suggestions = useMemo(
     () =>
@@ -62,7 +87,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       ),
     [profile?.preferences],
   );
-  const suggested = suggestions.primarySuggestion;
+  const todayRec = recommendation?.todayRecommendation ?? null;
+  const suggested = todayRec?.program ?? suggestions.primarySuggestion;
+  const latestUnratedWorkout = useMemo(() => {
+    const newest = history[0];
+    if (!newest || newest.summary.status !== 'COMPLETED') return null;
+    if (feedbackHistory.some((f) => f.workoutId === newest.id)) return null;
+    return newest;
+  }, [history, feedbackHistory]);
   const overall = useMemo(
     () => computeOverallWorkoutAnalytics(history),
     [history],
@@ -148,27 +180,134 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </View>
       </TouchableOpacity>
 
-      {/* Today's Suggested Workout (from local catalog) */}
+      {/* Today's Recommended Workout & Recovery Guidance (STEP 7.4) */}
+      {recommendation?.isRestDayToday && recommendation.restDayMessage ? (
+        <View style={styles.recoveryCard}>
+          <Text style={styles.recoveryTag}>
+            REST DAY · {recommendation.recovery.level.replace(/_/g, ' ')}
+          </Text>
+          <Text style={styles.cardSub}>{recommendation.restDayMessage}</Text>
+          <Text style={styles.metaMuted}>{recommendation.recovery.disclaimer}</Text>
+        </View>
+      ) : null}
+
       {suggested ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Today&apos;s Suggested Workout</Text>
+          <Text style={styles.sectionTitle}>Today&apos;s Recommended Workout</Text>
           <View style={styles.heroCard}>
             <View style={styles.cardHeaderRow}>
-              <Text style={styles.badgeLime}>{suggested.difficulty}</Text>
+              <Text style={styles.badgeLime}>
+                {suggested.difficulty}
+                {todayRec ? ` · ${todayRec.suggestedIntensity} INTENSITY` : ''}
+              </Text>
               <Text style={styles.metaMuted}>
                 ~{suggested.estimatedDurationMin} min · {suggested.equipment}
               </Text>
             </View>
             <Text style={styles.heroTitle}>{suggested.name}</Text>
             <Text style={styles.cardSub}>{suggested.description}</Text>
-            <TouchableOpacity
-              style={styles.primaryBtn}
-              onPress={() => launchProgram(suggested)}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.primaryBtnText}>Start Suggested Workout</Text>
-            </TouchableOpacity>
+            {todayRec && todayRec.reasons.length > 0 ? (
+              <View style={{ gap: 2, marginTop: 4 }}>
+                <Text style={styles.metaMuted}>Why recommended:</Text>
+                {todayRec.reasons.slice(0, 3).map((r) => (
+                  <Text key={r.code} style={styles.cardSub}>
+                    • {r.label}: {r.detail}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.rowGap}>
+              <TouchableOpacity
+                style={styles.primaryBtn}
+                onPress={() => launchProgram(suggested)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.primaryBtnText}>Start Workout</Text>
+              </TouchableOpacity>
+              {onDismissRecommendation ? (
+                <TouchableOpacity
+                  style={styles.ghostBtn}
+                  onPress={() => onDismissRecommendation(suggested.id)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.ghostBtnText}>Alternative</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </View>
+        </View>
+      ) : null}
+
+      {/* Optional Post-Workout Feedback (STEP 7.4) */}
+      {latestUnratedWorkout && onRecordFeedback ? (
+        <View style={styles.heroCard}>
+          <Text style={styles.cardTitle}>
+            How did &ldquo;{latestUnratedWorkout.summary.programName ?? latestUnratedWorkout.summary.name}&rdquo; feel?
+          </Text>
+          <Text style={styles.metaMuted}>
+            Optional local feedback helps calibrate future suggestions.
+          </Text>
+          <View style={styles.rowGap}>
+            {(
+              [
+                [PerceivedDifficulty.TOO_EASY, 'Too Easy'],
+                [PerceivedDifficulty.ABOUT_RIGHT, 'About Right'],
+                [PerceivedDifficulty.TOO_DIFFICULT, 'Too Hard'],
+              ] as const
+            ).map(([diff, label]) => (
+              <TouchableOpacity
+                key={diff}
+                style={[styles.ghostBtn, { flex: 1, paddingHorizontal: 8 }]}
+                onPress={() =>
+                  onRecordFeedback({
+                    workoutId: latestUnratedWorkout.id,
+                    programId: latestUnratedWorkout.summary.programId ?? null,
+                    perceivedDifficulty: diff,
+                  })
+                }
+              >
+                <Text style={styles.ghostBtnText}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {/* Weekly Training Plan Overview (STEP 7.4) */}
+      {recommendation ? (
+        <WeeklyPlanCard
+          plan={recommendation.weeklyPlan}
+          alternatives={recommendation.alternatives}
+          onRegeneratePlan={onRegeneratePlan}
+          onSubstituteDay={onSubstitutePlanDay}
+        />
+      ) : null}
+
+      {/* Conservative Progression Suggestions (require explicit user acceptance) */}
+      {recommendation && recommendation.progressions.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Progression Suggestions</Text>
+          {recommendation.progressions.slice(0, 2).map((prog) => (
+            <View key={prog.id} style={styles.listCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle}>
+                  {prog.displayName}: {prog.currentValue} → {prog.suggestedValue}{' '}
+                  {prog.unit}
+                </Text>
+                <Text style={styles.metaMuted}>{prog.rationale}</Text>
+              </View>
+              {prog.accepted ? (
+                <Text style={styles.badgeLime}>APPLIED</Text>
+              ) : onAcceptProgression ? (
+                <TouchableOpacity
+                  style={styles.goPill}
+                  onPress={() => onAcceptProgression(prog.id)}
+                >
+                  <Text style={styles.goPillText}>Accept</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ))}
         </View>
       ) : null}
 

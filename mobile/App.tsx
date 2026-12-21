@@ -27,6 +27,7 @@ import { useCameraReadiness } from './src/hooks/useCameraReadiness';
 import { useUserProfile } from './src/hooks/useUserProfile';
 import { useAuth } from './src/hooks/useAuth';
 import { useCloudSync } from './src/hooks/useCloudSync';
+import { useRecommendations } from './src/hooks/useRecommendations';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -292,6 +293,14 @@ export default function App() {
     getValidAccessToken: auth.getValidAccessToken,
   });
 
+  // Offline Personalized Recommendation Engine & Weekly Plan (STEP 7.4)
+  const recommendations = useRecommendations({
+    profile: userProfile.profile,
+    history: workout.history,
+    accountId: activeAccountId,
+    isSessionProtected: isSessionProtectedForAuth,
+  });
+
   // Auto-open password reset modal ONLY when not in an active set or camera setup
   useEffect(() => {
     if (auth.pendingRecoveryToken && !isSessionProtectedForAuth) {
@@ -483,11 +492,16 @@ export default function App() {
 
   const handleLaunchProgramToTrainer = useCallback(
     (options: CreateWorkoutOptions) => {
-      workout.startNewWorkout(options);
+      workout.startNewWorkout({
+        ...options,
+        exercises: options.exercises
+          ? recommendations.applyAcceptedProgressions(options.exercises)
+          : undefined,
+      });
       setNavNotice(null);
       setActiveTab(AppTab.AI_TRAINER);
     },
-    [workout],
+    [workout, recommendations.applyAcceptedProgressions],
   );
 
   const handleTrackExerciseFromLibrary = useCallback(
@@ -848,6 +862,8 @@ export default function App() {
             profile={userProfile.profile}
             history={workout.history}
             pendingRecovery={workout.pendingRecovery}
+            recommendation={recommendations.result}
+            feedbackHistory={recommendations.feedbackHistory}
             onQuickStartTrainer={() => handleSelectTab(AppTab.AI_TRAINER)}
             onStartProgram={handleLaunchProgramToTrainer}
             onResumeRecovery={() => {
@@ -859,13 +875,35 @@ export default function App() {
             }}
             onOpenWorkoutsTab={() => handleSelectTab(AppTab.WORKOUTS)}
             onOpenProgressTab={() => handleSelectTab(AppTab.PROGRESS)}
+            onDismissRecommendation={(programId) => {
+              void recommendations.dismissProgram(programId);
+            }}
+            onAcceptProgression={(progressionId) => {
+              void recommendations.acceptProgression(progressionId);
+            }}
+            onRecordFeedback={(fb) => {
+              void recommendations.recordFeedback(fb);
+            }}
+            onRegeneratePlan={() => {
+              void recommendations.regenerateWeeklyPlan();
+            }}
+            onSubstitutePlanDay={(day, programId) => {
+              void recommendations.substitutePlanDay(day, programId);
+            }}
           />
         ) : activeTab === AppTab.WORKOUTS ? (
           <WorkoutsScreen
             profile={userProfile.profile}
+            recommendation={recommendations.result}
             onStartProgram={handleLaunchProgramToTrainer}
             onOpenCustomWorkout={() => setShowWorkoutSetup(true)}
             onOpenExerciseLibrary={() => setShowExerciseLibrary(true)}
+            onRegeneratePlan={() => {
+              void recommendations.regenerateWeeklyPlan();
+            }}
+            onSubstitutePlanDay={(day, programId) => {
+              void recommendations.substitutePlanDay(day, programId);
+            }}
           />
         ) : activeTab === AppTab.AI_TRAINER ? (
           renderAITrainerContent()
@@ -881,6 +919,7 @@ export default function App() {
             profile={userProfile.profile}
             authState={auth.authState}
             syncSnapshot={cloudSync.syncSnapshot}
+            recommendationPreferences={recommendations.preferences}
             voiceEnabled={voice.settings.enabled}
             showSkeletonOverlay={showSkeletonOverlay}
             showAngleLabels={showAngleLabels}
@@ -902,6 +941,8 @@ export default function App() {
             }}
             onResetPreferences={userProfile.resetPreferences}
             onRestartOnboarding={userProfile.restartOnboarding}
+            onUpdateRecommendationPreferences={recommendations.updatePreferences}
+            onResetRecommendationPlan={recommendations.resetRecommendationPlan}
             onOpenAuthModal={(initialView) => {
               setAuthModalView(initialView);
               setShowAuthModal(true);

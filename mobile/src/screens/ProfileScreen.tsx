@@ -26,11 +26,13 @@ import {
 } from '../types/profile';
 import { AuthMode, type AuthState } from '../types/auth';
 import type { SyncStateSnapshot } from '../types/sync';
+import type { RecommendationPreferences } from '../recommendations/recommendationTypes';
 
 interface ProfileScreenProps {
   profile: UserProfile | null;
   authState: AuthState;
   syncSnapshot: SyncStateSnapshot;
+  recommendationPreferences?: RecommendationPreferences;
   voiceEnabled: boolean;
   showSkeletonOverlay: boolean;
   showAngleLabels: boolean;
@@ -40,6 +42,10 @@ interface ProfileScreenProps {
   onUpdateProfile: (patch: Partial<UserProfile>) => Promise<boolean>;
   onResetPreferences: () => Promise<boolean>;
   onRestartOnboarding: () => Promise<void>;
+  onUpdateRecommendationPreferences?: (
+    patch: Partial<RecommendationPreferences>,
+  ) => Promise<boolean>;
+  onResetRecommendationPlan?: () => Promise<boolean>;
   onOpenAuthModal: (initialView: 'SIGN_IN' | 'REGISTER' | 'DELETE_ACCOUNT') => void;
   onSignOut: () => Promise<void>;
   onManualSync: () => Promise<void>;
@@ -59,6 +65,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   profile,
   authState,
   syncSnapshot,
+  recommendationPreferences,
   voiceEnabled,
   showSkeletonOverlay,
   showAngleLabels,
@@ -68,6 +75,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onUpdateProfile,
   onResetPreferences,
   onRestartOnboarding,
+  onUpdateRecommendationPreferences,
+  onResetRecommendationPlan,
   onOpenAuthModal,
   onSignOut,
   onManualSync,
@@ -388,6 +397,70 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Training Plan & Recommendation Preferences (STEP 7.4) */}
+      {recommendationPreferences && onUpdateRecommendationPreferences ? (
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>Training Plan Preferences</Text>
+          <Text style={styles.rowTitle}>
+            Weekly Frequency ({recommendationPreferences.daysPerWeek} days/week)
+          </Text>
+          <View style={styles.chipWrap}>
+            {[1, 2, 3, 4, 5, 6].map((d) => {
+              const active = recommendationPreferences.daysPerWeek === d;
+              return (
+                <TouchableOpacity
+                  key={d}
+                  style={[styles.chip, active && styles.chipActive]}
+                  onPress={() =>
+                    void onUpdateRecommendationPreferences({ daysPerWeek: d })
+                  }
+                >
+                  <Text
+                    style={[styles.chipText, active && styles.chipTextActive]}
+                  >
+                    {d}d
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <Text style={styles.rowTitle}>Intensity Approach</Text>
+          <View style={styles.chipWrap}>
+            {(['BALANCED', 'CONSERVATIVE'] as const).map((mode) => {
+              const active =
+                recommendationPreferences.intensityPreference === mode;
+              return (
+                <TouchableOpacity
+                  key={mode}
+                  style={[styles.chip, active && styles.chipActive]}
+                  onPress={() =>
+                    void onUpdateRecommendationPreferences({
+                      intensityPreference: mode,
+                    })
+                  }
+                >
+                  <Text
+                    style={[styles.chipText, active && styles.chipTextActive]}
+                  >
+                    {mode}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {onResetRecommendationPlan ? (
+            <TouchableOpacity
+              style={styles.miniActionBtn}
+              onPress={() => void onResetRecommendationPlan()}
+            >
+              <Text style={styles.miniActionText}>
+                Reset Personalized Plan (Keeps History)
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Voice Coaching */}
       <View style={styles.card}>

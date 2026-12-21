@@ -198,8 +198,11 @@ For the commercial dark-charcoal/lime UI design system, 5-tab navigation, exerci
 For the 6-screen first-launch onboarding flow, local `UserProfileRepository`, and Home/Workouts personalization (STEP 7.2), see:
 👉 [USER_PROFILES_AND_ONBOARDING.md](./USER_PROFILES_AND_ONBOARDING.md)
 
-For the offline-first Supabase authentication, SQL schema/RLS policies, and cloud sync architecture (STEP 7.3 / 7.3.1), see:
+For the offline-first Supabase authentication, SQL schema/RLS policies, and cloud sync architecture (STEP 7.3 / 7.3.1 — note: STEP 7.3.2 live backend & device verification is intentionally deferred), see:
 👉 [AUTHENTICATION_AND_CLOUD_SYNC.md](./AUTHENTICATION_AND_CLOUD_SYNC.md), [SUPABASE_SETUP.md](./SUPABASE_SETUP.md), and [BACKEND_SECURITY_VERIFICATION.md](./BACKEND_SECURITY_VERIFICATION.md)
+
+For the offline deterministic personalized recommendation engine, weekly training plan generator, progressive overload, and recovery heuristics (STEP 7.4), see:
+👉 [PERSONALIZED_RECOMMENDATION_ENGINE.md](./PERSONALIZED_RECOMMENDATION_ENGINE.md)
 
 ---
 

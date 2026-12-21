@@ -19,7 +19,9 @@ import {
   ProgramEquipment,
   type WorkoutProgram,
 } from '../types/program';
-import type { UserProfile } from '../types/profile';
+import type { TrainingDay, UserProfile } from '../types/profile';
+import type { RecommendationResult } from '../recommendations/recommendationTypes';
+import { WeeklyPlanCard } from '../components/WeeklyPlanCard';
 import { getDefaultEquipmentFilterForProfile } from '../profile/profilePersonalization';
 import {
   INITIAL_WORKOUT_PROGRAMS,
@@ -30,9 +32,12 @@ import type { CreateWorkoutOptions } from '../workouts/workoutSessionManager';
 
 interface WorkoutsScreenProps {
   profile?: UserProfile | null;
+  recommendation?: RecommendationResult | null;
   onStartProgram: (options: CreateWorkoutOptions) => void;
   onOpenCustomWorkout: () => void;
   onOpenExerciseLibrary: () => void;
+  onRegeneratePlan?: () => void;
+  onSubstitutePlanDay?: (day: TrainingDay, programId: string) => void;
 }
 
 const EQUIPMENT_OPTIONS: readonly (ProgramEquipment | 'ALL')[] = [
@@ -44,9 +49,12 @@ const EQUIPMENT_OPTIONS: readonly (ProgramEquipment | 'ALL')[] = [
 
 export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
   profile = null,
+  recommendation = null,
   onStartProgram,
   onOpenCustomWorkout,
   onOpenExerciseLibrary,
+  onRegeneratePlan,
+  onSubstitutePlanDay,
 }) => {
   const [equipment, setEquipment] = useState<ProgramEquipment | 'ALL'>(() =>
     getDefaultEquipmentFilterForProfile(profile),
@@ -98,6 +106,35 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
           <Text style={styles.secondaryActionText}>+ Custom Workout</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Personalized Weekly Plan & Compatible Alternatives (STEP 7.4) */}
+      {recommendation ? (
+        <View style={{ gap: Spacing.sm }}>
+          <WeeklyPlanCard
+            plan={recommendation.weeklyPlan}
+            alternatives={recommendation.alternatives}
+            onRegeneratePlan={onRegeneratePlan}
+            onSubstituteDay={onSubstitutePlanDay}
+          />
+          {recommendation.alternatives.length > 0 ? (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Compatible Alternatives</Text>
+              {recommendation.alternatives.slice(0, 2).map((alt) => (
+                <TouchableOpacity
+                  key={alt.program.id}
+                  style={{ paddingVertical: 6 }}
+                  onPress={() => launchProgram(alt.program)}
+                >
+                  <Text style={styles.exRow}>
+                    • {alt.program.name} (~{alt.program.estimatedDurationMin} min ·{' '}
+                    {alt.program.difficulty}) — {alt.reasons[0]?.label ?? 'Compatible'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Filter pills */}
       <ScrollView
