@@ -7,7 +7,9 @@ fitnessVision uses an **offline-first** Supabase authentication and cloud persis
 ## Components
 
 - `mobile/src/cloud/supabaseConfig.ts`: Reads `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and `EXPO_PUBLIC_APP_SCHEME`. Explicitly rejects privileged `service_role` JWTs and `sb_secret_` keys.
-- `mobile/src/cloud/secureSessionStorage.ts`: Injectable `SecureSessionStorage` contract (`ExpoSecureStoreAdapter` for iOS Keychain / Android Keystore when `expo-secure-store` is installed, with honest `isHardwareBacked` reporting).
+- `mobile/src/cloud/secureSessionStorage.ts` & `mobile/src/cloud/registerNativeSecureStorage.ts`: Injectable `SecureSessionStorage` contract backed by `expo-secure-store@~14.0.1` (`ExpoSecureStoreAdapter`) on iOS/Android. Production mobile fails closed (`requirePlatformSecureStorage: true`) rather than silently falling back to plaintext AsyncStorage.
+- Account-scoped local persistence (`UserProfileRepository` & `WorkoutRepository` `accountNamespace`): Guest Mode, User A, and User B maintain strictly separated local profile, workout history, and unfinished recovery keys.
+- For full security hardening audit, dependency rationale, and live verification matrix, see `mobile/BACKEND_SECURITY_VERIFICATION.md`.
 - `mobile/src/cloud/supabaseAuthRepository.ts`: Standard Fetch-based Supabase Auth (GoTrue) client supporting registration, email verification, sign-in, sign-out, session restoration & refresh, password reset + deep link parsing (`fitnessvision://auth/reset-password`), and server-side account deletion with password reauthentication.
 - `mobile/src/cloud/supabaseCloudTransport.ts`: Standard Fetch-based PostgREST client with idempotent `on_conflict` upserts, `deleted_at` tombstones, and a strict allow-list privacy sanitizer (`sanitizeWorkoutSummaryForCloud`).
 - `mobile/src/cloud/cloudSyncService.ts`: Per-account isolated persistent sync queues, bounded exponential backoff (2s–300s), tombstone deletion protection, account-scoped generation guards against stale in-flight syncs, deterministic profile conflict resolution, and user-confirmed guest-to-account migration.

@@ -14,6 +14,7 @@ import { shouldShowOnboardingOnLaunch } from '../profile/profilePersonalization'
 
 export interface UseUserProfileParams {
   hasPendingWorkoutRecovery: boolean;
+  accountId?: string | null;
   repository?: UserProfileRepository;
 }
 
@@ -41,10 +42,10 @@ export interface UseUserProfileResult {
 export function useUserProfile(
   params: UseUserProfileParams,
 ): UseUserProfileResult {
-  const { hasPendingWorkoutRecovery, repository: injectedRepo } = params;
+  const { hasPendingWorkoutRecovery, accountId = null, repository: injectedRepo } = params;
   const repoRef = useRef<UserProfileRepository | null>(null);
   if (repoRef.current === null) {
-    repoRef.current = injectedRepo ?? new UserProfileRepository();
+    repoRef.current = injectedRepo ?? new UserProfileRepository(undefined, undefined, accountId);
   }
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -55,6 +56,7 @@ export function useUserProfile(
 
   useEffect(() => {
     let mounted = true;
+    repoRef.current!.setAccountNamespace(accountId);
     const hydrate = async () => {
       const res = await repoRef.current!.loadProfile();
       if (!mounted) return;
@@ -66,7 +68,7 @@ export function useUserProfile(
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [accountId]);
 
   const saveOnboardingStep = useCallback(
     async (

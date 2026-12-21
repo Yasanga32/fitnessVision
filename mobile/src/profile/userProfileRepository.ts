@@ -116,11 +116,31 @@ function isValidStoredProfile(raw: unknown): raw is UserProfile {
 export class UserProfileRepository implements IUserProfileRepository {
   private readonly storage: KeyValueStorage;
   private readonly clock: () => number;
+  private accountNamespace: string | null = null;
   private writeChain: Promise<unknown> = Promise.resolve();
 
-  constructor(storage?: KeyValueStorage, clock: () => number = () => Date.now()) {
+  constructor(
+    storage?: KeyValueStorage,
+    clock: () => number = () => Date.now(),
+    accountNamespace: string | null = null,
+  ) {
     this.storage = storage ?? createDefaultWorkoutStorage();
     this.clock = clock;
+    this.accountNamespace = accountNamespace;
+  }
+
+  private getStorageKey(): string {
+    return this.accountNamespace
+      ? `${USER_PROFILE_STORAGE_KEY}.account.${this.accountNamespace}`
+      : USER_PROFILE_STORAGE_KEY;
+  }
+
+  public setAccountNamespace(accountId: string | null): void {
+    this.accountNamespace = accountId && accountId.trim().length > 0 ? accountId.trim() : null;
+  }
+
+  public getAccountNamespace(): string | null {
+    return this.accountNamespace;
   }
 
   public getStorageInfo(): { backendName: string; isPersistent: boolean } {
@@ -157,7 +177,7 @@ export class UserProfileRepository implements IUserProfileRepository {
 
   public async loadProfile(): Promise<ProfileLoadResult> {
     try {
-      const raw = await this.storage.getItem(USER_PROFILE_STORAGE_KEY);
+      const raw = await this.storage.getItem(this.getStorageKey());
       if (raw === null) {
         return { ok: true, profile: null, recoveredFromCorruption: false };
       }
@@ -167,7 +187,7 @@ export class UserProfileRepository implements IUserProfileRepository {
           onboardingStatus: OnboardingStatus.NOT_STARTED,
         });
         await this.storage.setItem(
-          USER_PROFILE_STORAGE_KEY,
+          this.getStorageKey(),
           JSON.stringify(recovered),
         );
         return {
@@ -207,7 +227,7 @@ export class UserProfileRepository implements IUserProfileRepository {
       const profile = this.buildDefaultProfile(patch);
       try {
         await this.storage.setItem(
-          USER_PROFILE_STORAGE_KEY,
+          this.getStorageKey(),
           JSON.stringify(profile),
         );
         return { ok: true, profile };
@@ -246,7 +266,7 @@ export class UserProfileRepository implements IUserProfileRepository {
       };
       try {
         await this.storage.setItem(
-          USER_PROFILE_STORAGE_KEY,
+          this.getStorageKey(),
           JSON.stringify(updated),
         );
         return { ok: true, profile: updated };

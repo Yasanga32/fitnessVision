@@ -130,6 +130,150 @@ export function sanitizeWorkoutSummaryForCloud(
   return sanitized;
 }
 
+export const ALLOWED_PROFILE_CLOUD_KEYS = [
+  'user_id',
+  'local_profile_id',
+  'schema_version',
+  'display_name',
+  'onboarding_status',
+  'onboarding_step_index',
+  'client_created_at_ms',
+  'client_updated_at_ms',
+] as const;
+
+export const ALLOWED_PREFERENCES_CLOUD_KEYS = [
+  'user_id',
+  'schema_version',
+  'fitness_goal',
+  'experience_level',
+  'available_equipment',
+  'preferred_duration_min',
+  'preferred_training_days',
+  'client_updated_at_ms',
+] as const;
+
+export const ALLOWED_WORKOUT_SESSION_CLOUD_KEYS = [
+  'user_id',
+  'client_workout_id',
+  'schema_version',
+  'name',
+  'program_id',
+  'program_name',
+  'status',
+  'completion_kind',
+  'exercises_completed_count',
+  'exercises_skipped_count',
+  'started_at_ms',
+  'finished_at_ms',
+  'saved_at_ms',
+  'total_elapsed_ms',
+  'active_set_duration_ms',
+  'rest_duration_ms',
+  'paused_duration_ms',
+  'total_completed_sets',
+  'total_cancelled_sets',
+  'total_reps',
+  'total_hold_duration_sec',
+  'total_manual_reps',
+  'total_manual_hold_duration_sec',
+  'rep_count_disclaimer',
+  'summary_payload',
+  'deleted_at',
+] as const;
+
+/**
+ * Verifies that every top-level key in a cloud payload is strictly within the
+ * explicit allowlist and contains zero forbidden nested fields.
+ */
+export function assertCloudPayloadAllowlisted(
+  payload: Record<string, unknown>,
+  allowedKeys: readonly string[],
+): void {
+  const allowed = new Set(allowedKeys);
+  for (const key of Object.keys(payload)) {
+    if (!allowed.has(key)) {
+      throw new Error(`Disallowed cloud payload key: ${key}`);
+    }
+  }
+  const forbidden = containsForbiddenCloudPayload(payload);
+  if (forbidden) {
+    throw new Error(`Forbidden cloud sync field detected: ${forbidden}`);
+  }
+}
+
+export function buildAllowlistedProfilePayload(
+  accountId: string,
+  profile: UserProfile,
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    user_id: accountId,
+    local_profile_id: profile.localProfileId,
+    schema_version: profile.schemaVersion,
+    display_name: profile.displayName,
+    onboarding_status: profile.onboardingStatus,
+    onboarding_step_index: profile.onboardingStepIndex,
+    client_created_at_ms: profile.createdAtMs,
+    client_updated_at_ms: profile.updatedAtMs,
+  };
+  assertCloudPayloadAllowlisted(payload, ALLOWED_PROFILE_CLOUD_KEYS);
+  return payload;
+}
+
+export function buildAllowlistedPreferencesPayload(
+  accountId: string,
+  profile: UserProfile,
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    user_id: accountId,
+    schema_version: profile.schemaVersion,
+    fitness_goal: profile.preferences.fitnessGoal,
+    experience_level: profile.preferences.experienceLevel,
+    available_equipment: profile.preferences.availableEquipment,
+    preferred_duration_min: profile.preferences.preferredDurationMin,
+    preferred_training_days: [...profile.preferences.preferredTrainingDays],
+    client_updated_at_ms: profile.updatedAtMs,
+  };
+  assertCloudPayloadAllowlisted(payload, ALLOWED_PREFERENCES_CLOUD_KEYS);
+  return payload;
+}
+
+export function buildAllowlistedWorkoutSessionPayload(
+  accountId: string,
+  entry: WorkoutHistoryEntry,
+): Record<string, unknown> {
+  const safeSummary = sanitizeWorkoutSummaryForCloud(entry.summary);
+  const payload: Record<string, unknown> = {
+    user_id: accountId,
+    client_workout_id: entry.id,
+    schema_version: entry.schemaVersion,
+    name: safeSummary.name,
+    program_id: safeSummary.programId ?? null,
+    program_name: safeSummary.programName ?? null,
+    status: safeSummary.status,
+    completion_kind: safeSummary.completionKind ?? null,
+    exercises_completed_count: safeSummary.exercisesCompletedCount ?? 0,
+    exercises_skipped_count: safeSummary.exercisesSkippedCount ?? 0,
+    started_at_ms: safeSummary.startedAtMs,
+    finished_at_ms: safeSummary.finishedAtMs,
+    saved_at_ms: entry.savedAtMs,
+    total_elapsed_ms: safeSummary.totalElapsedMs,
+    active_set_duration_ms: safeSummary.activeSetDurationMs,
+    rest_duration_ms: safeSummary.restDurationMs,
+    paused_duration_ms: safeSummary.pausedDurationMs,
+    total_completed_sets: safeSummary.totalCompletedSets,
+    total_cancelled_sets: safeSummary.totalCancelledSets,
+    total_reps: safeSummary.totalReps,
+    total_hold_duration_sec: safeSummary.totalHoldDurationSec ?? 0,
+    total_manual_reps: safeSummary.totalManualReps ?? 0,
+    total_manual_hold_duration_sec: safeSummary.totalManualHoldDurationSec ?? 0,
+    rep_count_disclaimer: safeSummary.repCountDisclaimer,
+    summary_payload: safeSummary,
+    deleted_at: null,
+  };
+  assertCloudPayloadAllowlisted(payload, ALLOWED_WORKOUT_SESSION_CLOUD_KEYS);
+  return payload;
+}
+
 export class SupabaseCloudTransport implements CloudSyncTransport {
   private readonly config: SupabaseConfig;
   private readonly fetchImpl: FetchLike;
@@ -227,26 +371,8 @@ export class SupabaseCloudTransport implements CloudSyncTransport {
       return { ok: false, error: 'Cloud backend is not configured.' };
     }
 
-    const profileBody = {
-      user_id: accountId,
-      local_profile_id: profile.localProfileId,
-      schema_version: profile.schemaVersion,
-      display_name: profile.displayName,
-      onboarding_status: profile.onboardingStatus,
-      onboarding_step_index: profile.onboardingStepIndex,
-      client_created_at_ms: profile.createdAtMs,
-      client_updated_at_ms: profile.updatedAtMs,
-    };
-    const prefBody = {
-      user_id: accountId,
-      schema_version: profile.schemaVersion,
-      fitness_goal: profile.preferences.fitnessGoal,
-      experience_level: profile.preferences.experienceLevel,
-      available_equipment: profile.preferences.availableEquipment,
-      preferred_duration_min: profile.preferences.preferredDurationMin,
-      preferred_training_days: profile.preferences.preferredTrainingDays,
-      client_updated_at_ms: profile.updatedAtMs,
-    };
+    const profileBody = buildAllowlistedProfilePayload(accountId, profile);
+    const prefBody = buildAllowlistedPreferencesPayload(accountId, profile);
 
     const [profResp, prefResp] = await Promise.all([
       this.fetchImpl(`${this.config.url}/rest/v1/profiles?on_conflict=user_id`, {
@@ -342,35 +468,7 @@ export class SupabaseCloudTransport implements CloudSyncTransport {
     }
 
     const safeSummary = sanitizeWorkoutSummaryForCloud(entry.summary);
-
-    const sessionBody = {
-      user_id: accountId,
-      client_workout_id: entry.id,
-      schema_version: entry.schemaVersion,
-      name: safeSummary.name,
-      program_id: safeSummary.programId ?? null,
-      program_name: safeSummary.programName ?? null,
-      status: safeSummary.status,
-      completion_kind: safeSummary.completionKind ?? null,
-      exercises_completed_count: safeSummary.exercisesCompletedCount ?? 0,
-      exercises_skipped_count: safeSummary.exercisesSkippedCount ?? 0,
-      started_at_ms: safeSummary.startedAtMs,
-      finished_at_ms: safeSummary.finishedAtMs,
-      saved_at_ms: entry.savedAtMs,
-      total_elapsed_ms: safeSummary.totalElapsedMs,
-      active_set_duration_ms: safeSummary.activeSetDurationMs,
-      rest_duration_ms: safeSummary.restDurationMs,
-      paused_duration_ms: safeSummary.pausedDurationMs,
-      total_completed_sets: safeSummary.totalCompletedSets,
-      total_cancelled_sets: safeSummary.totalCancelledSets,
-      total_reps: safeSummary.totalReps,
-      total_hold_duration_sec: safeSummary.totalHoldDurationSec ?? 0,
-      total_manual_reps: safeSummary.totalManualReps ?? 0,
-      total_manual_hold_duration_sec: safeSummary.totalManualHoldDurationSec ?? 0,
-      rep_count_disclaimer: safeSummary.repCountDisclaimer,
-      summary_payload: safeSummary,
-      deleted_at: null,
-    };
+    const sessionBody = buildAllowlistedWorkoutSessionPayload(accountId, entry);
 
     const resp = await this.fetchImpl(
       `${this.config.url}/rest/v1/workout_sessions?on_conflict=user_id,client_workout_id`,

@@ -14,7 +14,9 @@ EXPO_PUBLIC_APP_SCHEME=fitnessvision
 
 ## 2. Apply SQL Migrations
 
-Apply the version-controlled schema and RLS policies in `supabase/migrations/202612210001_initial_auth_and_workout_schema.sql` using Supabase CLI (`supabase db push`) or the Supabase SQL Editor.
+Apply the version-controlled schema, RLS policies, and security hardening triggers in order using Supabase CLI (`supabase db push`) or the Supabase SQL Editor:
+1. `supabase/migrations/202612210001_initial_auth_and_workout_schema.sql`
+2. `supabase/migrations/202612210002_security_hardening_triggers_and_constraints.sql`
 
 ## 3. Verify Row Level Security (RLS)
 

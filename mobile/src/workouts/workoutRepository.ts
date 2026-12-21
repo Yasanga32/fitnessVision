@@ -72,6 +72,8 @@ export interface RepositoryStartupReconciliationResult {
 export interface WorkoutRepositoryOptions {
   storage?: KeyValueStorage;
   clock?: () => number;
+  /** Optional authenticated account namespace; null/omitted uses Guest Mode keys. */
+  accountNamespace?: string | null;
 }
 
 const VALID_SESSION_STATUSES = new Set<string>(Object.values(WorkoutSessionStatus));
@@ -272,11 +274,34 @@ function sortHistoryReverseChronological(
 export class WorkoutRepository {
   private readonly storage: KeyValueStorage;
   private readonly clock: () => number;
+  private accountNamespace: string | null;
   private writeQueue: Promise<unknown> = Promise.resolve();
 
   constructor(options: WorkoutRepositoryOptions = {}) {
     this.storage = options.storage ?? createDefaultWorkoutStorage();
     this.clock = options.clock ?? (() => Date.now());
+    this.accountNamespace = options.accountNamespace ?? null;
+  }
+
+  private historyKey(): string {
+    return this.accountNamespace
+      ? `${WORKOUT_HISTORY_STORAGE_KEY}.account.${this.accountNamespace}`
+      : WORKOUT_HISTORY_STORAGE_KEY;
+  }
+
+  private unfinishedKey(): string {
+    return this.accountNamespace
+      ? `${UNFINISHED_WORKOUT_STORAGE_KEY}.account.${this.accountNamespace}`
+      : UNFINISHED_WORKOUT_STORAGE_KEY;
+  }
+
+  public setAccountNamespace(accountId: string | null): void {
+    this.accountNamespace =
+      accountId && accountId.trim().length > 0 ? accountId.trim() : null;
+  }
+
+  public getAccountNamespace(): string | null {
+    return this.accountNamespace;
   }
 
   public getStorageInfo(): { backendName: string; isPersistent: boolean } {
@@ -305,7 +330,7 @@ export class WorkoutRepository {
 
   public async loadWorkoutHistory(): Promise<RepositoryLoadHistoryResult> {
     try {
-      const rawText = await this.storage.getItem(WORKOUT_HISTORY_STORAGE_KEY);
+      const rawText = await this.storage.getItem(this.historyKey());
       if (rawText === null || rawText.trim().length === 0) {
         return { ok: true, entries: [] };
       }
@@ -404,7 +429,7 @@ export class WorkoutRepository {
         };
 
         await this.storage.setItem(
-          WORKOUT_HISTORY_STORAGE_KEY,
+          this.historyKey(),
           JSON.stringify(envelope),
         );
         await this.clearUnfinishedSnapshotIfMatching(summary.workoutId);
@@ -433,7 +458,7 @@ export class WorkoutRepository {
           entries: filtered,
         };
         await this.storage.setItem(
-          WORKOUT_HISTORY_STORAGE_KEY,
+          this.historyKey(),
           JSON.stringify(envelope),
         );
         return { ok: true };
@@ -476,7 +501,7 @@ export class WorkoutRepository {
           session,
         };
         await this.storage.setItem(
-          UNFINISHED_WORKOUT_STORAGE_KEY,
+          this.unfinishedKey(),
           JSON.stringify(envelope),
         );
         return { ok: true };
@@ -494,7 +519,7 @@ export class WorkoutRepository {
 
   public async loadUnfinishedWorkout(): Promise<RepositoryLoadUnfinishedResult> {
     try {
-      const rawText = await this.storage.getItem(UNFINISHED_WORKOUT_STORAGE_KEY);
+      const rawText = await this.storage.getItem(this.unfinishedKey());
       if (rawText === null || rawText.trim().length === 0) {
         return { ok: true, session: null };
       }
@@ -563,7 +588,7 @@ export class WorkoutRepository {
   public clearUnfinishedWorkout(): Promise<RepositoryWriteResult> {
     return this.enqueueWrite(async () => {
       try {
-        await this.storage.removeItem(UNFINISHED_WORKOUT_STORAGE_KEY);
+        await this.storage.removeItem(this.unfinishedKey());
         return { ok: true };
       } catch (err) {
         return {
@@ -614,7 +639,7 @@ export class WorkoutRepository {
     try {
       const current = await this.loadUnfinishedWorkout();
       if (current.ok && current.session && current.session.id === workoutId) {
-        await this.storage.removeItem(UNFINISHED_WORKOUT_STORAGE_KEY);
+        await this.storage.removeItem(this.unfinishedKey());
       }
     } catch {
       // Do not fail history save if clearing an unrelated/corrupt snapshot fails.

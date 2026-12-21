@@ -42,10 +42,29 @@ export interface SupabaseAuthRepositoryOptions {
   storage?: SecureSessionStorage;
   fetchImpl?: FetchLike;
   clock?: () => number;
+  /**
+   * When true (default in production mobile app), refuses to persist
+   * authenticated sessions if platform secure storage (`expo-secure-store`)
+   * is unavailable — never silently falling back to plaintext storage.
+   */
+  requirePlatformSecureStorage?: boolean;
 }
 
 const SESSION_REFRESH_BUFFER_MS = 60_000;
 const MIN_PASSWORD_LENGTH = 8;
+const MAX_DEEP_LINK_LENGTH = 2048;
+const SAFE_TOKEN_PATTERN = /^[A-Za-z0-9._~+/-]+=*$/;
+
+/**
+ * Redacts JWTs, Bearer headers, query tokens, and passwords so credentials
+ * never appear in UI errors, logs, or telemetry (STEP 7.3.1, Section 2).
+ */
+export function redactSensitiveAuthText(input: string): string {
+  return input
+    .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g, '[REDACTED_JWT]')
+    .replace(/(access_token|refresh_token|apikey|password)=([^&\s]+)/gi, '$1=[REDACTED]');
+}
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -108,32 +127,49 @@ function parseSupabaseSession(
 function extractErrorMessage(payload: unknown, fallback: string): string {
   if (isRecord(payload)) {
     if (typeof payload.msg === 'string' && payload.msg.length > 0) {
-      return payload.msg;
+      return redactSensitiveAuthText(payload.msg);
     }
     if (
       typeof payload.error_description === 'string' &&
       payload.error_description.length > 0
     ) {
-      return payload.error_description;
+      return redactSensitiveAuthText(payload.error_description);
     }
     if (typeof payload.error === 'string' && payload.error.length > 0) {
-      return payload.error;
+      return redactSensitiveAuthText(payload.error);
     }
     if (typeof payload.message === 'string' && payload.message.length > 0) {
-      return payload.message;
+      return redactSensitiveAuthText(payload.message);
     }
   }
-  return fallback;
+  return redactSensitiveAuthText(fallback);
 }
 
 /**
  * Parses and validates an incoming password-reset deep link such as:
  * `fitnessvision://auth/reset-password#access_token=...&refresh_token=...&type=recovery`
+ * Rejects oversized URLs, control characters, mismatched schemes, and malformed tokens.
  */
 export function parseAuthDeepLink(
   rawUrl: string,
   expectedScheme: string = DEFAULT_APP_SCHEME,
 ): PasswordResetDeepLinkResult {
+  if (
+    typeof rawUrl !== 'string' ||
+    rawUrl.length === 0 ||
+    rawUrl.length > MAX_DEEP_LINK_LENGTH ||
+    /[\r\n\t\0]/.test(rawUrl)
+  ) {
+    return {
+      matched: false,
+      valid: false,
+      accessToken: null,
+      refreshToken: null,
+      type: 'unknown',
+      error: 'Rejected malformed authentication deep link.',
+    };
+  }
+
   const trimmed = rawUrl.trim();
   const normalizedScheme = expectedScheme.trim().toLowerCase();
   const prefix = `${normalizedScheme}://`;
@@ -170,7 +206,7 @@ export function parseAuthDeepLink(
         accessToken: null,
         refreshToken: null,
         type: 'recovery',
-        error: errorDesc,
+        error: redactSensitiveAuthText(errorDesc),
       };
     }
 
@@ -184,7 +220,12 @@ export function parseAuthDeepLink(
           ? 'signup'
           : 'unknown';
 
-    if (linkType !== 'recovery' || !accessToken || accessToken.trim().length === 0) {
+    if (
+      linkType !== 'recovery' ||
+      !accessToken ||
+      accessToken.trim().length < 10 ||
+      !SAFE_TOKEN_PATTERN.test(accessToken.trim())
+    ) {
       return {
         matched: true,
         valid: false,
@@ -192,6 +233,21 @@ export function parseAuthDeepLink(
         refreshToken: null,
         type: linkType,
         error: 'Password reset link is invalid or expired.',
+      };
+    }
+
+    if (
+      refreshToken !== null &&
+      refreshToken.trim().length > 0 &&
+      !SAFE_TOKEN_PATTERN.test(refreshToken.trim())
+    ) {
+      return {
+        matched: true,
+        valid: false,
+        accessToken: null,
+        refreshToken: null,
+        type: 'recovery',
+        error: 'Password reset link contains an invalid token format.',
       };
     }
 
@@ -219,10 +275,14 @@ export class SupabaseAuthRepository implements IAuthRepository {
   private readonly storage: SecureSessionStorage;
   private readonly fetchImpl: FetchLike;
   private readonly clock: () => number;
+  private readonly requirePlatformSecureStorage: boolean;
+  private readonly consumedRecoveryTokens = new Set<string>();
 
   constructor(options: SupabaseAuthRepositoryOptions = {}) {
     this.config = options.config ?? resolveSupabaseConfig();
     this.storage = options.storage ?? createDefaultSecureSessionStorage();
+    this.requirePlatformSecureStorage =
+      options.requirePlatformSecureStorage ?? false;
     this.fetchImpl =
       options.fetchImpl ??
       ((input, init) =>
@@ -262,6 +322,11 @@ export class SupabaseAuthRepository implements IAuthRepository {
   }
 
   private async persistSession(session: AuthSession): Promise<void> {
+    if (this.requirePlatformSecureStorage && !this.storage.isPlatformSecure) {
+      throw new Error(
+        'Platform secure credential storage is unavailable. Continuing in Guest Mode without persisting credentials.',
+      );
+    }
     await this.storage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(session));
   }
 
@@ -610,8 +675,15 @@ export class SupabaseAuthRepository implements IAuthRepository {
         error: this.config.reason ?? 'Cloud backend is not configured.',
       };
     }
-    if (!recoveryAccessToken.trim()) {
-      return { ok: false, error: 'Missing password recovery token.' };
+    const token = recoveryAccessToken.trim();
+    if (!token || !SAFE_TOKEN_PATTERN.test(token)) {
+      return { ok: false, error: 'Missing or invalid password recovery token.' };
+    }
+    if (this.consumedRecoveryTokens.has(token)) {
+      return {
+        ok: false,
+        error: 'This password reset link has already been used. Request a new link.',
+      };
     }
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       return {
@@ -625,7 +697,7 @@ export class SupabaseAuthRepository implements IAuthRepository {
         method: 'PUT',
         headers: {
           apikey: creds.anonKey,
-          Authorization: `Bearer ${recoveryAccessToken.trim()}`,
+          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ password: newPassword }),
@@ -637,6 +709,7 @@ export class SupabaseAuthRepository implements IAuthRepository {
           error: extractErrorMessage(body, 'Failed to update password.'),
         };
       }
+      this.consumedRecoveryTokens.add(token);
       return {
         ok: true,
         message: 'Password updated. You can now sign in with your new password.',

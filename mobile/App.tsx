@@ -30,15 +30,17 @@ import { useCloudSync } from './src/hooks/useCloudSync';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
+import { initializeNativeSecureStorage } from './src/cloud/registerNativeSecureStorage';
 import {
   ExerciseId,
   type AnatomicalSide,
   type ExerciseTypeId,
 } from './src/types/exercise';
 
-// Idempotent guards ensuring native AsyncStorage & Expo FileSystem are registered before hydration
+// Idempotent guards ensuring native AsyncStorage, FileSystem & SecureStore are registered before hydration
 initializeNativeWorkoutStorage();
 initializeNativeDatasetStorage();
+initializeNativeSecureStorage();
 import {
   createEmptySquatMeasurements,
   isSquatExerciseOutput,
@@ -95,6 +97,7 @@ export default function App() {
   const [showDatasetModal, setShowDatasetModal] = useState<boolean>(false);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authModalView, setAuthModalView] = useState<AuthModalView>('SIGN_IN');
+  const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
 
   // Select camera device based on active position ('front' | 'back')
   const device = useCameraDevice(cameraPosition);
@@ -255,6 +258,7 @@ export default function App() {
     onSyncTrackerToExercise: handleSyncTrackerToWorkoutExercise,
     onResetTrackerForSet: handleResetTrackerForSet,
     onSetTrackerSide: setActiveSide,
+    accountId: activeAccountId,
   });
 
   useEffect(() => {
@@ -264,6 +268,7 @@ export default function App() {
   // Local User Profile & First-Launch Onboarding (STEP 7.2)
   const userProfile = useUserProfile({
     hasPendingWorkoutRecovery: workout.pendingRecovery !== null,
+    accountId: activeAccountId,
   });
 
   // Authentication & Offline-First Cloud Sync (STEP 7.3 — optional, never blocks workouts)
@@ -272,19 +277,28 @@ export default function App() {
   const auth = useAuth({
     isSessionProtected: isSessionProtectedForAuth,
   });
+
+  // Keep local profile & workout storage namespaces synced to active account
+  useEffect(() => {
+    const nextId =
+      auth.authState.mode === 'AUTHENTICATED' && auth.authState.user
+        ? auth.authState.user.id
+        : null;
+    setActiveAccountId(nextId);
+  }, [auth.authState.mode, auth.authState.user?.id]);
   const cloudSync = useCloudSync({
     authState: auth.authState,
     isSessionProtected: isSessionProtectedForAuth,
     getValidAccessToken: auth.getValidAccessToken,
   });
 
-  // Auto-open password reset modal if a valid recovery deep link arrives
+  // Auto-open password reset modal ONLY when not in an active set or camera setup
   useEffect(() => {
-    if (auth.pendingRecoveryToken) {
+    if (auth.pendingRecoveryToken && !isSessionProtectedForAuth) {
       setAuthModalView('RESET_PASSWORD');
       setShowAuthModal(true);
     }
-  }, [auth.pendingRecoveryToken]);
+  }, [auth.pendingRecoveryToken, isSessionProtectedForAuth]);
 
   // Queue newly saved completed workouts for background cloud sync (non-blocking)
   const lastSyncedWorkoutIdRef = useRef<string | null>(null);

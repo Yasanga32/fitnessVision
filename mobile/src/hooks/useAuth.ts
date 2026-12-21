@@ -50,7 +50,9 @@ export function useAuth(params: UseAuthParams): UseAuthResult {
   const { isSessionProtected, repository: injectedRepo } = params;
   const repoRef = useRef<SupabaseAuthRepository | null>(null);
   if (repoRef.current === null) {
-    repoRef.current = injectedRepo ?? new SupabaseAuthRepository();
+    repoRef.current =
+      injectedRepo ??
+      new SupabaseAuthRepository({ requirePlatformSecureStorage: true });
   }
   const repo = repoRef.current;
   const storageInfo = repo.getStorageInfo();

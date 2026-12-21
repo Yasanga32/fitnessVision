@@ -40,7 +40,8 @@
             "./assets/models/"
           ]
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

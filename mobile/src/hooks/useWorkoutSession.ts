@@ -48,6 +48,8 @@ export interface UseWorkoutSessionParams {
   ) => void;
   onResetTrackerForSet: () => void;
   onSetTrackerSide: (side: AnatomicalSide) => void;
+  /** Optional authenticated account namespace for isolated local history/recovery. */
+  accountId?: string | null;
   repository?: WorkoutRepository;
 }
 
@@ -108,6 +110,7 @@ export function useWorkoutSession(
     onSyncTrackerToExercise,
     onResetTrackerForSet,
     onSetTrackerSide,
+    accountId = null,
     repository: injectedRepository,
   } = params;
 
@@ -118,7 +121,8 @@ export function useWorkoutSession(
 
   const repositoryRef = useRef<WorkoutRepository | null>(null);
   if (repositoryRef.current === null) {
-    repositoryRef.current = injectedRepository ?? new WorkoutRepository();
+    repositoryRef.current =
+      injectedRepository ?? new WorkoutRepository({ accountNamespace: accountId });
   }
 
   const [session, setSession] = useState<WorkoutSession | null>(null);
@@ -166,6 +170,28 @@ export function useWorkoutSession(
     }
     setIsLoadingHistory(false);
   }, []);
+
+  // Switch account namespace cleanly when auth state changes so User B never
+  // sees User A's cached history or unfinished recovery snapshots.
+  const prevAccountIdRef = useRef<string | null>(accountId);
+  useEffect(() => {
+    if (prevAccountIdRef.current === accountId) return;
+    prevAccountIdRef.current = accountId;
+    repositoryRef.current!.setAccountNamespace(accountId);
+    let cancelled = false;
+    setIsLoadingHistory(true);
+    void repositoryRef.current!.reconcileStartupState().then((res) => {
+      if (cancelled) return;
+      setHistory(res.history.ok ? res.history.entries : []);
+      setHistoryError(res.history.ok ? null : (res.history.error ?? null));
+      setPendingRecovery(res.unfinished.ok ? res.unfinished.session : null);
+      setRecoveryError(res.unfinished.ok ? null : (res.unfinished.error ?? null));
+      setIsLoadingHistory(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountId]);
 
   // Load local history and reconcile any unfinished workout snapshot on mount
   useEffect(() => {
