@@ -207,6 +207,9 @@ For the offline deterministic personalized recommendation engine, weekly trainin
 For the offline advanced progress analytics, personal records, monthly activity calendar, plan adherence, and SVG charts (STEP 7.5), see:
 👉 [ADVANCED_PROGRESS_ANALYTICS.md](./ADVANCED_PROGRESS_ANALYTICS.md)
 
+For the offline deterministic rule-based fitnessVision Coach, safety policy, daily/weekly reports, and live cues (STEP 7.6), see:
+👉 [INTELLIGENT_FITNESS_COACH.md](./INTELLIGENT_FITNESS_COACH.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

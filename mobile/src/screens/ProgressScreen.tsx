@@ -18,6 +18,7 @@ import type {
   UserTrainingFeedback,
   WeeklyTrainingPlan,
 } from '../recommendations/recommendationTypes';
+import type { WeeklyCoachingReport } from '../coach/coachTypes';
 import { AnalyticsDateRangePreset } from '../analytics/analyticsTypes';
 import { useProgressAnalytics } from '../hooks/useProgressAnalytics';
 import { SimpleBarChart, SimpleLineChart } from '../components/AnalyticsCharts';
@@ -31,11 +32,13 @@ interface ProgressScreenProps {
   history: readonly WorkoutHistoryEntry[];
   feedbackHistory?: readonly UserTrainingFeedback[];
   activePlan?: WeeklyTrainingPlan | null;
+  weeklyCoachingReport?: WeeklyCoachingReport | null;
   targetDaysPerWeek?: number;
   accountId?: string | null;
   isLoading: boolean;
   error: string | null;
   onOpenFullHistory: () => void;
+  onAskCoachAboutProgress?: () => void;
 }
 
 const RANGE_OPTIONS: readonly { preset: AnalyticsDateRangePreset; label: string }[] = [
@@ -55,11 +58,13 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
   history,
   feedbackHistory = [],
   activePlan = null,
+  weeklyCoachingReport = null,
   targetDaysPerWeek = 3,
   accountId = null,
   isLoading,
   error,
   onOpenFullHistory,
+  onAskCoachAboutProgress,
 }) => {
   const {
     snapshot,
@@ -187,6 +192,30 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
           </Text>
         </View>
       </View>
+
+      {/* Weekly Coaching Report (STEP 7.6) */}
+      {weeklyCoachingReport ? (
+        <View style={styles.infoCard}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.cardHeading}>
+              Weekly Coaching Report ({weeklyCoachingReport.isPartialWeek ? 'In Progress' : 'Completed'})
+            </Text>
+            {onAskCoachAboutProgress ? (
+              <TouchableOpacity onPress={onAskCoachAboutProgress}>
+                <Text style={styles.linkText}>Ask Coach →</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <Text style={styles.infoLine}>
+            Week of {weeklyCoachingReport.weekStartIso}:{' '}
+            {weeklyCoachingReport.completedWorkouts} workout(s) ·{' '}
+            {weeklyCoachingReport.totalReps} reps ·{' '}
+            {weeklyCoachingReport.totalHoldSec}s hold
+          </Text>
+          <Text style={styles.infoSub}>{weeklyCoachingReport.adherenceNote}</Text>
+          <Text style={styles.metaMuted}>{weeklyCoachingReport.nextWeekFocus}</Text>
+        </View>
+      ) : null}
 
       {/* Performance Insights */}
       {snapshot.insights.length > 0 ? (

@@ -27,12 +27,14 @@ import {
 import { AuthMode, type AuthState } from '../types/auth';
 import type { SyncStateSnapshot } from '../types/sync';
 import type { RecommendationPreferences } from '../recommendations/recommendationTypes';
+import type { CoachPreferences } from '../coach/coachTypes';
 
 interface ProfileScreenProps {
   profile: UserProfile | null;
   authState: AuthState;
   syncSnapshot: SyncStateSnapshot;
   recommendationPreferences?: RecommendationPreferences;
+  coachPreferences?: CoachPreferences;
   voiceEnabled: boolean;
   showSkeletonOverlay: boolean;
   showAngleLabels: boolean;
@@ -46,6 +48,8 @@ interface ProfileScreenProps {
     patch: Partial<RecommendationPreferences>,
   ) => Promise<boolean>;
   onResetRecommendationPlan?: () => Promise<boolean>;
+  onToggleLiveCoaching?: (enabled: boolean) => Promise<void>;
+  onClearCoachHistory?: () => Promise<void>;
   onOpenAuthModal: (initialView: 'SIGN_IN' | 'REGISTER' | 'DELETE_ACCOUNT') => void;
   onSignOut: () => Promise<void>;
   onManualSync: () => Promise<void>;
@@ -66,6 +70,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   authState,
   syncSnapshot,
   recommendationPreferences,
+  coachPreferences,
   voiceEnabled,
   showSkeletonOverlay,
   showAngleLabels,
@@ -77,6 +82,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onRestartOnboarding,
   onUpdateRecommendationPreferences,
   onResetRecommendationPlan,
+  onToggleLiveCoaching,
+  onClearCoachHistory,
   onOpenAuthModal,
   onSignOut,
   onManualSync,
@@ -459,6 +466,42 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </Text>
             </TouchableOpacity>
           ) : null}
+        </View>
+      ) : null}
+
+      {/* Offline Fitness Coach Preferences (STEP 7.6) */}
+      {coachPreferences && onToggleLiveCoaching ? (
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>Offline Fitness Coach</Text>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Live Visual Coaching Cues</Text>
+              <Text style={styles.rowSub}>
+                Rate-limited on-device cues during AI Trainer sessions
+              </Text>
+            </View>
+            <Switch
+              value={coachPreferences.liveCoachingEnabled}
+              onValueChange={(val) => void onToggleLiveCoaching(val)}
+              trackColor={{ false: '#333A42', true: Colors.accentLime }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          {onClearCoachHistory ? (
+            <TouchableOpacity
+              style={styles.miniActionBtn}
+              onPress={() => void onClearCoachHistory()}
+            >
+              <Text style={styles.miniActionText}>
+                Clear Coach Conversation History (Keeps Workouts)
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+          <Text style={styles.rowSub}>
+            fitnessVision Coach uses local deterministic rules grounded in your
+            workout log (not a generative LLM, certified trainer, or medical
+            professional).
+          </Text>
         </View>
       ) : null}
 

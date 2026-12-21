@@ -28,6 +28,7 @@ import { useUserProfile } from './src/hooks/useUserProfile';
 import { useAuth } from './src/hooks/useAuth';
 import { useCloudSync } from './src/hooks/useCloudSync';
 import { useRecommendations } from './src/hooks/useRecommendations';
+import { useFitnessCoach } from './src/hooks/useFitnessCoach';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -62,6 +63,16 @@ import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
 import { VoiceSettingsModal } from './src/components/VoiceSettingsModal';
 import { DatasetCollectionModal } from './src/components/DatasetCollectionModal';
 import { AuthModal, type AuthModalView } from './src/components/AuthModal';
+import { CoachModal } from './src/components/CoachModal';
+import { LiveCoachingCueBanner } from './src/components/LiveCoachingCueBanner';
+import {
+  CoachActionType,
+  type CoachAction,
+} from './src/coach/coachTypes';
+import {
+  INITIAL_WORKOUT_PROGRAMS,
+  programToExerciseConfigurations,
+} from './src/workouts/workoutPrograms';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { WorkoutsScreen } from './src/screens/WorkoutsScreen';
@@ -98,6 +109,7 @@ export default function App() {
   const [showDatasetModal, setShowDatasetModal] = useState<boolean>(false);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authModalView, setAuthModalView] = useState<AuthModalView>('SIGN_IN');
+  const [showCoachModal, setShowCoachModal] = useState<boolean>(false);
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
 
   // Select camera device based on active position ('front' | 'back')
@@ -300,6 +312,39 @@ export default function App() {
     accountId: activeAccountId,
     isSessionProtected: isSessionProtectedForAuth,
   });
+
+  // Offline Contextual Rule-Based Fitness Coach (STEP 7.6)
+  const coach = useFitnessCoach({
+    accountId: activeAccountId,
+    profile: userProfile.profile,
+    recommendation: recommendations.result,
+    history: workout.history,
+    feedbackHistory: recommendations.feedbackHistory,
+    targetDaysPerWeek: recommendations.preferences.daysPerWeek,
+  });
+
+  const activeLiveCue = useMemo(
+    () =>
+      activeTab === AppTab.AI_TRAINER
+        ? coach.evaluateLiveCue({
+            nowMs: Date.now(),
+            isTracking,
+            isStale: diagnostics.isStale,
+            reliabilityLevel: exerciseOutput.reliability.level,
+            isResting: workout.session?.status === 'RESTING',
+            repJustCompleted: exerciseOutput.repetition.repJustCompleted,
+          })
+        : null,
+    [
+      activeTab,
+      coach.evaluateLiveCue,
+      isTracking,
+      diagnostics.isStale,
+      exerciseOutput.reliability.level,
+      exerciseOutput.repetition.repJustCompleted,
+      workout.session?.status,
+    ],
+  );
 
   // Auto-open password reset modal ONLY when not in an active set or camera setup
   useEffect(() => {
@@ -513,6 +558,59 @@ export default function App() {
     [handleSelectExercise],
   );
 
+  const handleExecuteCoachAction = useCallback(
+    (action: CoachAction) => {
+      if (isSessionProtectedForAuth) return;
+      setShowCoachModal(false);
+      if (
+        action.type === CoachActionType.OPEN_RECOMMENDED_WORKOUT &&
+        action.programId
+      ) {
+        const prog = INITIAL_WORKOUT_PROGRAMS.find(
+          (p) => p.id === action.programId,
+        );
+        if (prog) {
+          handleLaunchProgramToTrainer({
+            name: prog.name,
+            programId: prog.id,
+            programName: prog.name,
+            exercises: programToExerciseConfigurations(prog),
+          });
+        }
+      } else if (action.type === CoachActionType.OPEN_WEEKLY_PLAN) {
+        handleSelectTab(AppTab.WORKOUTS);
+      } else if (action.type === CoachActionType.OPEN_PROGRESS) {
+        handleSelectTab(AppTab.PROGRESS);
+      } else if (action.type === CoachActionType.OPEN_PROFILE_PREFERENCES) {
+        handleSelectTab(AppTab.PROFILE);
+      } else if (
+        action.type === CoachActionType.OPEN_EXERCISE_GUIDANCE &&
+        action.exerciseId
+      ) {
+        handleTrackExerciseFromLibrary(action.exerciseId);
+      } else if (
+        action.type === CoachActionType.REVIEW_PROGRESSION_SUGGESTION &&
+        action.progressionId
+      ) {
+        void recommendations.acceptProgression(action.progressionId);
+      } else if (
+        action.type === CoachActionType.REQUEST_ALTERNATIVE_WORKOUT &&
+        recommendations.result.todayRecommendation
+      ) {
+        void recommendations.dismissProgram(
+          recommendations.result.todayRecommendation.program.id,
+        );
+      }
+    },
+    [
+      isSessionProtectedForAuth,
+      handleLaunchProgramToTrainer,
+      handleSelectTab,
+      handleTrackExerciseFromLibrary,
+      recommendations,
+    ],
+  );
+
   const cameraIsActive =
     !userProfile.showOnboarding &&
     shouldActivateCamera({
@@ -712,6 +810,9 @@ export default function App() {
               <Text style={styles.errorText}>⚠️ {navNotice}</Text>
             ) : null}
 
+            {/* Rate-Limited Live Coaching Cue Pill (STEP 7.6) */}
+            <LiveCoachingCueBanner cue={activeLiveCue} />
+
             {/* Active Managed Workout Controls & Rest Timer */}
             {workout.isWorkoutActive && workout.session ? (
               <WorkoutActiveBanner
@@ -863,8 +964,10 @@ export default function App() {
             history={workout.history}
             pendingRecovery={workout.pendingRecovery}
             recommendation={recommendations.result}
+            dailyBrief={coach.dailyBrief}
             feedbackHistory={recommendations.feedbackHistory}
             onQuickStartTrainer={() => handleSelectTab(AppTab.AI_TRAINER)}
+            onOpenCoach={() => setShowCoachModal(true)}
             onStartProgram={handleLaunchProgramToTrainer}
             onResumeRecovery={() => {
               workout.resumeRecoveredWorkout();
@@ -912,11 +1015,13 @@ export default function App() {
             history={workout.history}
             feedbackHistory={recommendations.feedbackHistory}
             activePlan={recommendations.result.weeklyPlan}
+            weeklyCoachingReport={coach.weeklyReport}
             targetDaysPerWeek={recommendations.preferences.daysPerWeek}
             accountId={activeAccountId}
             isLoading={workout.isLoadingHistory}
             error={workout.historyError}
             onOpenFullHistory={() => setShowWorkoutHistory(true)}
+            onAskCoachAboutProgress={() => setShowCoachModal(true)}
           />
         ) : (
           <ProfileScreen
@@ -924,6 +1029,7 @@ export default function App() {
             authState={auth.authState}
             syncSnapshot={cloudSync.syncSnapshot}
             recommendationPreferences={recommendations.preferences}
+            coachPreferences={coach.preferences}
             voiceEnabled={voice.settings.enabled}
             showSkeletonOverlay={showSkeletonOverlay}
             showAngleLabels={showAngleLabels}
@@ -947,6 +1053,8 @@ export default function App() {
             onRestartOnboarding={userProfile.restartOnboarding}
             onUpdateRecommendationPreferences={recommendations.updatePreferences}
             onResetRecommendationPlan={recommendations.resetRecommendationPlan}
+            onToggleLiveCoaching={coach.setLiveCoachingEnabled}
+            onClearCoachHistory={coach.clearConversation}
             onOpenAuthModal={(initialView) => {
               setAuthModalView(initialView);
               setShowAuthModal(true);
@@ -1022,6 +1130,19 @@ export default function App() {
           void workout.deleteHistoryEntry(workoutId);
           void cloudSync.syncWorkoutDeleted(workoutId);
         }}
+      />
+
+      {/* Offline Rule-Based Fitness Coach Modal (STEP 7.6) */}
+      <CoachModal
+        visible={showCoachModal}
+        messages={coach.messages}
+        isBusy={coach.isBusy}
+        onClose={() => setShowCoachModal(false)}
+        onAsk={async (q) => {
+          await coach.askCoach(q);
+        }}
+        onClearHistory={coach.clearConversation}
+        onExecuteAction={handleExecuteCoachAction}
       />
 
       {/* Authentication, Migration & Account Deletion Modal (STEP 7.3) */}

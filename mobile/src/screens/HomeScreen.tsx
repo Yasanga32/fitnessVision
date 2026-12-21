@@ -21,6 +21,7 @@ import {
   type RecommendationResult,
   type UserTrainingFeedback,
 } from '../recommendations/recommendationTypes';
+import type { DailyCoachingBrief } from '../coach/coachTypes';
 import { WeeklyPlanCard } from '../components/WeeklyPlanCard';
 import {
   INITIAL_WORKOUT_PROGRAMS,
@@ -42,8 +43,10 @@ interface HomeScreenProps {
   history: readonly WorkoutHistoryEntry[];
   pendingRecovery: WorkoutSession | null;
   recommendation?: RecommendationResult | null;
+  dailyBrief?: DailyCoachingBrief | null;
   feedbackHistory?: readonly UserTrainingFeedback[];
   onQuickStartTrainer: () => void;
+  onOpenCoach?: () => void;
   onStartProgram: (options: CreateWorkoutOptions) => void;
   onResumeRecovery: () => void;
   onDiscardRecovery: () => void;
@@ -66,8 +69,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   history,
   pendingRecovery,
   recommendation = null,
+  dailyBrief = null,
   feedbackHistory = [],
   onQuickStartTrainer,
+  onOpenCoach,
   onStartProgram,
   onResumeRecovery,
   onDiscardRecovery,
@@ -158,6 +163,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <Text style={styles.ghostBtnText}>Discard</Text>
             </TouchableOpacity>
           </View>
+        </View>
+      ) : null}
+
+      {/* Daily Offline Coaching Briefing (STEP 7.6) */}
+      {dailyBrief ? (
+        <View style={styles.heroCard}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.badgeLime}>DAILY COACH BRIEF · OFFLINE</Text>
+            {onOpenCoach ? (
+              <TouchableOpacity onPress={onOpenCoach}>
+                <Text style={styles.linkText}>Ask Coach →</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <Text style={styles.cardTitle}>{dailyBrief.title}</Text>
+          <Text style={styles.cardSub}>{dailyBrief.summary}</Text>
+          <Text style={styles.metaMuted}>{dailyBrief.recoveryNote}</Text>
+          {dailyBrief.recentAchievement ? (
+            <Text style={styles.linkText}>{dailyBrief.recentAchievement}</Text>
+          ) : null}
         </View>
       ) : null}
 
