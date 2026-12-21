@@ -210,6 +210,9 @@ For the offline advanced progress analytics, personal records, monthly activity 
 For the offline deterministic rule-based fitnessVision Coach, safety policy, daily/weekly reports, and live cues (STEP 7.6), see:
 👉 [INTELLIGENT_FITNESS_COACH.md](./INTELLIGENT_FITNESS_COACH.md)
 
+For the offline gamification system, XP/level rules, 15 achievements, weekly challenges, and milestone celebrations (STEP 7.7), see:
+👉 [GAMIFICATION_AND_ACHIEVEMENTS.md](./GAMIFICATION_AND_ACHIEVEMENTS.md)
+
 ---
 
 ## 📱 Physical-Device Testing Protocol

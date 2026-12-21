@@ -19,6 +19,10 @@ import type {
   WeeklyTrainingPlan,
 } from '../recommendations/recommendationTypes';
 import type { WeeklyCoachingReport } from '../coach/coachTypes';
+import {
+  AchievementStatus,
+  type GamificationSummary,
+} from '../gamification/gamificationTypes';
 import { AnalyticsDateRangePreset } from '../analytics/analyticsTypes';
 import { useProgressAnalytics } from '../hooks/useProgressAnalytics';
 import { SimpleBarChart, SimpleLineChart } from '../components/AnalyticsCharts';
@@ -33,6 +37,7 @@ interface ProgressScreenProps {
   feedbackHistory?: readonly UserTrainingFeedback[];
   activePlan?: WeeklyTrainingPlan | null;
   weeklyCoachingReport?: WeeklyCoachingReport | null;
+  gamification?: GamificationSummary | null;
   targetDaysPerWeek?: number;
   accountId?: string | null;
   isLoading: boolean;
@@ -59,6 +64,7 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
   feedbackHistory = [],
   activePlan = null,
   weeklyCoachingReport = null,
+  gamification = null,
   targetDaysPerWeek = 3,
   accountId = null,
   isLoading,
@@ -283,6 +289,51 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
           </Text>
         )}
       </View>
+
+      {/* Achievements & Engagement Level Overview (STEP 7.7) */}
+      {gamification && gamification.enabled ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Achievements ({gamification.unlockedCount}/
+            {gamification.totalAchievementsCount})
+          </Text>
+          <View style={styles.infoCard}>
+            <Text style={styles.infoLine}>
+              Level {gamification.level.level} ({gamification.level.tierName}) ·{' '}
+              {gamification.totalXp} XP
+            </Text>
+            <Text style={styles.infoSub}>
+              {gamification.level.xpRequiredForNextLevel} XP to Level{' '}
+              {gamification.level.level + 1}
+            </Text>
+            <Text style={styles.metaMuted}>{gamification.level.disclaimer}</Text>
+          </View>
+          {gamification.achievements.map((ach) => {
+            const isUnlocked = ach.status === AchievementStatus.UNLOCKED;
+            return (
+              <View key={ach.definition.id} style={styles.historyCard}>
+                <View style={styles.historyHeader}>
+                  <Text style={styles.historyTitle}>
+                    {ach.definition.icon} {ach.definition.name}
+                  </Text>
+                  <Text
+                    style={
+                      isUnlocked ? styles.prValue : styles.historyDate
+                    }
+                  >
+                    {isUnlocked
+                      ? 'UNLOCKED'
+                      : `${ach.currentValue}/${ach.targetValue}`}
+                  </Text>
+                </View>
+                <Text style={styles.historyMeta}>
+                  {ach.definition.description}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
 
       {/* Personal Records */}
       <View style={styles.section}>

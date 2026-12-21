@@ -27,6 +27,7 @@ import {
 
 export function buildDailyCoachingBrief(
   context: CoachContext,
+  recentMilestoneLabel?: string | null,
 ): DailyCoachingBrief {
   const { recommendation, analytics, builtAtMs } = context;
   const todayRec = recommendation.todayRecommendation;
@@ -35,7 +36,7 @@ export function buildDailyCoachingBrief(
   const recentPrText =
     latestPr && builtAtMs - latestPr.achievedAtMs <= 7 * 86_400_000
       ? `Recent PR: ${latestPr.displayName} (${latestPr.value} ${latestPr.unit})`
-      : null;
+      : (!recovery.painReported && recentMilestoneLabel ? recentMilestoneLabel : null);
 
   const recoveryNote =
     recovery.level === 'UNKNOWN'

@@ -29,6 +29,7 @@ import { useAuth } from './src/hooks/useAuth';
 import { useCloudSync } from './src/hooks/useCloudSync';
 import { useRecommendations } from './src/hooks/useRecommendations';
 import { useFitnessCoach } from './src/hooks/useFitnessCoach';
+import { useGamification } from './src/hooks/useGamification';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -65,6 +66,7 @@ import { DatasetCollectionModal } from './src/components/DatasetCollectionModal'
 import { AuthModal, type AuthModalView } from './src/components/AuthModal';
 import { CoachModal } from './src/components/CoachModal';
 import { LiveCoachingCueBanner } from './src/components/LiveCoachingCueBanner';
+import { MilestoneCelebrationBanner } from './src/components/MilestoneCelebrationBanner';
 import {
   CoachActionType,
   type CoachAction,
@@ -321,6 +323,16 @@ export default function App() {
     history: workout.history,
     feedbackHistory: recommendations.feedbackHistory,
     targetDaysPerWeek: recommendations.preferences.daysPerWeek,
+  });
+
+  // Offline Gamification, Achievements & Weekly Challenges (STEP 7.7)
+  const gamification = useGamification({
+    accountId: activeAccountId,
+    history: workout.history,
+    recommendation: recommendations.result,
+    feedbackHistory: recommendations.feedbackHistory,
+    targetDaysPerWeek: recommendations.preferences.daysPerWeek,
+    isSessionProtected: isSessionProtectedForAuth,
   });
 
   const activeLiveCue = useMemo(
@@ -957,6 +969,14 @@ export default function App() {
   return (
     <SafeAreaView style={styles.appShell}>
       <StatusBar barStyle="light-content" backgroundColor="#0D0F12" />
+      {activeTab !== AppTab.AI_TRAINER ? (
+        <MilestoneCelebrationBanner
+          milestone={gamification.activeCelebration}
+          onDismiss={(id) => {
+            void gamification.dismissCelebration(id);
+          }}
+        />
+      ) : null}
       <View style={styles.screenArea}>
         {activeTab === AppTab.HOME ? (
           <HomeScreen
@@ -965,6 +985,7 @@ export default function App() {
             pendingRecovery={workout.pendingRecovery}
             recommendation={recommendations.result}
             dailyBrief={coach.dailyBrief}
+            gamification={gamification.summary}
             feedbackHistory={recommendations.feedbackHistory}
             onQuickStartTrainer={() => handleSelectTab(AppTab.AI_TRAINER)}
             onOpenCoach={() => setShowCoachModal(true)}
@@ -1016,6 +1037,7 @@ export default function App() {
             feedbackHistory={recommendations.feedbackHistory}
             activePlan={recommendations.result.weeklyPlan}
             weeklyCoachingReport={coach.weeklyReport}
+            gamification={gamification.summary}
             targetDaysPerWeek={recommendations.preferences.daysPerWeek}
             accountId={activeAccountId}
             isLoading={workout.isLoadingHistory}
@@ -1030,6 +1052,7 @@ export default function App() {
             syncSnapshot={cloudSync.syncSnapshot}
             recommendationPreferences={recommendations.preferences}
             coachPreferences={coach.preferences}
+            gamificationPreferences={gamification.preferences}
             voiceEnabled={voice.settings.enabled}
             showSkeletonOverlay={showSkeletonOverlay}
             showAngleLabels={showAngleLabels}
@@ -1055,6 +1078,8 @@ export default function App() {
             onResetRecommendationPlan={recommendations.resetRecommendationPlan}
             onToggleLiveCoaching={coach.setLiveCoachingEnabled}
             onClearCoachHistory={coach.clearConversation}
+            onToggleGamification={gamification.setGamificationEnabled}
+            onToggleCelebrations={gamification.setCelebrationsEnabled}
             onOpenAuthModal={(initialView) => {
               setAuthModalView(initialView);
               setShowAuthModal(true);

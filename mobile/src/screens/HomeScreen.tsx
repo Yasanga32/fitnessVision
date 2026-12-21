@@ -22,6 +22,7 @@ import {
   type UserTrainingFeedback,
 } from '../recommendations/recommendationTypes';
 import type { DailyCoachingBrief } from '../coach/coachTypes';
+import type { GamificationSummary } from '../gamification/gamificationTypes';
 import { WeeklyPlanCard } from '../components/WeeklyPlanCard';
 import {
   INITIAL_WORKOUT_PROGRAMS,
@@ -44,6 +45,7 @@ interface HomeScreenProps {
   pendingRecovery: WorkoutSession | null;
   recommendation?: RecommendationResult | null;
   dailyBrief?: DailyCoachingBrief | null;
+  gamification?: GamificationSummary | null;
   feedbackHistory?: readonly UserTrainingFeedback[];
   onQuickStartTrainer: () => void;
   onOpenCoach?: () => void;
@@ -70,6 +72,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   pendingRecovery,
   recommendation = null,
   dailyBrief = null,
+  gamification = null,
   feedbackHistory = [],
   onQuickStartTrainer,
   onOpenCoach,
@@ -163,6 +166,52 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <Text style={styles.ghostBtnText}>Discard</Text>
             </TouchableOpacity>
           </View>
+        </View>
+      ) : null}
+
+      {/* Compact XP, Level, Weekly Challenge & Streak Card (STEP 7.7) */}
+      {gamification && gamification.enabled ? (
+        <View style={styles.heroCard}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.badgeLime}>
+              LVL {gamification.level.level} · {gamification.level.tierName.toUpperCase()}
+            </Text>
+            <Text style={styles.metaMuted}>
+              {gamification.totalXp} XP · {gamification.weeklyGoalStreakWeeks}w goal streak
+            </Text>
+          </View>
+          <View
+            style={{
+              height: 6,
+              backgroundColor: Colors.bgElevated,
+              borderRadius: Radius.pill,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                width: `${gamification.level.progressPercent}%`,
+                height: '100%',
+                backgroundColor: Colors.accentLime,
+              }}
+            />
+          </View>
+          {gamification.primaryChallenge ? (
+            <Text style={styles.cardSub}>
+              Weekly Challenge: {gamification.primaryChallenge.title} (
+              {gamification.primaryChallenge.currentCount}/
+              {gamification.primaryChallenge.targetCount})
+              {gamification.primaryChallenge.status === 'PAUSED_SAFETY'
+                ? ' · Paused for recovery'
+                : ''}
+            </Text>
+          ) : null}
+          {gamification.recentAchievement ? (
+            <Text style={styles.metaMuted}>
+              Recent Badge: {gamification.recentAchievement.definition.icon}{' '}
+              {gamification.recentAchievement.definition.name}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 

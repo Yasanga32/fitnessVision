@@ -28,6 +28,7 @@ import { AuthMode, type AuthState } from '../types/auth';
 import type { SyncStateSnapshot } from '../types/sync';
 import type { RecommendationPreferences } from '../recommendations/recommendationTypes';
 import type { CoachPreferences } from '../coach/coachTypes';
+import type { GamificationPreferences } from '../gamification/gamificationTypes';
 
 interface ProfileScreenProps {
   profile: UserProfile | null;
@@ -35,6 +36,7 @@ interface ProfileScreenProps {
   syncSnapshot: SyncStateSnapshot;
   recommendationPreferences?: RecommendationPreferences;
   coachPreferences?: CoachPreferences;
+  gamificationPreferences?: GamificationPreferences;
   voiceEnabled: boolean;
   showSkeletonOverlay: boolean;
   showAngleLabels: boolean;
@@ -50,6 +52,8 @@ interface ProfileScreenProps {
   onResetRecommendationPlan?: () => Promise<boolean>;
   onToggleLiveCoaching?: (enabled: boolean) => Promise<void>;
   onClearCoachHistory?: () => Promise<void>;
+  onToggleGamification?: (enabled: boolean) => Promise<void>;
+  onToggleCelebrations?: (enabled: boolean) => Promise<void>;
   onOpenAuthModal: (initialView: 'SIGN_IN' | 'REGISTER' | 'DELETE_ACCOUNT') => void;
   onSignOut: () => Promise<void>;
   onManualSync: () => Promise<void>;
@@ -71,6 +75,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   syncSnapshot,
   recommendationPreferences,
   coachPreferences,
+  gamificationPreferences,
   voiceEnabled,
   showSkeletonOverlay,
   showAngleLabels,
@@ -84,6 +89,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onResetRecommendationPlan,
   onToggleLiveCoaching,
   onClearCoachHistory,
+  onToggleGamification,
+  onToggleCelebrations,
   onOpenAuthModal,
   onSignOut,
   onManualSync,
@@ -466,6 +473,46 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </Text>
             </TouchableOpacity>
           ) : null}
+        </View>
+      ) : null}
+
+      {/* Gamification & Milestones Preferences (STEP 7.7) */}
+      {gamificationPreferences && onToggleGamification && onToggleCelebrations ? (
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>Milestones & Achievements</Text>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Enable XP & Achievements</Text>
+              <Text style={styles.rowSub}>
+                Display engagement levels, badges, and weekly challenges
+              </Text>
+            </View>
+            <Switch
+              value={gamificationPreferences.enabled}
+              onValueChange={(val) => void onToggleGamification(val)}
+              trackColor={{ false: '#333A42', true: Colors.accentLime }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Milestone Celebrations</Text>
+              <Text style={styles.rowSub}>
+                Show dismissible banners when unlocking achievements or levels
+              </Text>
+            </View>
+            <Switch
+              value={gamificationPreferences.celebrationsEnabled}
+              onValueChange={(val) => void onToggleCelebrations(val)}
+              trackColor={{ false: '#333A42', true: Colors.accentLime }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          <Text style={styles.rowSub}>
+            XP and levels track local participation milestones only — never
+            strength, health, or medical readiness. Safety and recovery always
+            override streaks and challenges.
+          </Text>
         </View>
       ) : null}
 
