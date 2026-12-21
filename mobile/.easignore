@@ -1,0 +1,8 @@
+# Exclude automated tests, engineering docs, and local dev artifacts from EAS builds
+__tests__/
+*.md
+!README.md
+.env
+.env.local
+.DS_Store
+*.log

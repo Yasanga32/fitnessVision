@@ -98,6 +98,8 @@ export class ExerciseTrackerManager {
   private activeDefinition: ExerciseDefinition<any, any, any> | null = null;
   private activeTracker: ExerciseTracker<any, any> | null = null;
   private trackerGeneration: number = 0;
+  private lastAcceptedTimestampSec: number = -1;
+  private duplicateFramesRejected: number = 0;
   private selectionStatus: ExerciseSelectionStatus = {
     selectedExerciseId: ExerciseId.UNKNOWN,
     isSupported: false,
@@ -155,6 +157,7 @@ export class ExerciseTrackerManager {
       this.activeDefinition = result.definition;
       this.activeTracker = result.tracker;
       this.trackerGeneration += 1;
+      this.lastAcceptedTimestampSec = -1;
       this.selectionStatus = {
         selectedExerciseId: exerciseId,
         isSupported: true,
@@ -168,6 +171,7 @@ export class ExerciseTrackerManager {
       this.activeDefinition = result.definition ?? null;
       this.activeTracker = null;
       this.trackerGeneration += 1;
+      this.lastAcceptedTimestampSec = -1;
       this.selectionStatus = {
         selectedExerciseId: exerciseId,
         isSupported: result.reason === ExerciseSelectionReason.NOT_IMPLEMENTED,
@@ -187,6 +191,23 @@ export class ExerciseTrackerManager {
 
   update(input: ExerciseFrameInput): ExerciseFrameOutput<any, any> {
     if (this.activeTracker) {
+      // Reject strictly backward or duplicate positive timestamps within the same
+      // tracker generation to protect all 10 trackers against duplicate frame delivery.
+      // Preserves timestampSec === 0 for static unit fixtures.
+      const ts = input.timestampSec;
+      if (
+        typeof ts === 'number' &&
+        Number.isFinite(ts) &&
+        ts > 0 &&
+        this.lastAcceptedTimestampSec > 0 &&
+        ts <= this.lastAcceptedTimestampSec
+      ) {
+        this.duplicateFramesRejected += 1;
+        return this.lastOutput;
+      }
+      if (typeof ts === 'number' && Number.isFinite(ts) && ts > 0) {
+        this.lastAcceptedTimestampSec = ts;
+      }
       this.lastOutput = this.activeTracker.update(input);
       return this.lastOutput;
     }
@@ -214,13 +235,19 @@ export class ExerciseTrackerManager {
   }
 
   resetInProgressRep(): void {
+    this.lastAcceptedTimestampSec = -1;
     if (this.activeTracker) {
       this.activeTracker.resetInProgressRep();
       this.lastOutput = this.activeTracker.getSnapshot();
     }
   }
 
+  getDuplicateFramesRejected(): number {
+    return this.duplicateFramesRejected;
+  }
+
   resetReps(): void {
+    this.lastAcceptedTimestampSec = -1;
     if (this.activeTracker) {
       this.activeTracker.resetReps();
       this.trackerGeneration += 1;
@@ -229,6 +256,7 @@ export class ExerciseTrackerManager {
   }
 
   resetSession(): void {
+    this.lastAcceptedTimestampSec = -1;
     if (this.activeTracker) {
       this.activeTracker.resetSession();
       this.trackerGeneration += 1;
@@ -261,6 +289,7 @@ export class ExerciseTrackerManager {
     if (this.activeTracker instanceof BicepCurlExerciseTracker) {
       const changed = this.activeTracker.setSelectedArm(side);
       if (changed) {
+        this.lastAcceptedTimestampSec = -1;
         this.trackerGeneration += 1;
         this.lastOutput = this.activeTracker.getSnapshot();
       }
@@ -277,6 +306,7 @@ export class ExerciseTrackerManager {
     ) {
       const changed = this.activeTracker.setSelectedSide(side);
       if (changed) {
+        this.lastAcceptedTimestampSec = -1;
         this.trackerGeneration += 1;
         this.lastOutput = this.activeTracker.getSnapshot();
       }

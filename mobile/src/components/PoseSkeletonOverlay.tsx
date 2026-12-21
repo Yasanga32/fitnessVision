@@ -21,7 +21,11 @@ interface ViewPoint {
   isValid: boolean;
 }
 
-export const PoseSkeletonOverlay: React.FC<PoseSkeletonOverlayProps> = ({
+const MAJOR_JOINT_INDICES = new Set<number>([
+  11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28,
+]);
+
+export const PoseSkeletonOverlay: React.FC<PoseSkeletonOverlayProps> = React.memo(({
   landmarks,
   viewDimensions,
   frameDimensions,
@@ -29,13 +33,17 @@ export const PoseSkeletonOverlay: React.FC<PoseSkeletonOverlayProps> = ({
   minVisibility = 0.5,
   minPresence = 0.5,
 }) => {
-  // If view layout is not ready yet or no landmarks detected, render nothing
-  if (!landmarks || landmarks.length < 33 || viewDimensions.width <= 0 || viewDimensions.height <= 0) {
-    return null;
-  }
-
   // Pre-calculate transformed 2D screen coordinates for all 33 landmarks
+  // (Always called unconditionally to obey React Rules of Hooks.)
   const viewPoints = useMemo<ViewPoint[]>(() => {
+    if (
+      !landmarks ||
+      landmarks.length < 33 ||
+      viewDimensions.width <= 0 ||
+      viewDimensions.height <= 0
+    ) {
+      return [];
+    }
     const { width: viewW, height: viewH } = viewDimensions;
 
     // Default scaling if camera frame dimensions are not available yet
@@ -86,6 +94,10 @@ export const PoseSkeletonOverlay: React.FC<PoseSkeletonOverlayProps> = ({
     });
   }, [landmarks, viewDimensions, frameDimensions, isMirrored, minVisibility, minPresence]);
 
+  if (viewPoints.length === 0) {
+    return null;
+  }
+
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Svg style={StyleSheet.absoluteFill} width={viewDimensions.width} height={viewDimensions.height}>
@@ -120,8 +132,7 @@ export const PoseSkeletonOverlay: React.FC<PoseSkeletonOverlayProps> = ({
           }
 
           // Major joints (shoulders, elbows, wrists, hips, knees, ankles) are drawn larger
-          const isMajorJoint = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].includes(idx);
-          const radius = isMajorJoint ? 5 : 3.5;
+          const radius = MAJOR_JOINT_INDICES.has(idx) ? 5 : 3.5;
 
           return (
             <Circle
@@ -129,8 +140,8 @@ export const PoseSkeletonOverlay: React.FC<PoseSkeletonOverlayProps> = ({
               cx={pt.x}
               cy={pt.y}
               r={radius}
-              fill="#00E676"
-              stroke="#FFFFFF"
+              fill="#C4FF2E"
+              stroke="#0D0F12"
               strokeWidth={1}
             />
           );
@@ -138,4 +149,4 @@ export const PoseSkeletonOverlay: React.FC<PoseSkeletonOverlayProps> = ({
       </Svg>
     </View>
   );
-};
+});

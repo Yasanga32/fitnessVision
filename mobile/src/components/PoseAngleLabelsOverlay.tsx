@@ -23,7 +23,7 @@ interface ProjectedLabel {
  * Calculates exact screen positions matching VisionCamera's 'cover' resize mode
  * and front-camera horizontal mirroring, while preventing labels from clipping off-screen.
  */
-export const PoseAngleLabelsOverlay: React.FC<PoseAngleLabelsOverlayProps> = ({
+export const PoseAngleLabelsOverlay: React.FC<PoseAngleLabelsOverlayProps> = React.memo(({
   measurements,
   viewDimensions,
   frameDimensions,
@@ -126,7 +126,7 @@ export const PoseAngleLabelsOverlay: React.FC<PoseAngleLabelsOverlayProps> = ({
       ))}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   badge: {

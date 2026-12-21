@@ -25,6 +25,7 @@ import type {
 } from '../types/workout.ts';
 import { createDefaultWorkoutStorage } from './workoutStorage.ts';
 import type { KeyValueStorage } from './workoutStorage.ts';
+import { devPerformanceDiagnostics } from '../diagnostics/performanceDiagnostics.ts';
 
 export const WORKOUT_HISTORY_STORAGE_KEY = 'fitnessVision.workoutHistory.v1';
 export const UNFINISHED_WORKOUT_STORAGE_KEY = 'fitnessVision.unfinishedWorkout.v1';
@@ -329,8 +330,10 @@ export class WorkoutRepository {
   // -------------------------------------------------------------------------
 
   public async loadWorkoutHistory(): Promise<RepositoryLoadHistoryResult> {
+    const t0 = performance.now();
     try {
       const rawText = await this.storage.getItem(this.historyKey());
+      devPerformanceDiagnostics.recordStorageReadMs(performance.now() - t0);
       if (rawText === null || rawText.trim().length === 0) {
         return { ok: true, entries: [] };
       }
@@ -401,7 +404,20 @@ export class WorkoutRepository {
       }
 
       try {
+        const tWriteStart = performance.now();
         const existingResult = await this.loadWorkoutHistory();
+        if (
+          !existingResult.ok &&
+          !existingResult.corruptDataDetected &&
+          existingResult.unsupportedSchemaVersion === undefined
+        ) {
+          return {
+            ok: false,
+            error:
+              existingResult.error ??
+              'Aborted save to avoid overwriting history after storage read failure.',
+          };
+        }
         const existingEntries = existingResult.ok ? existingResult.entries : [];
 
         if (existingEntries.some((e) => e.id === summary.workoutId)) {
@@ -433,6 +449,9 @@ export class WorkoutRepository {
           JSON.stringify(envelope),
         );
         await this.clearUnfinishedSnapshotIfMatching(summary.workoutId);
+        devPerformanceDiagnostics.recordStorageWriteMs(
+          performance.now() - tWriteStart,
+        );
 
         return { ok: true, alreadyExists: false };
       } catch (err) {

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { LayoutChangeEvent } from 'react-native';
 import { CameraDevice } from 'react-native-vision-camera';
 import {
@@ -9,6 +9,7 @@ import {
   type PoseDetectionResultBundle,
 } from 'react-native-mediapipe-posedetection';
 import type { Landmark, Dims } from '../types/pose';
+import { devPerformanceDiagnostics } from '../diagnostics/performanceDiagnostics';
 
 export interface UsePoseTrackerOptions {
   modelName?: string;
@@ -42,10 +43,15 @@ export interface UsePoseTrackerResult {
   resetPose: () => void;
 }
 
+const DIAGNOSTICS_UI_THROTTLE_MS = 250;
+
 /**
- * Custom hook wrapping on-device MediaPipe Pose Detection.
- * Connects to VisionCamera frame processing pipeline, handles landmarks extraction,
- * calculates rolling inference FPS, monitors frame drops/staleness, and manages tracking loss transitions.
+ * Custom hook wrapping on-device MediaPipe Pose Detection (STEP 7.11 Optimized).
+ * - Deduplicates identical frame dimensions to preserve downstream useMemo stability.
+ * - Throttles non-authoritative HUD diagnostic state updates to 4 Hz while keeping
+ *   authoritative landmarks and tracking-loss state immediate (zero rep loss).
+ * - Uses in-place rolling FPS windowing (zero per-frame array allocations).
+ * - Guards against duplicate native frame timestamps and cleans up timers on unmount.
  */
 export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrackerResult {
   const {
@@ -67,21 +73,31 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
   const [isTracking, setIsTracking] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Performance monitoring refs
+  // Performance monitoring & deduplication refs
   const totalFramesRef = useRef<number>(0);
+  const droppedFramesRef = useRef<number>(0);
   const lastFrameTimeRef = useRef<number>(0);
+  const lastNativeTimestampRef = useRef<number>(-1);
+  const lastDiagnosticsCommitRef = useRef<number>(0);
+  const lastDimsRef = useRef<Dims | null>(null);
+  const isStaleRef = useRef<boolean>(false);
+  const isTrackingRef = useRef<boolean>(false);
   const timestampsRef = useRef<number[]>([]);
   const lossWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resetPose = useCallback(() => {
     setLandmarks(null);
     setWorldLandmarks(null);
+    isTrackingRef.current = false;
     setIsTracking(false);
+    isStaleRef.current = true;
     setIsStale(true);
-    timestampsRef.current = [];
+    timestampsRef.current.length = 0;
+    lastNativeTimestampRef.current = -1;
     if (lossWatchdogRef.current) {
       clearTimeout(lossWatchdogRef.current);
       lossWatchdogRef.current = null;
+      devPerformanceDiagnostics.adjustActiveTimers(-1);
     }
   }, []);
 
@@ -90,6 +106,8 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
     return () => {
       if (lossWatchdogRef.current) {
         clearTimeout(lossWatchdogRef.current);
+        lossWatchdogRef.current = null;
+        devPerformanceDiagnostics.adjustActiveTimers(-1);
       }
     };
   }, []);
@@ -100,40 +118,66 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
       onResults: (resultBundle: PoseDetectionResultBundle) => {
         const frameStart = performance.now();
         const now = Date.now();
+
+        // 0. Guard against duplicate or out-of-order native frame timestamps
+        const nativeTs = (resultBundle as { timestamp?: number }).timestamp;
+        if (typeof nativeTs === 'number' && nativeTs > 0) {
+          if (nativeTs <= lastNativeTimestampRef.current) {
+            devPerformanceDiagnostics.recordFrameArrival({ duplicate: true });
+            return;
+          }
+          lastNativeTimestampRef.current = nativeTs;
+        }
+
         totalFramesRef.current += 1;
 
         // 1. Detect dropped frame intervals (> 66ms indicates < 15 FPS gap)
+        let isDropped = false;
         if (lastFrameTimeRef.current > 0) {
           const deltaMs = now - lastFrameTimeRef.current;
           if (deltaMs > 66) {
-            setDroppedFramesCount((prev) => prev + 1);
+            droppedFramesRef.current += 1;
+            isDropped = true;
           }
         }
         lastFrameTimeRef.current = now;
-        setIsStale(false);
+        devPerformanceDiagnostics.recordFrameArrival({ dropped: isDropped });
 
-        // 2. Update rolling FPS over the last 1000ms window
-        timestampsRef.current.push(now);
-        const cutoff = now - 1000;
-        timestampsRef.current = timestampsRef.current.filter((ts: number) => ts >= cutoff);
-        setPoseFps(timestampsRef.current.length);
-
-        // 3. Record inference latency
-        if (typeof resultBundle.inferenceTime === 'number') {
-          setInferenceTimeMs(Math.round(resultBundle.inferenceTime));
+        if (isStaleRef.current) {
+          isStaleRef.current = false;
+          setIsStale(false);
         }
 
-        // 4. Update input camera frame dimensions (ensuring portrait orientation alignment)
+        // 2. Update rolling FPS over the last 1000ms window in-place (zero array allocations)
+        const tsQueue = timestampsRef.current;
+        tsQueue.push(now);
+        const cutoff = now - 1000;
+        while (tsQueue.length > 0 && tsQueue[0] < cutoff) {
+          tsQueue.shift();
+        }
+        // Hard cap safety bound in case of clock anomalies
+        if (tsQueue.length > 180) {
+          tsQueue.splice(0, tsQueue.length - 180);
+        }
+
+        // 3. Update input camera frame dimensions ONLY when changed (preserves useMemo stability)
         const rawW = resultBundle.inputImageWidth;
         const rawH = resultBundle.inputImageHeight;
         if (rawW > 0 && rawH > 0) {
-          setFrameDimensions({
-            width: Math.min(rawW, rawH),
-            height: Math.max(rawW, rawH),
-          });
+          const nextW = Math.min(rawW, rawH);
+          const nextH = Math.max(rawW, rawH);
+          if (
+            !lastDimsRef.current ||
+            lastDimsRef.current.width !== nextW ||
+            lastDimsRef.current.height !== nextH
+          ) {
+            const nextDims: Dims = { width: nextW, height: nextH };
+            lastDimsRef.current = nextDims;
+            setFrameDimensions(nextDims);
+          }
         }
 
-        // 5. Extract landmarks for the primary detected person (Person 0)
+        // 4. Extract landmarks for the primary detected person (Person 0)
         const firstPerson = resultBundle.results?.[0];
         const detectedLandmarks =
           firstPerson?.landmarks?.[0] ??
@@ -149,27 +193,51 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
           // Reset loss watchdog
           if (lossWatchdogRef.current) {
             clearTimeout(lossWatchdogRef.current);
+          } else {
+            devPerformanceDiagnostics.adjustActiveTimers(1);
           }
 
           setLandmarks(detectedLandmarks);
           setWorldLandmarks(detectedWorldLandmarks);
-          setIsTracking(true);
-          setError(null);
+          if (!isTrackingRef.current) {
+            isTrackingRef.current = true;
+            setIsTracking(true);
+          }
+          setError((prev) => (prev !== null ? null : prev));
 
           // If no new pose frame arrives within 600ms, mark as lost
           lossWatchdogRef.current = setTimeout(() => {
+            lossWatchdogRef.current = null;
+            devPerformanceDiagnostics.adjustActiveTimers(-1);
+            devPerformanceDiagnostics.recordFrameArrival({ stale: true });
+            isTrackingRef.current = false;
+            isStaleRef.current = true;
             setIsTracking(false);
             setIsStale(true);
             setLandmarks(null);
           }, 600);
         } else {
           // No person found in this frame
-          setIsTracking(false);
-          setLandmarks(null);
+          if (isTrackingRef.current) {
+            isTrackingRef.current = false;
+            setIsTracking(false);
+          }
+          setLandmarks((prev) => (prev !== null ? null : prev));
         }
 
-        // 6. Measure JS dispatch execution time
-        setPipelineLatencyMs(Math.round((performance.now() - frameStart) * 10) / 10);
+        // 5. Measure JS dispatch execution time and throttle HUD diagnostic state commits (4 Hz)
+        const dispatchMs = Math.round((performance.now() - frameStart) * 10) / 10;
+        devPerformanceDiagnostics.recordPoseDurationMs(dispatchMs);
+
+        if (now - lastDiagnosticsCommitRef.current >= DIAGNOSTICS_UI_THROTTLE_MS) {
+          lastDiagnosticsCommitRef.current = now;
+          setPoseFps(tsQueue.length);
+          if (typeof resultBundle.inferenceTime === 'number') {
+            setInferenceTimeMs(Math.round(resultBundle.inferenceTime));
+          }
+          setDroppedFramesCount(droppedFramesRef.current);
+          setPipelineLatencyMs(dispatchMs);
+        }
       },
       onError: (err: DetectionError) => {
         console.warn('[usePoseTracker] Detection error:', err.message);
@@ -189,20 +257,25 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
     }
   );
 
-  return {
-    landmarks,
-    worldLandmarks,
-    frameDimensions,
-    inferenceTimeMs,
-    poseFps,
-    diagnostics: {
+  const diagnostics = useMemo<PipelineDiagnostics>(
+    () => ({
       inferenceTimeMs,
       pipelineLatencyMs,
       poseFps,
       droppedFramesCount,
       isStale,
       totalFrames: totalFramesRef.current,
-    },
+    }),
+    [inferenceTimeMs, pipelineLatencyMs, poseFps, droppedFramesCount, isStale],
+  );
+
+  return {
+    landmarks,
+    worldLandmarks,
+    frameDimensions,
+    inferenceTimeMs,
+    poseFps,
+    diagnostics,
     isTracking,
     error,
     frameProcessor: poseDetection.frameProcessor,

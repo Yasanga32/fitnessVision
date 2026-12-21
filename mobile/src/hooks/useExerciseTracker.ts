@@ -22,6 +22,7 @@ import {
   type SelectExerciseOptions,
 } from '../exercises/exerciseManager.ts';
 import type { ExerciseRegistry } from '../exercises/registry.ts';
+import { devPerformanceDiagnostics } from '../diagnostics/performanceDiagnostics.ts';
 
 export interface UseExerciseTrackerOptions {
   registry?: ExerciseRegistry;
@@ -127,6 +128,17 @@ export function useExerciseTracker(
     [],
   );
 
+  const availableExercises = useMemo(
+    () => managerRef.current.listAvailableExercises(),
+    // Registry is static for the lifetime of the hook instance
+    [options.registry],
+  );
+
+  const allExercises = useMemo(
+    () => managerRef.current.listAllExercises(),
+    [options.registry],
+  );
+
   const output = useMemo<ExerciseFrameOutput<any, any>>(() => {
     const inputsChanged =
       lastInputsRef.current === null ||
@@ -136,13 +148,16 @@ export function useExerciseTracker(
 
     if (inputsChanged) {
       lastInputsRef.current = { measurements, landmarks, frameDimensions };
-      const nowSec = performance.now() / 1000.0;
-      return managerRef.current.update({
+      const t0 = performance.now();
+      const nowSec = t0 / 1000.0;
+      const result = managerRef.current.update({
         landmarks,
         frameDimensions,
         jointAngles: measurements,
         timestampSec: nowSec,
       });
+      devPerformanceDiagnostics.recordTrackerDurationMs(performance.now() - t0);
+      return result;
     }
 
     return managerRef.current.getSnapshot();
@@ -156,8 +171,8 @@ export function useExerciseTracker(
     getTrackerGeneration,
     selectionStatus: managerRef.current.getSelectionStatus(),
     output,
-    availableExercises: managerRef.current.listAvailableExercises(),
-    allExercises: managerRef.current.listAllExercises(),
+    availableExercises,
+    allExercises,
     selectExercise,
     setActiveSide,
     resetInProgressRep,
