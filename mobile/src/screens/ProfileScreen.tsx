@@ -130,8 +130,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 }) => {
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState(profile?.displayName ?? '');
+  const [activeCategory, setActiveCategory] = useState<
+    'ACCOUNT' | 'TRAINING' | 'ALERTS' | 'PLAN'
+  >('ACCOUNT');
 
   const prefs = profile?.preferences;
+
+  const CATEGORY_TABS = [
+    { id: 'ACCOUNT', label: 'Profile' },
+    { id: 'TRAINING', label: 'Training' },
+    { id: 'ALERTS', label: 'Audio & Alerts' },
+    { id: 'PLAN', label: 'Plan & Privacy' },
+  ] as const;
 
   const handleSaveName = () => {
     void onUpdateProfile({ displayName: draftName.trim() || null });
@@ -155,14 +165,48 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.title}>Profile & Settings</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Profile & Settings
+      </Text>
       <Text style={styles.subtitle}>
         {authState.mode === AuthMode.AUTHENTICATED
           ? `Signed in · ${authState.user?.email ?? 'Cloud Account'}`
           : 'Guest Mode · Offline-first local storage'}
       </Text>
 
+      {/* Categorized Settings Navigation (STEP 7.10, Section 10) */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.categoryRow}
+      >
+        {CATEGORY_TABS.map((cat) => {
+          const active = activeCategory === cat.id;
+          return (
+            <TouchableOpacity
+              key={cat.id}
+              style={[styles.categoryPill, active && styles.categoryPillActive]}
+              onPress={() => setActiveCategory(cat.id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${cat.label} settings`}
+            >
+              <Text
+                style={[
+                  styles.categoryText,
+                  active && styles.categoryTextActive,
+                ]}
+              >
+                {cat.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
       {/* Account & Cloud Sync (STEP 7.3) */}
+      {activeCategory === 'ACCOUNT' ? (
+      <>
       <View style={styles.card}>
         <Text style={styles.cardHeading}>Account & Cloud Sync</Text>
         {authState.mode === AuthMode.AUTHENTICATED && authState.user ? (
@@ -185,7 +229,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </Text>
             ) : null}
             {syncSnapshot.lastError ? (
-              <Text style={[styles.rowSub, { color: '#FF8A80' }]}>
+              <Text style={[styles.rowSub, { color: Colors.statusError }]}>
                 Sync notice: {syncSnapshot.lastError}
               </Text>
             ) : null}
@@ -206,7 +250,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <TouchableOpacity
               onPress={() => onOpenAuthModal('DELETE_ACCOUNT')}
             >
-              <Text style={[styles.editLink, { color: '#FF8A80' }]}>
+              <Text style={[styles.editLink, { color: Colors.statusError }]}>
                 Delete Cloud Account
               </Text>
             </TouchableOpacity>
@@ -220,7 +264,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 : 'Cloud backend is not configured. All tracking and workout history remain 100% functional locally.'}
             </Text>
             {authState.lastError ? (
-              <Text style={[styles.rowSub, { color: '#FF8A80' }]}>
+              <Text style={[styles.rowSub, { color: Colors.statusError }]}>
                 {authState.lastError}
               </Text>
             ) : null}
@@ -439,9 +483,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </TouchableOpacity>
         </View>
       </View>
+      </>
+      ) : null}
 
       {/* Training Plan & Recommendation Preferences (STEP 7.4) */}
-      {recommendationPreferences && onUpdateRecommendationPreferences ? (
+      {activeCategory === 'TRAINING' && recommendationPreferences && onUpdateRecommendationPreferences ? (
         <View style={styles.card}>
           <Text style={styles.cardHeading}>Training Plan Preferences</Text>
           <Text style={styles.rowTitle}>
@@ -505,7 +551,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       ) : null}
 
       {/* Membership & Subscription (STEP 7.9) */}
-      {subscriptionEntitlement && onOpenSubscriptionModal ? (
+      {activeCategory === 'PLAN' && subscriptionEntitlement && onOpenSubscriptionModal ? (
         <View style={styles.card}>
           <Text style={styles.cardHeading}>Membership & Subscription</Text>
           <Text style={styles.rowTitle}>
@@ -537,7 +583,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       ) : null}
 
       {/* Notifications & Local Reminders (STEP 7.8) */}
-      {notificationPreferences &&
+      {activeCategory === 'ALERTS' && notificationPreferences &&
       onToggleNotifications &&
       onUpdateNotificationPreferences ? (
         <View style={styles.card}>
@@ -690,7 +736,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       ) : null}
 
       {/* Gamification & Milestones Preferences (STEP 7.7) */}
-      {gamificationPreferences && onToggleGamification && onToggleCelebrations ? (
+      {activeCategory === 'TRAINING' && gamificationPreferences && onToggleGamification && onToggleCelebrations ? (
         <View style={styles.card}>
           <Text style={styles.cardHeading}>Milestones & Achievements</Text>
           <View style={styles.row}>
@@ -730,7 +776,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       ) : null}
 
       {/* Offline Fitness Coach Preferences (STEP 7.6) */}
-      {coachPreferences && onToggleLiveCoaching ? (
+      {activeCategory === 'TRAINING' && coachPreferences && onToggleLiveCoaching ? (
         <View style={styles.card}>
           <Text style={styles.cardHeading}>Offline Fitness Coach</Text>
           <View style={styles.row}>
@@ -766,6 +812,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       ) : null}
 
       {/* Voice Coaching */}
+      {activeCategory === 'ALERTS' ? (
+      <>
       <View style={styles.card}>
         <Text style={styles.cardHeading}>Voice Coaching</Text>
         <View style={styles.row}>
@@ -823,8 +871,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           />
         </View>
       </View>
+      </>
+      ) : null}
 
       {/* Local Data & History */}
+      {activeCategory === 'PLAN' ? (
+      <>
       <View style={styles.card}>
         <Text style={styles.cardHeading}>Local Workout Data</Text>
         <Text style={styles.rowSub}>
@@ -859,6 +911,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           Provisional movement tracking (not medical or safety advice).
         </Text>
       </View>
+      </>
+      ) : null}
     </ScrollView>
   );
 };
@@ -882,6 +936,33 @@ const styles = StyleSheet.create({
     fontSize: Typography.captionSize,
     color: Colors.textSecondary,
     marginTop: -6,
+  },
+  categoryRow: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+    paddingVertical: 2,
+  },
+  categoryPill: {
+    minHeight: TouchTarget.minHeight - 4,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    backgroundColor: Colors.bgCard,
+  },
+  categoryPillActive: {
+    borderColor: Colors.accentLime,
+    backgroundColor: Colors.accentLimeSoft,
+  },
+  categoryText: {
+    color: Colors.textSecondary,
+    fontSize: Typography.captionSize,
+    fontWeight: '600',
+  },
+  categoryTextActive: {
+    color: Colors.accentLime,
+    fontWeight: '800',
   },
   card: {
     backgroundColor: Colors.bgCard,

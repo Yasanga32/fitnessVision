@@ -16,6 +16,7 @@ import {
   TouchTarget,
   Typography,
 } from '../theme/designSystem';
+import { BrandWordmark } from './BrandWordmark';
 import type {
   PurchaseResult,
   RestorePurchaseResult,
@@ -114,10 +115,13 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
     >
       <SafeAreaView style={styles.root}>
         <View style={styles.header}>
-          <Text style={styles.brand}>
-            fitnessVision <Text style={styles.proTag}>PRO</Text>
-          </Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+          <BrandWordmark size="sm" showProBadge />
+          <TouchableOpacity
+            onPress={onClose}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Continue with Free plan"
+          >
             <Text style={styles.closeText}>Continue with Free</Text>
           </TouchableOpacity>
         </View>
@@ -171,6 +175,9 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
                     key={prod.productId}
                     style={[styles.planCard, selected && styles.planCardActive]}
                     onPress={() => setSelectedId(prod.productId)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`${prod.title}, ${prod.localizedPriceString}`}
                   >
                     <View style={{ flex: 1 }}>
                       <Text style={styles.planTitle}>{prod.title}</Text>
@@ -272,7 +279,9 @@ const styles = StyleSheet.create({
     color: Colors.accentLime,
   },
   closeBtn: {
-    paddingVertical: 6,
+    minHeight: TouchTarget.minHeight,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xs,
   },
   closeText: {
     color: Colors.accentLime,

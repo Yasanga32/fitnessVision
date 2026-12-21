@@ -10,8 +10,15 @@ import {
   Colors,
   Radius,
   Spacing,
+  TouchTarget,
   Typography,
 } from '../theme/designSystem';
+import {
+  FVAchievementBadge,
+  FVEmptyState,
+  FVLoadingState,
+  FVStatusBanner,
+} from '../components/ui/DesignSystemPrimitives';
 import { ExerciseTrackingMode } from '../types/exercise';
 import type { WorkoutHistoryEntry } from '../types/workout';
 import type {
@@ -129,6 +136,8 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
   }, [activeExerciseTrend]);
 
   const { summary, consistency, planAdherence, trackingQuality } = snapshot;
+  const activeRangeLabel =
+    RANGE_OPTIONS.find((o) => o.preset === dateRangePreset)?.label ?? '30D';
 
   return (
     <ScrollView
@@ -136,15 +145,16 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.title}>Progress</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Progress
+      </Text>
       <Text style={styles.subtitle}>
-        Offline analytics derived from your local completed workouts
+        Offline analytics derived from your local completed workouts · Window:{' '}
+        {activeRangeLabel}
       </Text>
 
       {error ? (
-        <View style={styles.errorCard}>
-          <Text style={styles.errorText}>⚠️ {error}</Text>
-        </View>
+        <FVStatusBanner tone="error" title="History Error" message={error} />
       ) : null}
 
       {/* Date Range Selector */}
@@ -156,6 +166,9 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
               key={opt.preset}
               style={[styles.pill, active && styles.pillActive]}
               onPress={() => setDateRangePreset(opt.preset)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`Filter progress to ${opt.label}`}
             >
               <Text style={[styles.pillText, active && styles.pillTextActive]}>
                 {opt.label}
@@ -239,13 +252,13 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
 
       {/* Frequency & Duration Charts */}
       <SimpleBarChart
-        title="Weekly Workout Frequency"
+        title={`Weekly Workout Frequency (${activeRangeLabel})`}
         unit="workouts/wk"
         data={weeklyFreqChartData}
       />
       <SimpleBarChart
-        title="Weekly Training Duration"
-        unit="minutes"
+        title={`Weekly Training Duration (${activeRangeLabel})`}
+        unit="minutes/wk"
         data={weeklyDurationChartData}
       />
 
@@ -311,25 +324,18 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
           {gamification.achievements.map((ach) => {
             const isUnlocked = ach.status === AchievementStatus.UNLOCKED;
             return (
-              <View key={ach.definition.id} style={styles.historyCard}>
-                <View style={styles.historyHeader}>
-                  <Text style={styles.historyTitle}>
-                    {ach.definition.icon} {ach.definition.name}
-                  </Text>
-                  <Text
-                    style={
-                      isUnlocked ? styles.prValue : styles.historyDate
-                    }
-                  >
-                    {isUnlocked
-                      ? 'UNLOCKED'
-                      : `${ach.currentValue}/${ach.targetValue}`}
-                  </Text>
-                </View>
-                <Text style={styles.historyMeta}>
-                  {ach.definition.description}
-                </Text>
-              </View>
+              <FVAchievementBadge
+                key={ach.definition.id}
+                icon={ach.definition.icon}
+                name={ach.definition.name}
+                description={ach.definition.description}
+                unlocked={isUnlocked}
+                progressLabel={
+                  isUnlocked
+                    ? 'UNLOCKED'
+                    : `${ach.currentValue}/${ach.targetValue}`
+                }
+              />
             );
           })}
         </View>
@@ -470,19 +476,18 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
       </View>
 
       {isLoading ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.infoSub}>Loading local workout history...</Text>
-        </View>
+        <FVLoadingState message="Loading local workout history..." />
       ) : history.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.infoSub}>
-            No completed workouts saved yet. Finish a guided or custom workout to
-            track your history here.
-          </Text>
-        </View>
+        <FVEmptyState
+          title="No completed workouts yet"
+          message="Finish a guided or custom workout to track your local history, personal records, and trends."
+        />
       ) : (
         history.slice(0, 10).map((entry) => {
           const s = entry.summary;
+          const hasManualData =
+            (s.totalManualReps ?? 0) > 0 ||
+            (s.totalManualHoldDurationSec ?? 0) > 0;
           return (
             <View key={entry.id} style={styles.historyCard}>
               <View style={styles.historyHeader}>
@@ -500,6 +505,7 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
                   : ''}{' '}
                 · {formatDurationMs(s.totalElapsedMs)}
                 {s.completionKind === 'PARTIAL' ? ' · Partial' : ''}
+                {hasManualData ? ' · Includes manual entries' : ''}
               </Text>
             </View>
           );
@@ -538,8 +544,10 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   pill: {
+    minHeight: TouchTarget.minHeight - 6,
+    justifyContent: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: Radius.pill,
     borderWidth: 1,
     borderColor: Colors.borderStrong,

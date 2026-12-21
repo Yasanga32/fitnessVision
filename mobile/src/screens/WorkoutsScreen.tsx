@@ -3,6 +3,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -22,6 +23,9 @@ import {
 import type { TrainingDay, UserProfile } from '../types/profile';
 import type { RecommendationResult } from '../recommendations/recommendationTypes';
 import { WeeklyPlanCard } from '../components/WeeklyPlanCard';
+import { FVButton, FVEmptyState } from '../components/ui/DesignSystemPrimitives';
+import { searchExerciseLibrary } from '../exercises/exerciseLibraryCatalog';
+import { WORKOUT_PROGRAM_ASSET_MANIFEST } from '../media/demonstrationAssets';
 import { getDefaultEquipmentFilterForProfile } from '../profile/profilePersonalization';
 import {
   INITIAL_WORKOUT_PROGRAMS,
@@ -60,14 +64,35 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
     getDefaultEquipmentFilterForProfile(profile),
   );
   const [difficulty, setDifficulty] = useState<ProgramDifficulty | 'ALL'>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string>(
     INITIAL_WORKOUT_PROGRAMS[0].id,
   );
 
-  const programs = useMemo(
-    () => filterWorkoutPrograms(INITIAL_WORKOUT_PROGRAMS, { equipment, difficulty }),
-    [equipment, difficulty],
-  );
+  const programs = useMemo(() => {
+    const filtered = filterWorkoutPrograms(INITIAL_WORKOUT_PROGRAMS, {
+      equipment,
+      difficulty,
+    });
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return filtered;
+    return filtered.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.exercises.some((ex) => ex.displayName.toLowerCase().includes(q)),
+    );
+  }, [equipment, difficulty, searchQuery]);
+
+  const matchingExercises = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    const eqFilter =
+      equipment === ProgramEquipment.BODYWEIGHT ||
+      equipment === ProgramEquipment.DUMBBELLS
+        ? equipment
+        : 'ALL';
+    return searchExerciseLibrary(searchQuery, eqFilter);
+  }, [searchQuery, equipment]);
 
   const launchProgram = (program: WorkoutProgram) => {
     onStartProgram({
@@ -91,21 +116,50 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
 
       {/* Quick actions: Exercise Library & Custom Builder */}
       <View style={styles.actionRow}>
-        <TouchableOpacity
-          style={styles.secondaryAction}
+        <FVButton
+          label="Exercise Library (10)"
           onPress={onOpenExerciseLibrary}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.secondaryActionText}>📚 Exercise Library (10)</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.secondaryAction}
+          variant="secondary"
+          style={{ flex: 1, paddingHorizontal: Spacing.sm }}
+        />
+        <FVButton
+          label="+ Custom Workout"
           onPress={onOpenCustomWorkout}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.secondaryActionText}>+ Custom Workout</Text>
-        </TouchableOpacity>
+          variant="secondary"
+          style={{ flex: 1, paddingHorizontal: Spacing.sm }}
+        />
       </View>
+
+      {/* Search Programs & Supported Exercises */}
+      <TextInput
+        style={styles.searchInput}
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        placeholder="Search workouts, exercises, or muscle groups..."
+        placeholderTextColor={Colors.textMuted}
+        accessibilityLabel="Search workouts and exercises"
+      />
+
+      {matchingExercises.length > 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.metaText}>
+            MATCHING TRACKED EXERCISES ({matchingExercises.length})
+          </Text>
+          {matchingExercises.slice(0, 4).map((ex) => (
+            <TouchableOpacity
+              key={ex.exerciseId}
+              style={styles.exMatchRow}
+              onPress={onOpenExerciseLibrary}
+              accessibilityRole="button"
+              accessibilityLabel={`${ex.name}, ${ex.supportedVariation}`}
+            >
+              <Text style={styles.exRow}>
+                {ex.name} · {ex.supportedVariation} ({ex.equipment})
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
 
       {/* Personalized Weekly Plan & Compatible Alternatives (STEP 7.4) */}
       {recommendation ? (
@@ -176,19 +230,30 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
 
       {/* Program cards */}
       {programs.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.cardSub}>
-            No programs match the selected equipment and difficulty filters.
-          </Text>
-        </View>
+        <FVEmptyState
+          title="No matching workout programs"
+          message="Try clearing your search or switching equipment and difficulty filters."
+          actionLabel="Reset Filters"
+          onAction={() => {
+            setEquipment('ALL');
+            setDifficulty('ALL');
+            setSearchQuery('');
+          }}
+        />
       ) : (
         programs.map((program) => {
           const isOpen = expandedId === program.id;
+          const artwork = WORKOUT_PROGRAM_ASSET_MANIFEST.find(
+            (a) => a.programId === program.id,
+          );
           return (
             <View key={program.id} style={styles.card}>
               <TouchableOpacity
                 onPress={() => setExpandedId(program.id)}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isOpen }}
+                accessibilityLabel={`${program.name}, ${program.difficulty}, ${program.equipment}, approximately ${program.estimatedDurationMin} minutes`}
               >
                 <View style={styles.cardHeader}>
                   <Text style={styles.cardTitle}>{program.name}</Text>
@@ -204,6 +269,7 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
                   </Text>
                 </View>
                 <Text style={styles.metaText}>
+                  {artwork?.accentTag ? `${artwork.accentTag} · ` : ''}
                   {program.difficulty} · {program.equipment} ·{' '}
                   {program.exercises.length} exercise blocks
                 </Text>
@@ -221,13 +287,16 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
                       · Rest {ex.restDurationSec}s
                     </Text>
                   ))}
-                  <TouchableOpacity
-                    style={styles.startBtn}
+                  <Text style={styles.metaText}>
+                    Provisional program prescription · Uses supported exercise
+                    variations only.
+                  </Text>
+                  <FVButton
+                    label="Start Workout"
                     onPress={() => launchProgram(program)}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.startBtnText}>Start Workout</Text>
-                  </TouchableOpacity>
+                    variant="primary"
+                    style={{ marginTop: Spacing.sm }}
+                  />
                 </View>
               ) : null}
             </View>
@@ -261,6 +330,21 @@ const styles = StyleSheet.create({
   actionRow: {
     flexDirection: 'row',
     gap: Spacing.sm,
+  },
+  searchInput: {
+    minHeight: TouchTarget.minHeight,
+    backgroundColor: Colors.bgCard,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    color: Colors.textPrimary,
+    paddingHorizontal: Spacing.md,
+    fontSize: Typography.bodySize,
+  },
+  exMatchRow: {
+    minHeight: TouchTarget.minHeight - 6,
+    justifyContent: 'center',
+    paddingVertical: 4,
   },
   secondaryAction: {
     flex: 1,

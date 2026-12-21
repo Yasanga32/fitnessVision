@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Colors, Radius, TouchTarget } from '../theme/designSystem';
 import { ExerciseTrackingMode } from '../types/exercise';
 import {
   WORKOUT_REP_DISCLAIMER,
@@ -52,6 +53,9 @@ export const WorkoutActiveBanner: React.FC<WorkoutActiveBannerProps> = ({
 }) => {
   const activeExercise = session.exercises[session.activeExerciseIndex];
   const hasNextExercise = session.activeExerciseIndex + 1 < session.exercises.length;
+  const nextExercise = hasNextExercise
+    ? session.exercises[session.activeExerciseIndex + 1]
+    : null;
   const activeSet = session.activeSet;
   const completedSetsForExercise = activeExercise?.completedSets.length ?? 0;
   const targetSets = activeExercise?.targetSets ?? 1;
@@ -131,6 +135,13 @@ export const WorkoutActiveBanner: React.FC<WorkoutActiveBannerProps> = ({
           <Text style={styles.restLabel}>REST TIMER</Text>
           <Text style={styles.restCountdown}>
             {formatSecondsClock(session.restTimer.remainingSec)}
+          </Text>
+          <Text style={styles.nextPreviewText}>
+            {completedSetsForExercise < targetSets
+              ? `Next: Set ${completedSetsForExercise + 1}/${targetSets} · ${activeExercise?.displayName ?? 'Exercise'}`
+              : nextExercise
+                ? `Up Next: ${nextExercise.displayName}${nextExercise.selectedSide ? ` (${nextExercise.selectedSide})` : ''}`
+                : 'Final set completed · Ready to finish workout'}
           </Text>
           <View style={styles.buttonRow}>
             <TouchableOpacity
@@ -282,11 +293,11 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     alignSelf: 'center',
     marginTop: 6,
-    backgroundColor: 'rgba(18, 18, 18, 0.92)',
-    borderRadius: 12,
+    backgroundColor: Colors.bgOverlayStrong,
+    borderRadius: Radius.md,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'rgba(0, 229, 255, 0.45)',
+    borderColor: Colors.borderStrong,
   },
   topRow: {
     flexDirection: 'row',
@@ -300,11 +311,11 @@ const styles = StyleSheet.create({
   workoutName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Colors.textPrimary,
   },
   metaText: {
     fontSize: 11,
-    color: '#B0BEC5',
+    color: Colors.textSecondary,
     marginTop: 1,
   },
   timerBlock: {
@@ -312,19 +323,20 @@ const styles = StyleSheet.create({
   },
   statusPill: {
     fontSize: 10,
-    fontWeight: '700',
-    color: '#00E5FF',
+    fontWeight: '800',
+    color: Colors.accentLime,
     letterSpacing: 0.4,
   },
   elapsedText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: Colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
     marginTop: 6,
     marginBottom: 8,
@@ -332,49 +344,57 @@ const styles = StyleSheet.create({
   statText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#E0E0E0',
+    color: Colors.textPrimary,
   },
   statDivider: {
-    color: '#757575',
+    color: Colors.textMuted,
   },
   targetReachedBanner: {
-    backgroundColor: 'rgba(0, 230, 118, 0.14)',
+    backgroundColor: Colors.accentLimeSoft,
     borderWidth: 1,
-    borderColor: '#00E676',
-    borderRadius: 8,
+    borderColor: Colors.accentLime,
+    borderRadius: Radius.sm,
     paddingVertical: 5,
     paddingHorizontal: 8,
     marginBottom: 8,
   },
   targetReachedText: {
-    color: '#00E676',
+    color: Colors.accentLime,
     fontSize: 11,
     fontWeight: '700',
     textAlign: 'center',
   },
   restBox: {
-    backgroundColor: 'rgba(0, 229, 255, 0.08)',
-    borderRadius: 10,
-    padding: 8,
+    backgroundColor: Colors.bgCard,
+    borderRadius: Radius.md,
+    padding: 10,
     marginBottom: 4,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
   },
   restLabel: {
     fontSize: 10,
-    fontWeight: '700',
-    color: '#00E5FF',
+    fontWeight: '800',
+    color: Colors.accentLime,
     letterSpacing: 0.6,
   },
   restCountdown: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: Colors.textPrimary,
     marginVertical: 2,
     fontVariant: ['tabular-nums'],
   },
+  nextPreviewText: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
   pauseHint: {
-    fontSize: 10.5,
-    color: '#FFB74D',
+    fontSize: 11,
+    color: Colors.statusWarning,
     marginBottom: 6,
   },
   buttonRow: {
@@ -384,69 +404,69 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1.3,
-    minHeight: 36,
-    backgroundColor: '#00E5FF',
-    borderRadius: 8,
+    minHeight: TouchTarget.minHeight,
+    backgroundColor: Colors.accentLime,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
   primaryBtnText: {
-    color: '#0D0D0D',
+    color: Colors.textOnLime,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   secondaryBtn: {
     flex: 1,
-    minHeight: 36,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 8,
+    minHeight: TouchTarget.minHeight,
+    backgroundColor: Colors.bgElevated,
+    borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: Colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
   secondaryBtnText: {
-    color: '#FFFFFF',
+    color: Colors.textPrimary,
     fontSize: 12,
     fontWeight: '600',
   },
   finishBtn: {
     flex: 1,
-    minHeight: 36,
-    backgroundColor: 'rgba(0, 230, 118, 0.18)',
-    borderRadius: 8,
+    minHeight: TouchTarget.minHeight,
+    backgroundColor: Colors.statusSuccessBg,
+    borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: '#00E676',
+    borderColor: Colors.statusSuccess,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
   finishBtnText: {
-    color: '#00E676',
+    color: Colors.statusSuccess,
     fontSize: 12,
     fontWeight: '700',
   },
   dangerBtn: {
     flex: 1,
-    minHeight: 36,
-    backgroundColor: 'rgba(255, 82, 82, 0.16)',
-    borderRadius: 8,
+    minHeight: TouchTarget.minHeight,
+    backgroundColor: Colors.statusErrorBg,
+    borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: 'rgba(255, 82, 82, 0.5)',
+    borderColor: Colors.statusError,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
   dangerBtnText: {
-    color: '#FF8A80',
+    color: Colors.statusError,
     fontSize: 12,
     fontWeight: '700',
   },
   disclaimer: {
-    fontSize: 9.5,
-    color: 'rgba(189, 189, 189, 0.72)',
+    fontSize: 10,
+    color: Colors.textMuted,
     marginTop: 6,
     textAlign: 'center',
   },

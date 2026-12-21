@@ -184,6 +184,8 @@ export default function App() {
   const recorderRef = useRef<TorsoObservationRecorder>(new TorsoObservationRecorder());
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [recordedCount, setRecordedCount] = useState<number>(0);
+  // Engineering Diagnostics HUD is strictly dev-only AND collapsed by default (STEP 7.10)
+  const [showDevDiagnostics, setShowDevDiagnostics] = useState<boolean>(false);
 
   // Record squat torso telemetry frame only when Squat is the active exercise
   useEffect(() => {
@@ -813,6 +815,8 @@ export default function App() {
                   style={styles.headerActionBtn}
                   onPress={readiness.beginSetup}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open camera positioning setup"
                 >
                   <Text style={styles.headerActionText}>Setup</Text>
                 </TouchableOpacity>
@@ -820,6 +824,12 @@ export default function App() {
                   style={styles.headerActionBtn}
                   onPress={() => setShowSkeletonOverlay((prev) => !prev)}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showSkeletonOverlay
+                      ? 'Hide pose skeleton overlay'
+                      : 'Show pose skeleton overlay'
+                  }
                 >
                   <Text style={styles.headerActionText}>
                     {showSkeletonOverlay ? 'Skel ON' : 'Skel OFF'}
@@ -830,11 +840,30 @@ export default function App() {
                   onPress={voice.toggleVoiceEnabled}
                   onLongPress={() => setShowVoiceSettings(true)}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    voice.settings.enabled
+                      ? 'Mute voice coaching'
+                      : 'Enable voice coaching'
+                  }
                 >
                   <Text style={styles.headerActionText}>
                     {voice.settings.enabled ? '🔊' : '🔇'}
                   </Text>
                 </TouchableOpacity>
+                {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+                  <TouchableOpacity
+                    style={styles.headerActionBtn}
+                    onPress={() => setShowDevDiagnostics((prev) => !prev)}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Toggle developer diagnostics"
+                  >
+                    <Text style={styles.headerActionText}>
+                      {showDevDiagnostics ? 'HUD ON' : 'HUD'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
                 {dataset.researchMode.enabled && !workout.isWorkoutActive ? (
                   <TouchableOpacity
                     style={styles.headerActionBtn}
@@ -919,8 +948,8 @@ export default function App() {
             />
           </View>
 
-          {/* Engineering Diagnostics HUD — development builds only */}
-          {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+          {/* Engineering Diagnostics HUD — development builds only & opt-in toggle */}
+          {typeof __DEV__ !== 'undefined' && __DEV__ && showDevDiagnostics ? (
             <View style={styles.hudCard} pointerEvents="none">
               <View style={styles.statusRow}>
                 <View
@@ -1225,6 +1254,8 @@ export default function App() {
       <CoachModal
         visible={showCoachModal}
         messages={coach.messages}
+        dailyBrief={coach.dailyBrief}
+        weeklyReport={coach.weeklyReport}
         isBusy={coach.isBusy}
         onClose={() => setShowCoachModal(false)}
         onAsk={async (q) => {

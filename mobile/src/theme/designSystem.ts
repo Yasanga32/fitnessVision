@@ -1,9 +1,9 @@
 /**
- * fitnessVision Commercial Design System (STEP 7.1, Section 1).
+ * fitnessVision Commercial Design System (STEP 7.1 + STEP 7.10 Polish).
  *
  * Original dark-charcoal visual identity paired with an energetic lime-green
- * accent, consistent spacing/typography tokens, semantic status colors, and
- * accessible touch targets (>= 44pt).
+ * accent, consistent spacing/typography/radii tokens, semantic status colors,
+ * accessible contrast pairs, and >= 44pt touch targets.
  */
 
 export const Colors = {
@@ -11,7 +11,10 @@ export const Colors = {
   bgElevated: '#161A1F',
   bgCard: '#1C2128',
   bgCardMuted: '#13171C',
-  borderSubtle: 'rgba(255, 255, 255, 0.09)',
+  bgOverlay: 'rgba(13, 15, 18, 0.88)',
+  bgOverlayStrong: 'rgba(13, 15, 18, 0.94)',
+
+  borderSubtle: 'rgba(255, 255, 255, 0.08)',
   borderStrong: 'rgba(255, 255, 255, 0.18)',
 
   accentLime: '#C4FF2E',
@@ -20,8 +23,8 @@ export const Colors = {
   textOnLime: '#0C1204',
 
   textPrimary: '#F5F7FA',
-  textSecondary: '#A8B3C2',
-  textMuted: '#6F7B8A',
+  textSecondary: '#B3BDCB',
+  textMuted: '#7E8A99',
 
   statusSuccess: '#34D399',
   statusSuccessBg: 'rgba(52, 211, 153, 0.14)',
@@ -56,10 +59,20 @@ export const Typography = {
   h2Size: 17,
   bodySize: 14,
   captionSize: 12,
-  microSize: 10,
+  microSize: 11,
 } as const;
 
 export const TouchTarget = {
   minHeight: 44,
   minWidth: 44,
+} as const;
+
+export const BrandIdentity = {
+  appName: 'fitnessVision',
+  proName: 'fitnessVision PRO',
+  tagline: 'On-Device AI Home Workout Coach',
+  scheme: 'fitnessvision',
+  splashBackgroundColor: Colors.bgPrimary,
+  adaptiveIconBackgroundColor: Colors.bgPrimary,
+  notificationAccentColor: Colors.accentLime,
 } as const;

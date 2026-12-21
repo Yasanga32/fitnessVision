@@ -8,6 +8,11 @@
     "newArchEnabled": true,
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D0F12"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.fitnessvision.mobile",
@@ -18,14 +23,22 @@
     "android": {
       "package": "com.fitnessvision.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#121212",
-        "foregroundImage": "./assets/android-icon-foreground.png"
+        "backgroundColor": "#0D0F12",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
         "android.permission.CAMERA"
       ]
     },
     "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#C4FF2E"
+        }
+      ],
       [
         "react-native-vision-camera",
         {

@@ -22,12 +22,16 @@ import {
   CoachSafetyStatus,
   type CoachAction,
   type CoachMessage,
+  type DailyCoachingBrief,
+  type WeeklyCoachingReport,
 } from '../coach/coachTypes';
 import { SUGGESTED_COACH_QUESTIONS } from '../coach/coachIntentResolver';
 
 interface CoachModalProps {
   visible: boolean;
   messages: readonly CoachMessage[];
+  dailyBrief?: DailyCoachingBrief | null;
+  weeklyReport?: WeeklyCoachingReport | null;
   isBusy: boolean;
   onClose: () => void;
   onAsk: (query: string) => Promise<void>;
@@ -43,6 +47,8 @@ interface CoachModalProps {
 export const CoachModal: React.FC<CoachModalProps> = ({
   visible,
   messages,
+  dailyBrief = null,
+  weeklyReport = null,
   isBusy,
   onClose,
   onAsk,
@@ -50,6 +56,7 @@ export const CoachModal: React.FC<CoachModalProps> = ({
   onExecuteAction,
 }) => {
   const [draft, setDraft] = useState('');
+  const [showReports, setShowReports] = useState(false);
 
   const handleSend = async (textOverride?: string) => {
     const query = (textOverride ?? draft).trim();
@@ -79,19 +86,62 @@ export const CoachModal: React.FC<CoachModalProps> = ({
               </Text>
             </View>
             <View style={styles.headerBtns}>
+              {dailyBrief || weeklyReport ? (
+                <TouchableOpacity
+                  onPress={() => setShowReports((prev) => !prev)}
+                  style={styles.headerAction}
+                  accessibilityRole="button"
+                  accessibilityLabel={showReports ? 'Hide coaching reports' : 'Show daily and weekly reports'}
+                >
+                  <Text style={styles.clearText}>
+                    {showReports ? 'Hide Brief' : 'Reports'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
               {messages.length > 0 ? (
                 <TouchableOpacity
                   onPress={() => void onClearHistory()}
                   style={styles.headerAction}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear coach conversation"
                 >
                   <Text style={styles.clearText}>Clear</Text>
                 </TouchableOpacity>
               ) : null}
-              <TouchableOpacity onPress={onClose} style={styles.headerAction}>
+              <TouchableOpacity
+                onPress={onClose}
+                style={styles.headerAction}
+                accessibilityRole="button"
+                accessibilityLabel="Close fitnessVision Coach"
+              >
                 <Text style={styles.closeText}>Close</Text>
               </TouchableOpacity>
             </View>
           </View>
+
+          {showReports && (dailyBrief || weeklyReport) ? (
+            <View style={styles.reportDrawer}>
+              {dailyBrief ? (
+                <View style={styles.reportCard}>
+                  <Text style={styles.headline}>Daily Brief · {dailyBrief.title}</Text>
+                  <Text style={styles.coachText}>{dailyBrief.summary}</Text>
+                  <Text style={styles.limitText}>{dailyBrief.recoveryNote}</Text>
+                </View>
+              ) : null}
+              {weeklyReport ? (
+                <View style={styles.reportCard}>
+                  <Text style={styles.headline}>
+                    Weekly Report ({weeklyReport.isPartialWeek ? 'In Progress' : 'Completed'})
+                  </Text>
+                  <Text style={styles.coachText}>
+                    {weeklyReport.completedWorkouts} workout(s) · {weeklyReport.totalReps} reps ·{' '}
+                    {weeklyReport.totalHoldSec}s hold
+                  </Text>
+                  <Text style={styles.limitText}>{weeklyReport.nextWeekFocus}</Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
           {/* Conversation Scroll */}
           <ScrollView
@@ -254,8 +304,25 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   headerAction: {
+    minHeight: TouchTarget.minHeight,
+    justifyContent: 'center',
     paddingHorizontal: 8,
-    paddingVertical: 6,
+  },
+  reportDrawer: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    gap: Spacing.sm,
+    backgroundColor: Colors.bgElevated,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderSubtle,
+  },
+  reportCard: {
+    backgroundColor: Colors.bgCard,
+    borderRadius: Radius.md,
+    padding: Spacing.sm,
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
+    gap: 3,
   },
   clearText: {
     color: Colors.textSecondary,

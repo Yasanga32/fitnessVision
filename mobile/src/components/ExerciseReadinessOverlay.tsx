@@ -1,11 +1,13 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Colors, Radius, TouchTarget } from '../theme/designSystem';
 import {
   CameraReadinessState,
   ReadinessGatePhase,
   type CameraReadinessSnapshot,
 } from '../types/readiness';
 import { getCameraSetupProfile } from '../camera/cameraProfiles';
+import { ExerciseDemonstrationView } from './ExerciseDemonstrationView';
 
 interface ExerciseReadinessOverlayProps {
   visible: boolean;
@@ -19,13 +21,13 @@ interface ExerciseReadinessOverlayProps {
 }
 
 const STATE_ACCENT: Record<CameraReadinessState, string> = {
-  NO_PERSON_DETECTED: '#FFA726',
-  REQUIRED_LANDMARKS_MISSING: '#FFA726',
-  BODY_FRAMING_INSUFFICIENT: '#FFA726',
-  CAMERA_VIEW_UNSUITABLE: '#FF7043',
-  TRACKING_UNSTABLE: '#FFA726',
-  STABILIZING: '#00E5FF',
-  READY: '#00E676',
+  NO_PERSON_DETECTED: Colors.statusWarning,
+  REQUIRED_LANDMARKS_MISSING: Colors.statusWarning,
+  BODY_FRAMING_INSUFFICIENT: Colors.statusWarning,
+  CAMERA_VIEW_UNSUITABLE: Colors.statusError,
+  TRACKING_UNSTABLE: Colors.statusWarning,
+  STABILIZING: Colors.statusInfo,
+  READY: Colors.accentLime,
 };
 
 /**
@@ -85,6 +87,10 @@ export const ExerciseReadinessOverlay: React.FC<ExerciseReadinessOverlayProps> =
           </View>
         ) : (
           <>
+            <ExerciseDemonstrationView
+              exerciseId={snapshot.exerciseId}
+              compact
+            />
             <Text style={[styles.instructionPrimary, { color: accent }]}>
               {snapshot.instruction}
             </Text>
@@ -200,11 +206,12 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   card: {
-    backgroundColor: 'rgba(18, 18, 18, 0.94)',
-    borderRadius: 16,
+    backgroundColor: Colors.bgOverlayStrong,
+    borderRadius: Radius.lg,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: Colors.borderStrong,
+    gap: 6,
   },
   headerRow: {
     flexDirection: 'row',
@@ -290,19 +297,19 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   countdownLabel: {
-    color: '#00E5FF',
+    color: Colors.accentLime,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1,
   },
   countdownNumber: {
-    color: '#00E676',
-    fontSize: 42,
+    color: Colors.accentLime,
+    fontSize: 44,
     fontWeight: '800',
     marginVertical: 2,
   },
   countdownSub: {
-    color: '#B0BEC5',
+    color: Colors.textSecondary,
     fontSize: 11,
   },
   buttonRow: {
@@ -311,41 +318,48 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1.2,
-    backgroundColor: '#00E676',
-    borderRadius: 10,
-    paddingVertical: 10,
+    minHeight: TouchTarget.minHeight,
+    backgroundColor: Colors.accentLime,
+    borderRadius: Radius.md,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   primaryBtnDisabled: {
     opacity: 0.45,
   },
   primaryBtnText: {
-    color: '#0B1A12',
-    fontWeight: '700',
+    color: Colors.textOnLime,
+    fontWeight: '800',
     fontSize: 12,
   },
   secondaryBtn: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 10,
-    paddingVertical: 10,
+    minHeight: TouchTarget.minHeight,
+    backgroundColor: Colors.bgElevated,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   secondaryBtnText: {
-    color: '#FFFFFF',
+    color: Colors.textPrimary,
     fontWeight: '600',
     fontSize: 12,
   },
   cancelBtn: {
+    minHeight: TouchTarget.minHeight,
     paddingHorizontal: 12,
-    backgroundColor: 'rgba(255, 82, 82, 0.18)',
-    borderRadius: 10,
-    paddingVertical: 10,
+    backgroundColor: Colors.statusErrorBg,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.statusError,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   cancelBtnText: {
-    color: '#FF8A80',
-    fontWeight: '600',
+    color: Colors.statusError,
+    fontWeight: '700',
     fontSize: 12,
   },
 });

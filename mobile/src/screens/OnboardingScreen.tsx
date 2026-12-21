@@ -18,6 +18,7 @@ import {
   TouchTarget,
   Typography,
 } from '../theme/designSystem';
+import { BrandWordmark } from '../components/BrandWordmark';
 import {
   DEFAULT_USER_PREFERENCES,
   ExperienceLevel,
@@ -144,13 +145,10 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
         >
           {step === 0 ? (
             <View style={styles.stepBlock}>
-              <Text style={styles.brand}>
-                Welcome to fitness<Text style={styles.accent}>Vision</Text>
-              </Text>
-              <Text style={styles.lead}>
-                On-device AI home workout coaching for 10 bodyweight and dumbbell
-                exercises.
-              </Text>
+              <BrandWordmark
+                size="lg"
+                subtitle="On-device AI home workout coaching for 10 bodyweight and dumbbell exercises."
+              />
               <View style={styles.infoCard}>
                 <Text style={styles.infoTitle}>How Tracking Works</Text>
                 <Text style={styles.infoBody}>
@@ -162,8 +160,8 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                   not replace medical or qualified trainer advice.
                 </Text>
                 <Text style={styles.infoBody}>
-                  • Profile preferences are saved locally on this device (cloud sync
-                  is not yet enabled).
+                  • Profile preferences and workout history are saved locally on
+                  this device; optional cloud backup is available in Profile.
                 </Text>
               </View>
               <Text style={styles.fieldLabel}>Display Name (Optional)</Text>

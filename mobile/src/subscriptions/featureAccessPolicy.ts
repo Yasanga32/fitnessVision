@@ -191,3 +191,21 @@ export function evaluateFeatureAccess(params: {
       : 'Requires an active fitnessVision PRO membership.',
   };
 }
+
+/**
+ * Pure lifecycle guard ensuring paywalls are NEVER presented during an active
+ * workout, unfinished workout recovery, onboarding, or camera setup readiness.
+ */
+export function canPresentPaywall(state: {
+  isWorkoutActive: boolean;
+  hasPendingRecovery: boolean;
+  isOnboardingVisible: boolean;
+  isReadinessOverlayVisible: boolean;
+}): boolean {
+  return (
+    !state.isWorkoutActive &&
+    !state.hasPendingRecovery &&
+    !state.isOnboardingVisible &&
+    !state.isReadinessOverlayVisible
+  );
+}

@@ -24,6 +24,7 @@ import {
   searchExerciseLibrary,
   type ExerciseLibraryEntry,
 } from '../exercises/exerciseLibraryCatalog';
+import { ExerciseDemonstrationView } from './ExerciseDemonstrationView';
 
 interface ExerciseLibraryModalProps {
   visible: boolean;
@@ -89,18 +90,8 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
 
           {selected ? (
             <ScrollView contentContainerStyle={styles.detailContent}>
-              {/* Replaceable demonstration placeholder */}
-              <View style={styles.demoPlaceholder}>
-                <Text style={styles.demoTag}>
-                  {selected.demonstration.sourceType}
-                </Text>
-                <Text style={styles.demoTitle}>
-                  {selected.demonstration.label}
-                </Text>
-                <Text style={styles.demoSub}>
-                  {selected.demonstration.licenseNote}
-                </Text>
-              </View>
+              {/* Exercise Demonstration Media Presenter (STEP 7.10) */}
+              <ExerciseDemonstrationView exerciseId={selected.exerciseId} />
 
               <View style={styles.metaRow}>
                 <Text style={styles.metaChip}>{selected.equipment}</Text>
@@ -183,22 +174,34 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 )}
               </View>
               <ScrollView contentContainerStyle={styles.listContent}>
-                {results.map((entry) => (
-                  <TouchableOpacity
-                    key={entry.exerciseId}
-                    style={styles.entryCard}
-                    onPress={() => setSelected(entry)}
-                    activeOpacity={0.85}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.entryTitle}>{entry.name}</Text>
-                      <Text style={styles.entrySub}>
-                        {entry.supportedVariation} · {entry.equipment}
-                      </Text>
-                    </View>
-                    <Text style={styles.chevron}>Details →</Text>
-                  </TouchableOpacity>
-                ))}
+                {results.length === 0 ? (
+                  <View style={styles.demoPlaceholder}>
+                    <Text style={styles.demoTitle}>No matching exercises</Text>
+                    <Text style={styles.demoSub}>
+                      Try another exercise name, muscle group, or switch equipment
+                      filter to ALL.
+                    </Text>
+                  </View>
+                ) : (
+                  results.map((entry) => (
+                    <TouchableOpacity
+                      key={entry.exerciseId}
+                      style={styles.entryCard}
+                      onPress={() => setSelected(entry)}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${entry.name}, ${entry.supportedVariation}, ${entry.equipment}`}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.entryTitle}>{entry.name}</Text>
+                        <Text style={styles.entrySub}>
+                          {entry.supportedVariation} · {entry.equipment}
+                        </Text>
+                      </View>
+                      <Text style={styles.chevron}>Details →</Text>
+                    </TouchableOpacity>
+                  ))
+                )}
               </ScrollView>
             </>
           )}
@@ -240,8 +243,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   closeBtn: {
+    minHeight: TouchTarget.minHeight,
+    minWidth: TouchTarget.minWidth,
+    justifyContent: 'center',
+    alignItems: 'flex-end',
     paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
   },
   closeBtnText: {
     color: Colors.accentLime,
@@ -264,8 +270,10 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   pill: {
+    minHeight: TouchTarget.minHeight - 6,
+    justifyContent: 'center',
     paddingHorizontal: Spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: Radius.pill,
     borderWidth: 1,
     borderColor: Colors.borderStrong,
