@@ -66,6 +66,7 @@ interface HomeScreenProps {
   activeProgramProgress?: ProgramProgressSummary | null;
   onPreviewCalendarDay?: (cell: WeeklyCalendarDayCell) => void;
   onPreviewNextProgramDay?: () => void;
+  onOpenActiveProgramDetails?: () => void;
   onRescheduleProgramDay?: (dayNumber: number, targetDateIso: string) => void;
   onQuickStartTrainer: () => void;
   onOpenCoach?: () => void;
@@ -110,6 +111,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   activeProgramProgress = null,
   onPreviewCalendarDay,
   onPreviewNextProgramDay,
+  onOpenActiveProgramDetails,
   onRescheduleProgramDay,
   onQuickStartTrainer,
   onOpenCoach,
@@ -197,7 +199,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {activeProgramProgress.completionPercent}%)
             </Text>
           </View>
-          <Text style={styles.cardTitle}>{activeTrainingProgram.name}</Text>
+          <TouchableOpacity
+            onPress={onOpenActiveProgramDetails}
+            disabled={!onOpenActiveProgramDetails}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.cardTitle}>{activeTrainingProgram.name} →</Text>
+          </TouchableOpacity>
           <FVProgressBar
             progressPercent={activeProgramProgress.completionPercent}
             accessibilityLabel={`Program progress ${activeProgramProgress.completionPercent} percent`}
@@ -469,8 +477,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             ) : null}
             {gamification.recentAchievement ? (
               <Text style={styles.metaMuted}>
-                Latest Badge: {gamification.recentAchievement.definition.icon}{' '}
-                {gamification.recentAchievement.definition.name}
+                Latest Badge: {gamification.recentAchievement.definition.name}
               </Text>
             ) : null}
           </FVCard>

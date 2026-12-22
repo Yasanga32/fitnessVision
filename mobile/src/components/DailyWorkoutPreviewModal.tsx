@@ -15,14 +15,17 @@ import {
   TouchTarget,
   Typography,
 } from '../theme/designSystem';
-import { ExerciseTrackingMode } from '../types/exercise';
+import { ExerciseTrackingMode, type ExerciseTypeId } from '../types/exercise';
 import type { DailyWorkoutPreview } from '../programs/programTypes';
 import { FVButton } from './ui/DesignSystemPrimitives';
+import { FitnessVisionIcon } from './ui/FitnessVisionIcon';
+import { ExerciseDemonstrationView } from './ExerciseDemonstrationView';
 
 interface DailyWorkoutPreviewModalProps {
   preview: DailyWorkoutPreview | null;
   onClose: () => void;
   onStartWorkout: (preview: DailyWorkoutPreview) => void;
+  onInspectExercise?: (exerciseId: ExerciseTypeId) => void;
 }
 
 /**
@@ -32,7 +35,7 @@ interface DailyWorkoutPreviewModalProps {
  */
 export const DailyWorkoutPreviewModal: React.FC<
   DailyWorkoutPreviewModalProps
-> = ({ preview, onClose, onStartWorkout }) => {
+> = ({ preview, onClose, onStartWorkout, onInspectExercise }) => {
   if (!preview) return null;
 
   return (
@@ -58,7 +61,7 @@ export const DailyWorkoutPreviewModal: React.FC<
             accessibilityRole="button"
             accessibilityLabel="Close workout preview"
           >
-            <Text style={styles.closeText}>Close</Text>
+            <FitnessVisionIcon name="close" size="md" color={Colors.accentLime} />
           </TouchableOpacity>
         </View>
 
@@ -77,10 +80,13 @@ export const DailyWorkoutPreviewModal: React.FC<
 
           {/* Key Metadata Chips */}
           <View style={styles.metaRow}>
+            <Text style={styles.chip}>
+              {preview.exercises.length} exercises
+            </Text>
             <Text style={styles.chip}>~{preview.estimatedDurationMin} min</Text>
             <Text style={styles.chip}>{preview.equipment}</Text>
             <Text style={styles.chip}>
-              Camera: {preview.cameraViewsSummary.join(' / ') || 'SIDE / FRONT'}
+              AI Tracking: {preview.cameraViewsSummary.join(' / ') || 'SIDE / FRONT'}
             </Text>
           </View>
 
@@ -102,11 +108,21 @@ export const DailyWorkoutPreviewModal: React.FC<
                     : `${ex.targetRepsPerSet} reps`}
                 </Text>
               </View>
+              <ExerciseDemonstrationView exerciseId={ex.exerciseId} compact />
               <Text style={styles.exMeta}>
                 Equipment: {ex.requiredEquipment} · Rest: {ex.restDurationSec}s ·
-                View: {ex.preferredCameraViews.join(' / ')}
+                Camera: {ex.preferredCameraViews.join(' / ')}
               </Text>
-              <Text style={styles.exInst}>{ex.instructions}</Text>
+              {onInspectExercise ? (
+                <TouchableOpacity
+                  onPress={() => onInspectExercise(ex.exerciseId)}
+                  style={{ alignSelf: 'flex-start', paddingVertical: 4 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View details for ${ex.displayName}`}
+                >
+                  <Text style={styles.exTarget}>Exercise Details →</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ))}
         </ScrollView>

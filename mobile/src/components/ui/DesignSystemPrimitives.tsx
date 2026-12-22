@@ -15,6 +15,12 @@ import {
   TouchTarget,
   Typography,
 } from '../../theme/designSystem';
+import {
+  getAchievementIconName,
+  isValidIconName,
+  type FitnessVisionIconName,
+} from '../../icons/iconRegistry';
+import { FitnessVisionIcon } from './FitnessVisionIcon';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -287,6 +293,7 @@ export const FVLoadingState: React.FC<FVLoadingStateProps> = ({
 
 interface FVAchievementBadgeProps {
   icon: string;
+  achievementId?: string;
   name: string;
   description: string;
   unlocked: boolean;
@@ -295,32 +302,43 @@ interface FVAchievementBadgeProps {
 
 export const FVAchievementBadge: React.FC<FVAchievementBadgeProps> = ({
   icon,
+  achievementId,
   name,
   description,
   unlocked,
   progressLabel,
-}) => (
-  <View
-    style={[styles.badgeCard, unlocked && styles.badgeCardUnlocked]}
-    accessible
-    accessibilityLabel={`${name}. ${unlocked ? 'Unlocked' : `Progress ${progressLabel}`}. ${description}`}
-  >
-    <View style={[styles.badgeIconBox, unlocked && styles.badgeIconUnlocked]}>
-      <Text style={styles.badgeIcon}>{icon}</Text>
-    </View>
-    <View style={{ flex: 1, gap: 2 }}>
-      <View style={styles.badgeHeaderRow}>
-        <Text style={styles.badgeTitle} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={unlocked ? styles.badgeStateUnlocked : styles.badgeStateLocked}>
-          {progressLabel}
-        </Text>
+}) => {
+  const vectorIconName: FitnessVisionIconName = isValidIconName(icon)
+    ? icon
+    : getAchievementIconName(achievementId ?? name.toLowerCase());
+
+  return (
+    <View
+      style={[styles.badgeCard, unlocked && styles.badgeCardUnlocked]}
+      accessible
+      accessibilityLabel={`${name}. ${unlocked ? 'Unlocked' : `Progress ${progressLabel}`}. ${description}`}
+    >
+      <View style={[styles.badgeIconBox, unlocked && styles.badgeIconUnlocked]}>
+        <FitnessVisionIcon
+          name={vectorIconName}
+          size="md"
+          color={unlocked ? Colors.accentLime : Colors.textMuted}
+        />
       </View>
-      <Text style={styles.badgeDesc}>{description}</Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={styles.badgeHeaderRow}>
+          <Text style={styles.badgeTitle} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={unlocked ? styles.badgeStateUnlocked : styles.badgeStateLocked}>
+            {progressLabel}
+          </Text>
+        </View>
+        <Text style={styles.badgeDesc}>{description}</Text>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   btnBase: {

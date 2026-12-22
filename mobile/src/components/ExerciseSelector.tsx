@@ -1,7 +1,10 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Colors } from '../theme/designSystem';
 import type { ExerciseTypeId } from '../types/exercise';
 import type { ExerciseSelectorOption } from '../utils/exerciseDashboardPresentation';
+import { getExerciseIconName } from '../icons/iconRegistry';
+import { FitnessVisionIcon } from './ui/FitnessVisionIcon';
 
 interface ExerciseSelectorProps {
   options: readonly ExerciseSelectorOption[];
@@ -52,7 +55,17 @@ export const ExerciseSelector: React.FC<ExerciseSelectorProps> = ({
                 disabled: isDisabled,
               }}
             >
-              <Text style={styles.optionIcon}>{opt.icon}</Text>
+              <FitnessVisionIcon
+                name={getExerciseIconName(opt.id)}
+                size="sm"
+                color={
+                  opt.isActive
+                    ? Colors.accentLime
+                    : isDisabled
+                      ? Colors.textMuted
+                      : Colors.textSecondary
+                }
+              />
               <Text
                 style={[
                   styles.optionLabel,

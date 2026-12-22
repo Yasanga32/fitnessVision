@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Colors, Radius, Spacing, Typography } from '../theme/designSystem';
 import type { MilestoneEvent } from '../gamification/gamificationTypes';
+import { FitnessVisionIcon } from './ui/FitnessVisionIcon';
 
 interface MilestoneCelebrationBannerProps {
   milestone: MilestoneEvent | null;
@@ -20,6 +21,11 @@ export const MilestoneCelebrationBanner: React.FC<
 
   return (
     <View style={styles.banner}>
+      <FitnessVisionIcon
+        name={milestone.kind === 'LEVEL_UP' ? 'star' : 'trophy'}
+        size="lg"
+        color={Colors.accentLime}
+      />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.tag}>
           {milestone.kind === 'LEVEL_UP'

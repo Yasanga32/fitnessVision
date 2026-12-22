@@ -326,6 +326,7 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({
             return (
               <FVAchievementBadge
                 key={ach.definition.id}
+                achievementId={ach.definition.id}
                 icon={ach.definition.icon}
                 name={ach.definition.name}
                 description={ach.definition.description}

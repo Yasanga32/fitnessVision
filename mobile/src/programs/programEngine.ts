@@ -378,3 +378,112 @@ export function validateMultiWeekProgram(program: MultiWeekTrainingProgram): {
   }
   return { valid: errors.length === 0, errors };
 }
+
+export type ProgramJourneyDayStatus =
+  | 'COMPLETED'
+  | 'CURRENT'
+  | 'UPCOMING'
+  | 'REST'
+  | 'MISSED'
+  | 'RESCHEDULED';
+
+export interface ProgramJourneyDayItem {
+  readonly dayNumber: number;
+  readonly weekNumber: number;
+  readonly dayType: 'WORKOUT' | 'REST';
+  readonly title: string;
+  readonly focusNote: string;
+  readonly scheduledDateIso: string | null;
+  readonly status: ProgramJourneyDayStatus;
+  readonly workoutProgramId: string | null;
+}
+
+export interface ProgramJourneyWeekGroup {
+  readonly weekNumber: number;
+  readonly label: string;
+  readonly completedCount: number;
+  readonly totalWorkoutCount: number;
+  readonly days: readonly ProgramJourneyDayItem[];
+}
+
+/**
+ * Groups a 14-day or 28-day program into weekly sections (Week 1..2 or 1..4)
+ * with explicit day status: COMPLETED, CURRENT, UPCOMING, REST, MISSED, or RESCHEDULED.
+ */
+export function buildProgramJourneyWeeks(params: {
+  program: MultiWeekTrainingProgram;
+  enrollment: ProgramEnrollment | null;
+  referenceDateMs?: number;
+}): ProgramJourneyWeekGroup[] {
+  const { program, enrollment } = params;
+  const todayIso = toLocalCalendarDayKey(params.referenceDateMs ?? Date.now());
+  const completedSet = new Set(enrollment?.completedDayNumbers ?? []);
+  const isThisEnrolled = enrollment?.programId === program.id;
+
+  const nextWorkoutDayNum = isThisEnrolled
+    ? program.days.find(
+        (d) => d.dayType === 'WORKOUT' && !completedSet.has(d.dayNumber),
+      )?.dayNumber ?? null
+    : program.days.find((d) => d.dayType === 'WORKOUT')?.dayNumber ?? null;
+
+  const weekCount = Math.ceil(program.durationDays / 7);
+  const groups: ProgramJourneyWeekGroup[] = [];
+
+  for (let w = 1; w <= weekCount; w++) {
+    const startIdx = (w - 1) * 7;
+    const slice = program.days.slice(startIdx, startIdx + 7);
+    let completedCount = 0;
+    let totalWorkoutCount = 0;
+
+    const items: ProgramJourneyDayItem[] = slice.map((day) => {
+      const scheduledDateIso =
+        isThisEnrolled && enrollment
+          ? getScheduledDateForDay(enrollment, day.dayNumber)
+          : null;
+      const isRescheduled =
+        isThisEnrolled &&
+        Boolean(enrollment?.rescheduledDateOverrides[day.dayNumber]);
+
+      if (day.dayType === 'WORKOUT') {
+        totalWorkoutCount += 1;
+      }
+
+      let status: ProgramJourneyDayStatus;
+      if (day.dayType === 'REST') {
+        status = 'REST';
+      } else if (isThisEnrolled && completedSet.has(day.dayNumber)) {
+        status = 'COMPLETED';
+        completedCount += 1;
+      } else if (isRescheduled) {
+        status = 'RESCHEDULED';
+      } else if (day.dayNumber === nextWorkoutDayNum) {
+        status = 'CURRENT';
+      } else if (scheduledDateIso && scheduledDateIso < todayIso) {
+        status = 'MISSED';
+      } else {
+        status = 'UPCOMING';
+      }
+
+      return {
+        dayNumber: day.dayNumber,
+        weekNumber: w,
+        dayType: day.dayType,
+        title: day.title,
+        focusNote: day.focusNote,
+        scheduledDateIso,
+        status,
+        workoutProgramId: day.workoutProgramId,
+      };
+    });
+
+    groups.push({
+      weekNumber: w,
+      label: `Week ${w}`,
+      completedCount,
+      totalWorkoutCount,
+      days: items,
+    });
+  }
+
+  return groups;
+}

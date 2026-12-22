@@ -36,7 +36,13 @@ import { useNotifications } from './src/hooks/useNotifications';
 import { useSubscription } from './src/hooks/useSubscription';
 import { useTrainingPrograms } from './src/hooks/useTrainingPrograms';
 import { DailyWorkoutPreviewModal } from './src/components/DailyWorkoutPreviewModal';
-import type { DailyWorkoutPreview } from './src/programs/programTypes';
+import { ProgramDetailModal } from './src/components/ProgramDetailModal';
+import { ExerciseDetailModal } from './src/components/ExerciseDetailModal';
+import { FitnessVisionIcon } from './src/components/ui/FitnessVisionIcon';
+import type {
+  DailyWorkoutPreview,
+  MultiWeekTrainingProgram,
+} from './src/programs/programTypes';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -125,6 +131,10 @@ export default function App() {
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false);
   const [activeWorkoutPreview, setActiveWorkoutPreview] =
     useState<DailyWorkoutPreview | null>(null);
+  const [selectedProgramDetail, setSelectedProgramDetail] =
+    useState<MultiWeekTrainingProgram | null>(null);
+  const [selectedExerciseDetailId, setSelectedExerciseDetailId] =
+    useState<ExerciseTypeId | null>(null);
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
 
   // Select camera device based on active position ('front' | 'back')
@@ -490,22 +500,102 @@ export default function App() {
     workoutSession: workout.session,
   });
 
-  // Sync ref for exercise-selection voice guidance & announce once when pose becomes READY
+  // Sync ref for exercise-selection voice guidance & auto-enable voice on AI Trainer
   voiceSpeakGuidanceRef.current = voice.speakGuidance;
+  const userManuallyMutedVoiceRef = useRef<boolean>(false);
+  const lastPositioningVoiceMsRef = useRef<number>(0);
+  const lastSpokenReadinessStateRef = useRef<string | null>(null);
+
+  // Auto-enable voice coaching when entering AI Trainer (unless user explicitly muted)
+  useEffect(() => {
+    if (
+      activeTab === AppTab.AI_TRAINER &&
+      !userManuallyMutedVoiceRef.current &&
+      !voice.settings.enabled
+    ) {
+      voice.updateSettings({
+        enabled: true,
+        repetitionAnnouncementMode: 'EVERY_REP',
+      });
+    }
+  }, [activeTab, voice.settings.enabled, voice.updateSettings]);
+
+  // Pre-start voice positioning coach: guides the user when pose is NOT detected or
+  // incomplete, and announces clearly when pose is locked and ready to start.
   useEffect(() => {
     if (activeTab !== AppTab.AI_TRAINER) {
       wasPoseReadyRef.current = false;
+      lastSpokenReadinessStateRef.current = null;
       setHasUserStartedTracking(false);
-      return;
+      return undefined;
     }
+    if (hasUserStartedTracking) {
+      return undefined;
+    }
+
+    const rState = readiness.snapshot.state;
     const isNowReady = readiness.snapshot.isReady;
-    if (isNowReady && !wasPoseReadyRef.current && !hasUserStartedTracking) {
+
+    if (isNowReady && !wasPoseReadyRef.current) {
       wasPoseReadyRef.current = true;
-      voice.speakGuidance('Pose detected clearly. Tap Start or say Start to begin.');
-    } else if (!isNowReady) {
-      wasPoseReadyRef.current = false;
+      lastSpokenReadinessStateRef.current = 'READY';
+      lastPositioningVoiceMsRef.current = Date.now();
+      scheduleVoiceGuidance(
+        'Pose detected clearly. Say Start or tap Start to begin.',
+        150,
+      );
+      return undefined;
     }
-  }, [activeTab, readiness.snapshot.isReady, hasUserStartedTracking, voice.speakGuidance]);
+
+    if (!isNowReady) {
+      wasPoseReadyRef.current = false;
+      const timer = setTimeout(() => {
+        const now = Date.now();
+        const stateChanged = lastSpokenReadinessStateRef.current !== rState;
+        const cooldownElapsed = now - lastPositioningVoiceMsRef.current >= 6500;
+        if (!stateChanged && !cooldownElapsed) {
+          return;
+        }
+        lastSpokenReadinessStateRef.current = rState;
+        lastPositioningVoiceMsRef.current = now;
+
+        let guidanceText = activeCameraProfile?.viewInstruction ??
+          'Step into the camera frame so your full body is visible.';
+        if (rState === 'NO_PERSON_DETECTED') {
+          guidanceText =
+            'No person detected. Please step into the camera frame.';
+        } else if (rState === 'REQUIRED_LANDMARKS_MISSING') {
+          guidanceText =
+            'I cannot see your full pose clearly. Step back so your body is inside the frame.';
+        } else if (rState === 'BODY_FRAMING_INSUFFICIENT') {
+          guidanceText =
+            'Move slightly further from the camera so your full body fits in view.';
+        } else if (rState === 'CAMERA_VIEW_UNSUITABLE') {
+          guidanceText =
+            activeCameraProfile?.viewInstruction ??
+            'Adjust your body angle to match the recommended camera view.';
+        } else if (rState === 'TRACKING_UNSTABLE') {
+          guidanceText =
+            'Hold steady in clear lighting so I can lock onto your pose.';
+        } else if (rState === 'STABILIZING') {
+          guidanceText = 'Almost ready. Hold your starting position.';
+        }
+
+        voice.speakGuidance(guidanceText);
+      }, 1200);
+      return () => clearTimeout(timer);
+    }
+
+    return undefined;
+  }, [
+    activeTab,
+    hasUserStartedTracking,
+    readiness.snapshot.state,
+    readiness.snapshot.isReady,
+    activeCameraProfile?.viewInstruction,
+    voice.speakGuidance,
+    scheduleVoiceGuidance,
+  ]);
 
   const handleConfirmStartExercise = useCallback(() => {
     setHasUserStartedTracking(true);
@@ -616,11 +706,10 @@ export default function App() {
     voice.speakGuidance,
   ]);
 
-  // Listen for spoken "start" / "begin" / "go" once pose is clearly ready
+  // Listen for spoken "start" / "begin" / "go" / "ready" on AI Trainer before starting
   const voiceStart = useVoiceStartCommand({
     shouldListen:
       activeTab === AppTab.AI_TRAINER &&
-      readiness.snapshot.isReady &&
       !hasUserStartedTracking &&
       !readiness.isSetupOverlayVisible,
     onStartCommand: handleConfirmStartExercise,
@@ -1056,7 +1145,7 @@ export default function App() {
                   accessibilityRole="button"
                   accessibilityLabel="Camera positioning setup"
                 >
-                  <Text style={styles.headerActionText}>Setup</Text>
+                  <FitnessVisionIcon name="setup" size="sm" color="#F5F7FA" />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[
@@ -1072,14 +1161,21 @@ export default function App() {
                       : 'Show pose skeleton overlay'
                   }
                 >
-                  <Text style={styles.headerActionText}>Skel</Text>
+                  <FitnessVisionIcon
+                    name="skeleton"
+                    size="sm"
+                    color={showSkeletonOverlay ? '#C4FF2E' : '#A8B3C2'}
+                  />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[
                     styles.headerActionBtn,
                     voice.settings.enabled && styles.headerActionBtnActive,
                   ]}
-                  onPress={voice.toggleVoiceEnabled}
+                  onPress={() => {
+                    userManuallyMutedVoiceRef.current = voice.settings.enabled;
+                    voice.toggleVoiceEnabled();
+                  }}
                   onLongPress={() => setShowVoiceSettings(true)}
                   activeOpacity={0.8}
                   accessibilityRole="button"
@@ -1089,9 +1185,11 @@ export default function App() {
                       : 'Enable voice coaching'
                   }
                 >
-                  <Text style={styles.headerActionText}>
-                    {voice.settings.enabled ? '🔊' : '🔇'}
-                  </Text>
+                  <FitnessVisionIcon
+                    name={voice.settings.enabled ? 'volume_on' : 'volume_off'}
+                    size="sm"
+                    color={voice.settings.enabled ? '#C4FF2E' : '#A8B3C2'}
+                  />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.headerActionBtn}
@@ -1100,7 +1198,7 @@ export default function App() {
                   accessibilityRole="button"
                   accessibilityLabel={`Switch to ${cameraPosition === 'front' ? 'back' : 'front'} camera`}
                 >
-                  <Text style={styles.headerActionText}>🔄</Text>
+                  <FitnessVisionIcon name="camera_flip" size="sm" color="#F5F7FA" />
                 </TouchableOpacity>
                 {typeof __DEV__ !== 'undefined' && __DEV__ ? (
                   <TouchableOpacity
@@ -1139,7 +1237,7 @@ export default function App() {
             ) : null}
 
             {navNotice ? (
-              <Text style={styles.errorText}>⚠️ {navNotice}</Text>
+              <Text style={styles.errorText}>{navNotice}</Text>
             ) : null}
 
             {/* Slim Camera View + Pose Ready + Tap/Say Start Pill */}
@@ -1157,35 +1255,46 @@ export default function App() {
               >
                 {readiness.snapshot.isReady
                   ? hasUserStartedTracking
-                    ? '✓ ACTIVE'
-                    : '✓ READY'
+                    ? 'ACTIVE'
+                    : 'READY'
                   : hasUserStartedTracking
-                    ? '⚠ OUT OF FRAME'
+                    ? 'OUT OF FRAME'
                     : cameraViewBadgeLabel}
               </Text>
+              {voiceStart.isListening && !hasUserStartedTracking ? (
+                <FitnessVisionIcon name="mic" size="xs" color="#C4FF2E" />
+              ) : null}
               <Text style={styles.viewGuideText} numberOfLines={1}>
                 {readiness.snapshot.isReady
                   ? hasUserStartedTracking
                     ? 'Pose clear — counting reps'
                     : voiceStart.isListening
-                      ? '🎤 Say "Start" or tap Start'
+                      ? 'Say "Start" or tap Start'
                       : 'Pose clear — tap Start to begin'
                   : hasUserStartedTracking
                     ? !isTracking || diagnostics.isStale
                       ? 'Out of camera frame — step back into view'
                       : 'Part of body out of frame — adjust position'
-                    : activeCameraProfile?.viewInstruction ??
-                      'Position yourself clearly in frame.'}
+                    : voiceStart.isListening
+                      ? `Listening · ${activeCameraProfile?.viewInstruction ?? 'Position in frame'}`
+                      : activeCameraProfile?.viewInstruction ??
+                        'Position yourself clearly in frame.'}
               </Text>
-              {readiness.snapshot.isReady && !hasUserStartedTracking ? (
+              {!hasUserStartedTracking ? (
                 <TouchableOpacity
-                  style={styles.readyStartBtn}
+                  style={[
+                    styles.readyStartBtn,
+                    !readiness.snapshot.isReady && styles.readyStartBtnMuted,
+                  ]}
                   onPress={handleConfirmStartExercise}
                   activeOpacity={0.85}
                   accessibilityRole="button"
                   accessibilityLabel="Start exercise tracking"
                 >
-                  <Text style={styles.readyStartBtnText}>▶ START</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <FitnessVisionIcon name="play" size="xs" color="#0C1204" />
+                    <Text style={styles.readyStartBtnText}>START</Text>
+                  </View>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -1423,6 +1532,11 @@ export default function App() {
                 if (preview) setActiveWorkoutPreview(preview);
               }
             }}
+            onOpenActiveProgramDetails={() => {
+              if (trainingPrograms.activeProgram) {
+                setSelectedProgramDetail(trainingPrograms.activeProgram);
+              }
+            }}
             onRescheduleProgramDay={(dayNum, targetIso) => {
               void trainingPrograms.rescheduleDay(dayNum, targetIso);
             }}
@@ -1463,17 +1577,7 @@ export default function App() {
               void trainingPrograms.enroll(programId);
             }}
             onPreviewMultiWeekProgram={(mp) => {
-              const firstWorkoutDay = mp.days.find(
-                (d) => d.dayType === 'WORKOUT',
-              );
-              if (firstWorkoutDay) {
-                const preview = trainingPrograms.getDailyPreview(
-                  mp.id,
-                  firstWorkoutDay.dayNumber,
-                  new Date().toISOString().slice(0, 10),
-                );
-                if (preview) setActiveWorkoutPreview(preview);
-              }
+              setSelectedProgramDetail(mp);
             }}
             onStartProgram={handleLaunchProgramToTrainer}
             onOpenCustomWorkout={() => setShowWorkoutSetup(true)}
@@ -1580,10 +1684,35 @@ export default function App() {
         hasActiveWorkout={workout.isWorkoutActive}
       />
 
-      {/* Daily Workout Preview Modal (STEP 7.10.1) */}
+      {/* Program Detail & 14/28-Day Multi-Week Journey Modal (STEP 7.10.2–7.10.3) */}
+      <ProgramDetailModal
+        program={selectedProgramDetail}
+        activeEnrollment={trainingPrograms.activeEnrollment}
+        onClose={() => setSelectedProgramDetail(null)}
+        onEnroll={(programId) => {
+          void trainingPrograms.enroll(programId);
+        }}
+        onSelectWorkoutDay={(prog, dayNumber, dateIso) => {
+          setSelectedProgramDetail(null);
+          const preview = trainingPrograms.getDailyPreview(
+            prog.id,
+            dayNumber,
+            dateIso,
+          );
+          if (preview) setActiveWorkoutPreview(preview);
+        }}
+        onRescheduleDay={(dayNum, targetIso) => {
+          void trainingPrograms.rescheduleDay(dayNum, targetIso);
+        }}
+      />
+
+      {/* Daily Workout Preview Modal (STEP 7.10.1 / 7.10.3) */}
       <DailyWorkoutPreviewModal
         preview={activeWorkoutPreview}
         onClose={() => setActiveWorkoutPreview(null)}
+        onInspectExercise={(exId) => {
+          setSelectedExerciseDetailId(exId);
+        }}
         onStartWorkout={(preview) => {
           setActiveWorkoutPreview(null);
           handleLaunchProgramToTrainer({
@@ -1592,6 +1721,17 @@ export default function App() {
             programName: preview.workoutProgram.name,
             exercises: programToExerciseConfigurations(preview.workoutProgram),
           });
+        }}
+      />
+
+      {/* Reusable Exercise Detail Modal for all 10 exercises (STEP 7.10.3) */}
+      <ExerciseDetailModal
+        exerciseId={selectedExerciseDetailId}
+        onClose={() => setSelectedExerciseDetailId(null)}
+        onStartAITracking={(exId) => {
+          setSelectedExerciseDetailId(null);
+          setActiveWorkoutPreview(null);
+          handleTrackExerciseFromLibrary(exId);
         }}
       />
 
@@ -1869,6 +2009,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
+  },
+  readyStartBtnMuted: {
+    backgroundColor: 'rgba(196, 255, 46, 0.72)',
   },
   readyStartBtnText: {
     color: '#0C1204',

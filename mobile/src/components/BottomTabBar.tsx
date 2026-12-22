@@ -2,6 +2,8 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Colors, Radius, Spacing, TouchTarget } from '../theme/designSystem';
 import { APP_TABS, type AppTab } from '../navigation/appNavigation';
+import { getTabIconName } from '../icons/iconRegistry';
+import { FitnessVisionIcon } from './ui/FitnessVisionIcon';
 
 interface BottomTabBarProps {
   activeTab: AppTab;
@@ -28,7 +30,11 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
             accessibilityState={{ selected: isActive }}
             accessibilityLabel={tab.label}
           >
-            <Text style={styles.icon}>{tab.icon}</Text>
+            <FitnessVisionIcon
+              name={getTabIconName(tab.id)}
+              size="md"
+              color={isActive ? Colors.accentLime : Colors.textSecondary}
+            />
             <Text style={[styles.label, isActive && styles.labelActive]}>
               {tab.label}
             </Text>

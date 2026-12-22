@@ -21,14 +21,17 @@ function tryLoadSpeechRecognitionModule(): SpeechRecognitionModuleLike | null {
     // (built before expo-speech-recognition was installed) NEVER throw a RedBox.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const expoCore = require('expo') as {
-      requireOptionalNativeModule?: (name: string) => SpeechRecognitionModuleLike | null;
+      requireOptionalNativeModule?: (
+        name: string,
+      ) => SpeechRecognitionModuleLike | null;
     };
     if (typeof expoCore?.requireOptionalNativeModule === 'function') {
-      const nativeMod = expoCore.requireOptionalNativeModule('ExpoSpeechRecognition');
-      if (!nativeMod) {
-        return null;
+      const nativeMod = expoCore.requireOptionalNativeModule(
+        'ExpoSpeechRecognition',
+      );
+      if (nativeMod) {
+        return nativeMod;
       }
-      return nativeMod;
     }
     return null;
   } catch {
@@ -36,12 +39,12 @@ function tryLoadSpeechRecognitionModule(): SpeechRecognitionModuleLike | null {
   }
 }
 
-const START_COMMAND_REGEX = /\b(start|begin|go)\b/i;
+const START_COMMAND_REGEX = /\b(start|begin|go|ready|let'?s go)\b/i;
 
 export interface UseVoiceStartCommandOptions {
-  /** True when pose is clearly detected and waiting for user to tap/say Start. */
+  /** True when waiting for user to tap or say Start on AI Trainer. */
   shouldListen: boolean;
-  /** Delay before opening microphone so TTS prompt does not self-trigger. */
+  /** Initial delay before opening microphone so TTS prompt does not self-trigger. */
   startDelayMs?: number;
   onStartCommand: () => void;
 }
@@ -50,17 +53,18 @@ export interface UseVoiceStartCommandResult {
   isSupported: boolean;
   isListening: boolean;
   permissionDenied: boolean;
+  lastHeardTranscript: string | null;
 }
 
 /**
- * Listens for the spoken "start" / "begin" / "go" command when the user's pose
- * is clearly detected in AI Trainer. Degrades cleanly when native
- * `expo-speech-recognition` is not yet compiled into the current dev build.
+ * Listens for spoken "start" / "begin" / "go" / "ready" commands in AI Trainer.
+ * Auto-restarts cleanly after Android SpeechRecognizer timeouts (`end`,
+ * `no-speech`, `speech-timeout`) while `shouldListen` remains true.
  */
 export function useVoiceStartCommand(
   options: UseVoiceStartCommandOptions,
 ): UseVoiceStartCommandResult {
-  const { shouldListen, startDelayMs = 2400, onStartCommand } = options;
+  const { shouldListen, startDelayMs = 1500, onStartCommand } = options;
   const moduleRef = useRef<SpeechRecognitionModuleLike | null>(
     tryLoadSpeechRecognitionModule(),
   );
@@ -69,6 +73,9 @@ export function useVoiceStartCommand(
 
   const [isListening, setIsListening] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [lastHeardTranscript, setLastHeardTranscript] = useState<string | null>(
+    null,
+  );
   const hasTriggeredRef = useRef(false);
 
   const stopSafely = useCallback(() => {
@@ -89,11 +96,35 @@ export function useVoiceStartCommand(
     }
 
     let cancelled = false;
+    let restartTimer: ReturnType<typeof setTimeout> | null = null;
     let resultSub: { remove: () => void } | null = null;
     let endSub: { remove: () => void } | null = null;
     let errorSub: { remove: () => void } | null = null;
 
-    const timer = setTimeout(async () => {
+    const startRecognizer = () => {
+      if (cancelled || hasTriggeredRef.current) return;
+      try {
+        mod.start({
+          lang: 'en-US',
+          interimResults: true,
+          continuous: true,
+        });
+        setIsListening(true);
+      } catch {
+        setIsListening(false);
+      }
+    };
+
+    const scheduleRestart = (delayMs: number) => {
+      if (cancelled || hasTriggeredRef.current) return;
+      if (restartTimer) clearTimeout(restartTimer);
+      restartTimer = setTimeout(() => {
+        restartTimer = null;
+        startRecognizer();
+      }, delayMs);
+    };
+
+    const initTimer = setTimeout(async () => {
       if (cancelled) return;
       try {
         const perm = await mod.requestPermissionsAsync();
@@ -110,7 +141,10 @@ export function useVoiceStartCommand(
             const results = Array.isArray(ev?.results) ? ev.results : [];
             for (const item of results) {
               const transcript =
-                typeof item?.transcript === 'string' ? item.transcript : '';
+                typeof item?.transcript === 'string' ? item.transcript.trim() : '';
+              if (transcript) {
+                setLastHeardTranscript(transcript);
+              }
               if (START_COMMAND_REGEX.test(transcript)) {
                 hasTriggeredRef.current = true;
                 stopSafely();
@@ -119,24 +153,28 @@ export function useVoiceStartCommand(
               }
             }
           });
+
           endSub = mod.addListener('end', () => {
-            if (!cancelled) {
-              setIsListening(false);
-            }
+            if (cancelled || hasTriggeredRef.current) return;
+            setIsListening(false);
+            // Android stops SpeechRecognizer after silence; automatically resume
+            scheduleRestart(700);
           });
-          errorSub = mod.addListener('error', () => {
-            if (!cancelled) {
-              setIsListening(false);
+
+          errorSub = mod.addListener('error', (ev: any) => {
+            if (cancelled || hasTriggeredRef.current) return;
+            setIsListening(false);
+            const code = typeof ev?.error === 'string' ? ev.error : '';
+            if (code === 'not-allowed' || code === 'service-not-allowed') {
+              setPermissionDenied(true);
+              return;
             }
+            // Recover from no-speech / speech-timeout / network hiccups
+            scheduleRestart(1200);
           });
         }
 
-        mod.start({
-          lang: 'en-US',
-          interimResults: true,
-          continuous: true,
-        });
-        setIsListening(true);
+        startRecognizer();
       } catch {
         if (!cancelled) {
           setIsListening(false);
@@ -146,7 +184,8 @@ export function useVoiceStartCommand(
 
     return () => {
       cancelled = true;
-      clearTimeout(timer);
+      clearTimeout(initTimer);
+      if (restartTimer) clearTimeout(restartTimer);
       resultSub?.remove?.();
       endSub?.remove?.();
       errorSub?.remove?.();
@@ -158,5 +197,6 @@ export function useVoiceStartCommand(
     isSupported: moduleRef.current !== null,
     isListening,
     permissionDenied,
+    lastHeardTranscript,
   };
 }

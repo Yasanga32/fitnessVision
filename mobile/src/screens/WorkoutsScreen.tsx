@@ -300,7 +300,7 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
                 ) : null}
                 {onPreviewMultiWeekProgram ? (
                   <FVButton
-                    label="Preview Day 1"
+                    label="View Journey"
                     variant="secondary"
                     style={{ flex: 1 }}
                     onPress={() => onPreviewMultiWeekProgram(mp)}
