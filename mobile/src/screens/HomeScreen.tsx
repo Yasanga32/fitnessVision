@@ -24,6 +24,12 @@ import {
 import type { DailyCoachingBrief } from '../coach/coachTypes';
 import type { GamificationSummary } from '../gamification/gamificationTypes';
 import { BrandWordmark } from '../components/BrandWordmark';
+import { WeeklyTrainingCalendarCard } from '../components/WeeklyTrainingCalendarCard';
+import type {
+  MultiWeekTrainingProgram,
+  ProgramProgressSummary,
+  WeeklyCalendarDayCell,
+} from '../programs/programTypes';
 import {
   FVButton,
   FVCard,
@@ -55,6 +61,12 @@ interface HomeScreenProps {
   dailyBrief?: DailyCoachingBrief | null;
   gamification?: GamificationSummary | null;
   feedbackHistory?: readonly UserTrainingFeedback[];
+  weeklyCalendar?: readonly WeeklyCalendarDayCell[];
+  activeTrainingProgram?: MultiWeekTrainingProgram | null;
+  activeProgramProgress?: ProgramProgressSummary | null;
+  onPreviewCalendarDay?: (cell: WeeklyCalendarDayCell) => void;
+  onPreviewNextProgramDay?: () => void;
+  onRescheduleProgramDay?: (dayNumber: number, targetDateIso: string) => void;
   onQuickStartTrainer: () => void;
   onOpenCoach?: () => void;
   onStartProgram: (options: CreateWorkoutOptions) => void;
@@ -93,6 +105,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   dailyBrief = null,
   gamification = null,
   feedbackHistory = [],
+  weeklyCalendar = [],
+  activeTrainingProgram = null,
+  activeProgramProgress = null,
+  onPreviewCalendarDay,
+  onPreviewNextProgramDay,
+  onRescheduleProgramDay,
   onQuickStartTrainer,
   onOpenCoach,
   onStartProgram,
@@ -156,6 +174,63 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <View style={styles.header}>
         <BrandWordmark size="lg" subtitle={greetingSubtitle} />
       </View>
+
+      {/* Weekly Interactive Training Calendar (STEP 7.10.1) */}
+      {weeklyCalendar.length > 0 ? (
+        <WeeklyTrainingCalendarCard
+          days={weeklyCalendar}
+          onPreviewWorkout={onPreviewCalendarDay}
+          onRescheduleDay={onRescheduleProgramDay}
+        />
+      ) : null}
+
+      {/* Active Enrolled Multi-Week Program & Next Scheduled Workout */}
+      {activeTrainingProgram && activeProgramProgress ? (
+        <FVCard accent="lime">
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.badgeLime}>
+              ACTIVE {activeTrainingProgram.durationDays}-DAY PROGRAM
+            </Text>
+            <Text style={styles.metaMuted}>
+              {activeProgramProgress.completedWorkoutDays}/
+              {activeProgramProgress.totalWorkoutDays} workouts (
+              {activeProgramProgress.completionPercent}%)
+            </Text>
+          </View>
+          <Text style={styles.cardTitle}>{activeTrainingProgram.name}</Text>
+          <FVProgressBar
+            progressPercent={activeProgramProgress.completionPercent}
+            accessibilityLabel={`Program progress ${activeProgramProgress.completionPercent} percent`}
+          />
+          {activeProgramProgress.nextScheduledDay ? (
+            <View style={styles.rowGap}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.metaMuted}>
+                  Next: Day {activeProgramProgress.nextScheduledDay.dayNumber} ·{' '}
+                  {activeProgramProgress.nextScheduledDay.title}
+                </Text>
+                {activeProgramProgress.nextScheduledDateIso ? (
+                  <Text style={styles.metaMuted}>
+                    Scheduled: {activeProgramProgress.nextScheduledDateIso}
+                  </Text>
+                ) : null}
+              </View>
+              {onPreviewNextProgramDay ? (
+                <FVButton
+                  label="Preview & Start"
+                  variant="primary"
+                  onPress={onPreviewNextProgramDay}
+                />
+              ) : null}
+            </View>
+          ) : (
+            <Text style={styles.cardSub}>
+              Program complete! Browse Workouts to start a new 14-day or 28-day
+              plan.
+            </Text>
+          )}
+        </FVCard>
+      ) : null}
 
       {/* Unfinished Workout Recovery Banner */}
       {pendingRecovery ? (

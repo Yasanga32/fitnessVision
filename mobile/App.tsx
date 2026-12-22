@@ -22,6 +22,7 @@ import { useJointAngles } from './src/hooks/useJointAngles';
 import { useExerciseTracker } from './src/hooks/useExerciseTracker';
 import { useExerciseFeedback } from './src/hooks/useExerciseFeedback';
 import { useVoiceFeedback } from './src/hooks/useVoiceFeedback';
+import { useVoiceStartCommand } from './src/hooks/useVoiceStartCommand';
 import { useDatasetCollector } from './src/hooks/useDatasetCollector';
 import { useCameraReadiness } from './src/hooks/useCameraReadiness';
 import { getCameraSetupProfile } from './src/camera/cameraProfiles';
@@ -33,6 +34,9 @@ import { useFitnessCoach } from './src/hooks/useFitnessCoach';
 import { useGamification } from './src/hooks/useGamification';
 import { useNotifications } from './src/hooks/useNotifications';
 import { useSubscription } from './src/hooks/useSubscription';
+import { useTrainingPrograms } from './src/hooks/useTrainingPrograms';
+import { DailyWorkoutPreviewModal } from './src/components/DailyWorkoutPreviewModal';
+import type { DailyWorkoutPreview } from './src/programs/programTypes';
 import { useWorkoutSession } from './src/hooks/useWorkoutSession';
 import { initializeNativeWorkoutStorage } from './src/workouts/registerNativeWorkoutStorage';
 import { initializeNativeDatasetStorage } from './src/dataset/registerNativeDatasetStorage';
@@ -79,6 +83,7 @@ import {
   INITIAL_WORKOUT_PROGRAMS,
   programToExerciseConfigurations,
 } from './src/workouts/workoutPrograms';
+import { getExerciseLibraryEntry } from './src/exercises/exerciseLibraryCatalog';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { WorkoutsScreen } from './src/screens/WorkoutsScreen';
@@ -118,6 +123,8 @@ export default function App() {
   const [authModalView, setAuthModalView] = useState<AuthModalView>('SIGN_IN');
   const [showCoachModal, setShowCoachModal] = useState<boolean>(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false);
+  const [activeWorkoutPreview, setActiveWorkoutPreview] =
+    useState<DailyWorkoutPreview | null>(null);
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
 
   // Select camera device based on active position ('front' | 'back')
@@ -192,6 +199,8 @@ export default function App() {
   // Minimalist AI Trainer HUD toggles — keep camera preview unobstructed by default
   const [showExercisePicker, setShowExercisePicker] = useState<boolean>(false);
   const [showTrainerDetails, setShowTrainerDetails] = useState<boolean>(false);
+  // Explicit user-confirmed Start state (via tap or spoken "Start")
+  const [hasUserStartedTracking, setHasUserStartedTracking] = useState<boolean>(false);
 
   // Record squat torso telemetry frame only when Squat is the active exercise
   useEffect(() => {
@@ -221,6 +230,25 @@ export default function App() {
 
   const voiceSpeakGuidanceRef = useRef<(text: string) => boolean>(() => false);
   const wasPoseReadyRef = useRef<boolean>(false);
+  const pendingVoiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleVoiceGuidance = useCallback((text: string, delayMs: number = 180) => {
+    if (pendingVoiceTimerRef.current) {
+      clearTimeout(pendingVoiceTimerRef.current);
+    }
+    pendingVoiceTimerRef.current = setTimeout(() => {
+      pendingVoiceTimerRef.current = null;
+      voiceSpeakGuidanceRef.current(text);
+    }, delayMs);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (pendingVoiceTimerRef.current) {
+        clearTimeout(pendingVoiceTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSelectExercise = useCallback(
     (nextExerciseId: ExerciseTypeId) => {
@@ -235,15 +263,18 @@ export default function App() {
         setRecordedCount(telemetryOutcome.recordedFrameCount);
       }
       wasPoseReadyRef.current = false;
+      setHasUserStartedTracking(false);
       selectExercise(nextExerciseId);
       const nextProfile = getCameraSetupProfile(nextExerciseId);
       if (nextProfile) {
-        voiceSpeakGuidanceRef.current(
+        // Delay slightly so trackerGeneration/scopeKey settles before speaking
+        scheduleVoiceGuidance(
           `${nextProfile.displayName} selected. ${nextProfile.viewInstruction}`,
+          220,
         );
       }
     },
-    [isRecording, exerciseId, selectExercise]
+    [isRecording, exerciseId, selectExercise, scheduleVoiceGuidance]
   );
 
   // Sync tracker when WorkoutSessionManager activates or switches exercises
@@ -351,6 +382,13 @@ export default function App() {
     isSessionProtected: isSessionProtectedForAuth,
   });
 
+  // Goal-Based Multi-Week Training Programs & Interactive Calendar (STEP 7.10.1)
+  const trainingPrograms = useTrainingPrograms({
+    accountId: activeAccountId,
+    history: workout.history,
+    recovery: recommendations.result.recovery,
+  });
+
   // Offline Contextual Rule-Based Fitness Coach (STEP 7.6)
   const coach = useFitnessCoach({
     accountId: activeAccountId,
@@ -450,6 +488,142 @@ export default function App() {
     isPersonDetected: isTracking,
     isStale: diagnostics.isStale,
     workoutSession: workout.session,
+  });
+
+  // Sync ref for exercise-selection voice guidance & announce once when pose becomes READY
+  voiceSpeakGuidanceRef.current = voice.speakGuidance;
+  useEffect(() => {
+    if (activeTab !== AppTab.AI_TRAINER) {
+      wasPoseReadyRef.current = false;
+      setHasUserStartedTracking(false);
+      return;
+    }
+    const isNowReady = readiness.snapshot.isReady;
+    if (isNowReady && !wasPoseReadyRef.current && !hasUserStartedTracking) {
+      wasPoseReadyRef.current = true;
+      voice.speakGuidance('Pose detected clearly. Tap Start or say Start to begin.');
+    } else if (!isNowReady) {
+      wasPoseReadyRef.current = false;
+    }
+  }, [activeTab, readiness.snapshot.isReady, hasUserStartedTracking, voice.speakGuidance]);
+
+  const handleConfirmStartExercise = useCallback(() => {
+    setHasUserStartedTracking(true);
+    lastSpokenRepRef.current = 0;
+    lastSpokenHoldMilestoneRef.current = 0;
+    wasOutOfFrameRef.current = false;
+    resetReps();
+    if (
+      workout.isWorkoutActive &&
+      workout.session?.status === 'READY'
+    ) {
+      workout.startSet();
+    }
+    if (!voice.settings.enabled) {
+      voice.updateSettings({ enabled: true, repetitionAnnouncementMode: 'EVERY_REP' });
+    }
+    const libEntry = getExerciseLibraryEntry(exerciseId);
+    const howTo = libEntry?.instructions?.[0] ?? '';
+    const startSpeech = libEntry
+      ? `Starting ${libEntry.name}. ${howTo} Begin now.`
+      : 'Starting exercise. Begin now.';
+    // Delay 220ms so resetReps() trackerGeneration update does not cancel TTS
+    scheduleVoiceGuidance(startSpeech, 220);
+  }, [resetReps, workout, voice, exerciseId, scheduleVoiceGuidance]);
+
+  // Announce every completed repetition after user starts
+  const lastSpokenRepRef = useRef<number>(0);
+  useEffect(() => {
+    if (activeTab !== AppTab.AI_TRAINER || !hasUserStartedTracking) {
+      lastSpokenRepRef.current = 0;
+      return;
+    }
+    const reps = exerciseOutput.repetition.reps;
+    if (reps > lastSpokenRepRef.current) {
+      lastSpokenRepRef.current = reps;
+      voice.speakGuidance(`${reps}`);
+    } else if (reps < lastSpokenRepRef.current) {
+      lastSpokenRepRef.current = reps;
+    }
+  }, [activeTab, hasUserStartedTracking, exerciseOutput.repetition.reps, voice.speakGuidance]);
+
+  // Announce Plank hold duration every 10 seconds while active
+  const lastSpokenHoldMilestoneRef = useRef<number>(0);
+  useEffect(() => {
+    if (
+      activeTab !== AppTab.AI_TRAINER ||
+      !hasUserStartedTracking ||
+      exerciseId !== ExerciseId.PLANK
+    ) {
+      lastSpokenHoldMilestoneRef.current = 0;
+      return;
+    }
+    const holdSec =
+      (exerciseOutput.measurements as { holdDurationSec?: number })
+        ?.holdDurationSec ?? 0;
+    const milestone = Math.floor(holdSec / 10) * 10;
+    if (milestone >= 10 && milestone > lastSpokenHoldMilestoneRef.current) {
+      lastSpokenHoldMilestoneRef.current = milestone;
+      voice.speakGuidance(`${milestone} seconds. Keep holding.`);
+    }
+  }, [activeTab, hasUserStartedTracking, exerciseId, exerciseOutput.measurements, voice.speakGuidance]);
+
+  // Voice alerts when user goes out of camera frame or returns during active exercise
+  const wasOutOfFrameRef = useRef<boolean>(false);
+  const lastOutOfFrameAlertMsRef = useRef<number>(0);
+  useEffect(() => {
+    if (activeTab !== AppTab.AI_TRAINER || !hasUserStartedTracking) {
+      wasOutOfFrameRef.current = false;
+      return undefined;
+    }
+
+    const rState = readiness.snapshot.state;
+    const completelyOut =
+      !isTracking || diagnostics.isStale || rState === 'NO_PERSON_DETECTED';
+    const partiallyOut =
+      rState === 'REQUIRED_LANDMARKS_MISSING' ||
+      rState === 'BODY_FRAMING_INSUFFICIENT';
+
+    if (completelyOut || partiallyOut) {
+      const timer = setTimeout(() => {
+        const now = Date.now();
+        wasOutOfFrameRef.current = true;
+        if (now - lastOutOfFrameAlertMsRef.current >= 6000) {
+          lastOutOfFrameAlertMsRef.current = now;
+          voice.speakGuidance(
+            completelyOut
+              ? 'You are out of the camera frame. Please step back into view.'
+              : 'Part of your body is out of frame. Please adjust your position.',
+          );
+        }
+      }, 800);
+      return () => clearTimeout(timer);
+    }
+
+    if (readiness.snapshot.isReady && wasOutOfFrameRef.current) {
+      wasOutOfFrameRef.current = false;
+      voice.speakGuidance('Pose detected again. Continue your exercise.');
+    }
+
+    return undefined;
+  }, [
+    activeTab,
+    hasUserStartedTracking,
+    isTracking,
+    diagnostics.isStale,
+    readiness.snapshot.state,
+    readiness.snapshot.isReady,
+    voice.speakGuidance,
+  ]);
+
+  // Listen for spoken "start" / "begin" / "go" once pose is clearly ready
+  const voiceStart = useVoiceStartCommand({
+    shouldListen:
+      activeTab === AppTab.AI_TRAINER &&
+      readiness.snapshot.isReady &&
+      !hasUserStartedTracking &&
+      !readiness.isSetupOverlayVisible,
+    onStartCommand: handleConfirmStartExercise,
   });
 
   // Opt-in Research Dataset Collector (STEP 6.2.1 — disabled by default)
@@ -901,7 +1075,10 @@ export default function App() {
                   <Text style={styles.headerActionText}>Skel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.headerActionBtn}
+                  style={[
+                    styles.headerActionBtn,
+                    voice.settings.enabled && styles.headerActionBtnActive,
+                  ]}
                   onPress={voice.toggleVoiceEnabled}
                   onLongPress={() => setShowVoiceSettings(true)}
                   activeOpacity={0.8}
@@ -965,7 +1142,7 @@ export default function App() {
               <Text style={styles.errorText}>⚠️ {navNotice}</Text>
             ) : null}
 
-            {/* Slim Camera View + Pose Ready Status Pill */}
+            {/* Slim Camera View + Pose Ready + Tap/Say Start Pill */}
             <View
               style={[
                 styles.viewGuidePill,
@@ -978,14 +1155,39 @@ export default function App() {
                   readiness.snapshot.isReady && styles.viewGuideTagReady,
                 ]}
               >
-                {readiness.snapshot.isReady ? '✓ READY' : cameraViewBadgeLabel}
+                {readiness.snapshot.isReady
+                  ? hasUserStartedTracking
+                    ? '✓ ACTIVE'
+                    : '✓ READY'
+                  : hasUserStartedTracking
+                    ? '⚠ OUT OF FRAME'
+                    : cameraViewBadgeLabel}
               </Text>
               <Text style={styles.viewGuideText} numberOfLines={1}>
                 {readiness.snapshot.isReady
-                  ? 'Pose detected — ready to begin'
-                  : activeCameraProfile?.viewInstruction ??
-                    'Position yourself clearly in frame.'}
+                  ? hasUserStartedTracking
+                    ? 'Pose clear — counting reps'
+                    : voiceStart.isListening
+                      ? '🎤 Say "Start" or tap Start'
+                      : 'Pose clear — tap Start to begin'
+                  : hasUserStartedTracking
+                    ? !isTracking || diagnostics.isStale
+                      ? 'Out of camera frame — step back into view'
+                      : 'Part of body out of frame — adjust position'
+                    : activeCameraProfile?.viewInstruction ??
+                      'Position yourself clearly in frame.'}
               </Text>
+              {readiness.snapshot.isReady && !hasUserStartedTracking ? (
+                <TouchableOpacity
+                  style={styles.readyStartBtn}
+                  onPress={handleConfirmStartExercise}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Start exercise tracking"
+                >
+                  <Text style={styles.readyStartBtnText}>▶ START</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
 
             {/* Single slim live status pill (never stack Coach + Feedback together) */}
@@ -1093,9 +1295,13 @@ export default function App() {
             <View style={styles.compactDock}>
               <View style={styles.dockMetric}>
                 <Text style={styles.dockCount}>
-                  {exerciseId === ExerciseId.PLANK
-                    ? `${((exerciseOutput.measurements as { holdDurationSec?: number })?.holdDurationSec ?? 0).toFixed(1)}s`
-                    : `${exerciseOutput.repetition.reps}`}
+                  {!hasUserStartedTracking && !workout.isWorkoutActive
+                    ? exerciseId === ExerciseId.PLANK
+                      ? '0.0s'
+                      : '0'
+                    : exerciseId === ExerciseId.PLANK
+                      ? `${((exerciseOutput.measurements as { holdDurationSec?: number })?.holdDurationSec ?? 0).toFixed(1)}s`
+                      : `${exerciseOutput.repetition.reps}`}
                 </Text>
                 <View>
                   <Text style={styles.dockUnit}>
@@ -1187,6 +1393,39 @@ export default function App() {
             dailyBrief={coach.dailyBrief}
             gamification={gamification.summary}
             feedbackHistory={recommendations.feedbackHistory}
+            weeklyCalendar={trainingPrograms.weeklyCalendar}
+            activeTrainingProgram={trainingPrograms.activeProgram}
+            activeProgramProgress={trainingPrograms.progress}
+            onPreviewCalendarDay={(cell) => {
+              if (
+                trainingPrograms.activeProgram &&
+                cell.programDayNumber !== null
+              ) {
+                const preview = trainingPrograms.getDailyPreview(
+                  trainingPrograms.activeProgram.id,
+                  cell.programDayNumber,
+                  cell.dateIso,
+                );
+                if (preview) setActiveWorkoutPreview(preview);
+              }
+            }}
+            onPreviewNextProgramDay={() => {
+              if (
+                trainingPrograms.activeProgram &&
+                trainingPrograms.progress?.nextScheduledDay &&
+                trainingPrograms.progress.nextScheduledDateIso
+              ) {
+                const preview = trainingPrograms.getDailyPreview(
+                  trainingPrograms.activeProgram.id,
+                  trainingPrograms.progress.nextScheduledDay.dayNumber,
+                  trainingPrograms.progress.nextScheduledDateIso,
+                );
+                if (preview) setActiveWorkoutPreview(preview);
+              }
+            }}
+            onRescheduleProgramDay={(dayNum, targetIso) => {
+              void trainingPrograms.rescheduleDay(dayNum, targetIso);
+            }}
             onQuickStartTrainer={() => handleSelectTab(AppTab.AI_TRAINER)}
             onOpenCoach={() => setShowCoachModal(true)}
             onStartProgram={handleLaunchProgramToTrainer}
@@ -1219,6 +1458,23 @@ export default function App() {
           <WorkoutsScreen
             profile={userProfile.profile}
             recommendation={recommendations.result}
+            activeEnrollment={trainingPrograms.activeEnrollment}
+            onEnrollProgram={(programId) => {
+              void trainingPrograms.enroll(programId);
+            }}
+            onPreviewMultiWeekProgram={(mp) => {
+              const firstWorkoutDay = mp.days.find(
+                (d) => d.dayType === 'WORKOUT',
+              );
+              if (firstWorkoutDay) {
+                const preview = trainingPrograms.getDailyPreview(
+                  mp.id,
+                  firstWorkoutDay.dayNumber,
+                  new Date().toISOString().slice(0, 10),
+                );
+                if (preview) setActiveWorkoutPreview(preview);
+              }
+            }}
             onStartProgram={handleLaunchProgramToTrainer}
             onOpenCustomWorkout={() => setShowWorkoutSetup(true)}
             onOpenExerciseLibrary={() => setShowExerciseLibrary(true)}
@@ -1322,6 +1578,21 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         hasActiveWorkout={workout.isWorkoutActive}
+      />
+
+      {/* Daily Workout Preview Modal (STEP 7.10.1) */}
+      <DailyWorkoutPreviewModal
+        preview={activeWorkoutPreview}
+        onClose={() => setActiveWorkoutPreview(null)}
+        onStartWorkout={(preview) => {
+          setActiveWorkoutPreview(null);
+          handleLaunchProgramToTrainer({
+            name: preview.title,
+            programId: preview.workoutProgram.id,
+            programName: preview.workoutProgram.name,
+            exercises: programToExerciseConfigurations(preview.workoutProgram),
+          });
+        }}
       />
 
       {/* Searchable 10-Exercise Library Modal (STEP 7.1) */}
@@ -1592,6 +1863,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#F5F7FA',
+  },
+  readyStartBtn: {
+    backgroundColor: '#C4FF2E',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  readyStartBtnText: {
+    color: '#0C1204',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
   bottomStack: {
     width: '100%',

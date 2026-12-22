@@ -14,9 +14,16 @@ import {
   ExerciseTrackingMode,
   type ExerciseTypeId,
 } from '../types/exercise.ts';
-import { ProgramEquipment } from '../types/program.ts';
+import { ProgramDifficulty, ProgramEquipment } from '../types/program.ts';
+import { ProgramGoalCategory } from '../programs/programTypes.ts';
 import { getCameraSetupProfile } from '../camera/cameraProfiles.ts';
 import type { CameraView } from '../utils/torsoInclination.ts';
+
+export type ExerciseMuscleGroupCategory =
+  | 'LEGS_GLUTES'
+  | 'UPPER_BODY'
+  | 'CORE'
+  | 'FULL_BODY';
 
 export interface ExerciseDemonstrationAsset {
   readonly assetId: string;
@@ -31,6 +38,9 @@ export interface ExerciseLibraryEntry {
   readonly name: string;
   readonly supportedVariation: string;
   readonly equipment: ProgramEquipment;
+  readonly muscleGroupCategory: ExerciseMuscleGroupCategory;
+  readonly experienceLevel: ProgramDifficulty;
+  readonly trainingGoals: readonly ProgramGoalCategory[];
   readonly targetMuscleGroups: readonly string[];
   readonly trackingMode: ExerciseTrackingMode;
   readonly instructions: readonly string[];
@@ -74,6 +84,13 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Squat',
     supportedVariation: 'Bodyweight Standing Squat',
     equipment: ProgramEquipment.BODYWEIGHT,
+    muscleGroupCategory: 'LEGS_GLUTES',
+    experienceLevel: ProgramDifficulty.BEGINNER,
+    trainingGoals: [
+      ProgramGoalCategory.BEGINNER_FOUNDATION,
+      ProgramGoalCategory.LEGS_AND_GLUTES,
+      ProgramGoalCategory.WEIGHT_MANAGEMENT_SUPPORT,
+    ],
     targetMuscleGroups: ['Quadriceps', 'Glutes', 'Hamstrings'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -92,6 +109,13 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Push-Up',
     supportedVariation: 'Standard Floor Push-Up',
     equipment: ProgramEquipment.BODYWEIGHT,
+    muscleGroupCategory: 'UPPER_BODY',
+    experienceLevel: ProgramDifficulty.INTERMEDIATE,
+    trainingGoals: [
+      ProgramGoalCategory.UPPER_BODY_STRENGTH,
+      ProgramGoalCategory.BUILD_MUSCLE,
+      ProgramGoalCategory.BEGINNER_FOUNDATION,
+    ],
     targetMuscleGroups: ['Chest', 'Triceps', 'Anterior Shoulders'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -110,6 +134,13 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Bicep Curl',
     supportedVariation: 'Single-Arm Standing Bicep Curl',
     equipment: ProgramEquipment.DUMBBELLS,
+    muscleGroupCategory: 'UPPER_BODY',
+    experienceLevel: ProgramDifficulty.BEGINNER,
+    trainingGoals: [
+      ProgramGoalCategory.UPPER_BODY_STRENGTH,
+      ProgramGoalCategory.DUMBBELL_STRENGTH,
+      ProgramGoalCategory.BUILD_MUSCLE,
+    ],
     targetMuscleGroups: ['Biceps', 'Forearms'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -127,6 +158,12 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Forearm Plank',
     supportedVariation: 'Standard Forearm Plank (Timed Hold)',
     equipment: ProgramEquipment.BODYWEIGHT,
+    muscleGroupCategory: 'CORE',
+    experienceLevel: ProgramDifficulty.BEGINNER,
+    trainingGoals: [
+      ProgramGoalCategory.CORE_STRENGTH,
+      ProgramGoalCategory.BEGINNER_FOUNDATION,
+    ],
     targetMuscleGroups: ['Core', 'Shoulders', 'Glutes'],
     trackingMode: ExerciseTrackingMode.HOLD_DURATION,
     instructions: [
@@ -144,6 +181,13 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Glute Bridge',
     supportedVariation: 'Supine Bodyweight Glute Bridge',
     equipment: ProgramEquipment.BODYWEIGHT,
+    muscleGroupCategory: 'LEGS_GLUTES',
+    experienceLevel: ProgramDifficulty.BEGINNER,
+    trainingGoals: [
+      ProgramGoalCategory.LEGS_AND_GLUTES,
+      ProgramGoalCategory.CORE_STRENGTH,
+      ProgramGoalCategory.BEGINNER_FOUNDATION,
+    ],
     targetMuscleGroups: ['Glutes', 'Hamstrings', 'Lower Back'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -161,6 +205,12 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Stationary Lunge',
     supportedVariation: 'Stationary Split-Stance Lunge',
     equipment: ProgramEquipment.BODYWEIGHT,
+    muscleGroupCategory: 'LEGS_GLUTES',
+    experienceLevel: ProgramDifficulty.INTERMEDIATE,
+    trainingGoals: [
+      ProgramGoalCategory.LEGS_AND_GLUTES,
+      ProgramGoalCategory.BUILD_MUSCLE,
+    ],
     targetMuscleGroups: ['Quadriceps', 'Glutes', 'Hamstrings'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -178,6 +228,12 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Calf Raise',
     supportedVariation: 'Standing Bodyweight Calf Raise',
     equipment: ProgramEquipment.BODYWEIGHT,
+    muscleGroupCategory: 'LEGS_GLUTES',
+    experienceLevel: ProgramDifficulty.BEGINNER,
+    trainingGoals: [
+      ProgramGoalCategory.LEGS_AND_GLUTES,
+      ProgramGoalCategory.BEGINNER_FOUNDATION,
+    ],
     targetMuscleGroups: ['Calves (Gastrocnemius & Soleus)'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -195,6 +251,12 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Jumping Jack',
     supportedVariation: 'Standard Coordinated Jumping Jack',
     equipment: ProgramEquipment.BODYWEIGHT,
+    muscleGroupCategory: 'FULL_BODY',
+    experienceLevel: ProgramDifficulty.BEGINNER,
+    trainingGoals: [
+      ProgramGoalCategory.CARDIO_AND_ENDURANCE,
+      ProgramGoalCategory.WEIGHT_MANAGEMENT_SUPPORT,
+    ],
     targetMuscleGroups: ['Full Body', 'Cardiovascular', 'Shoulders', 'Calves'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -212,6 +274,13 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Shoulder Press',
     supportedVariation: 'Single-Arm Standing Dumbbell Shoulder Press',
     equipment: ProgramEquipment.DUMBBELLS,
+    muscleGroupCategory: 'UPPER_BODY',
+    experienceLevel: ProgramDifficulty.INTERMEDIATE,
+    trainingGoals: [
+      ProgramGoalCategory.UPPER_BODY_STRENGTH,
+      ProgramGoalCategory.DUMBBELL_STRENGTH,
+      ProgramGoalCategory.BUILD_MUSCLE,
+    ],
     targetMuscleGroups: ['Shoulders (Deltoids)', 'Triceps'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -229,6 +298,13 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
     name: 'Lateral Raise',
     supportedVariation: 'Single-Arm Standing Dumbbell Lateral Raise',
     equipment: ProgramEquipment.DUMBBELLS,
+    muscleGroupCategory: 'UPPER_BODY',
+    experienceLevel: ProgramDifficulty.INTERMEDIATE,
+    trainingGoals: [
+      ProgramGoalCategory.UPPER_BODY_STRENGTH,
+      ProgramGoalCategory.DUMBBELL_STRENGTH,
+      ProgramGoalCategory.BUILD_MUSCLE,
+    ],
     targetMuscleGroups: ['Lateral Deltoids', 'Upper Back'],
     trackingMode: ExerciseTrackingMode.REPETITIONS,
     instructions: [
@@ -243,13 +319,45 @@ export const EXERCISE_LIBRARY_CATALOG: readonly ExerciseLibraryEntry[] = [
   },
 ];
 
-export function searchExerciseLibrary(
-  query: string,
-  equipment: ProgramEquipment | 'ALL' = 'ALL',
+export interface ExerciseLibraryFilterOptions {
+  query?: string;
+  equipment?: ProgramEquipment | 'ALL';
+  muscleGroupCategory?: ExerciseMuscleGroupCategory | 'ALL';
+  experienceLevel?: ProgramDifficulty | 'ALL';
+  trainingGoal?: ProgramGoalCategory | 'ALL';
+}
+
+export function filterExerciseLibrary(
+  options: ExerciseLibraryFilterOptions = {},
 ): ExerciseLibraryEntry[] {
-  const q = query.trim().toLowerCase();
+  const q = (options.query ?? '').trim().toLowerCase();
   return EXERCISE_LIBRARY_CATALOG.filter((entry) => {
-    if (equipment !== 'ALL' && entry.equipment !== equipment) {
+    if (
+      options.equipment &&
+      options.equipment !== 'ALL' &&
+      entry.equipment !== options.equipment
+    ) {
+      return false;
+    }
+    if (
+      options.muscleGroupCategory &&
+      options.muscleGroupCategory !== 'ALL' &&
+      entry.muscleGroupCategory !== options.muscleGroupCategory
+    ) {
+      return false;
+    }
+    if (
+      options.experienceLevel &&
+      options.experienceLevel !== 'ALL' &&
+      entry.experienceLevel !== options.experienceLevel
+    ) {
+      return false;
+    }
+    if (
+      options.trainingGoal &&
+      options.trainingGoal !== 'ALL' &&
+      !entry.trainingGoals.includes(options.trainingGoal)
+    ) {
       return false;
     }
     if (!q) return true;
@@ -259,6 +367,13 @@ export function searchExerciseLibrary(
       entry.targetMuscleGroups.some((m) => m.toLowerCase().includes(q))
     );
   });
+}
+
+export function searchExerciseLibrary(
+  query: string,
+  equipment: ProgramEquipment | 'ALL' = 'ALL',
+): ExerciseLibraryEntry[] {
+  return filterExerciseLibrary({ query, equipment });
 }
 
 export function getExerciseLibraryEntry(

@@ -19,10 +19,11 @@ import {
   ExerciseTrackingMode,
   type ExerciseTypeId,
 } from '../types/exercise';
-import { ProgramEquipment } from '../types/program';
+import { ProgramDifficulty, ProgramEquipment } from '../types/program';
 import {
-  searchExerciseLibrary,
+  filterExerciseLibrary,
   type ExerciseLibraryEntry,
+  type ExerciseMuscleGroupCategory,
 } from '../exercises/exerciseLibraryCatalog';
 import { ExerciseDemonstrationView } from './ExerciseDemonstrationView';
 
@@ -39,11 +40,21 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [equipment, setEquipment] = useState<ProgramEquipment | 'ALL'>('ALL');
+  const [muscleGroup, setMuscleGroup] = useState<
+    ExerciseMuscleGroupCategory | 'ALL'
+  >('ALL');
+  const [experience, setExperience] = useState<ProgramDifficulty | 'ALL'>('ALL');
   const [selected, setSelected] = useState<ExerciseLibraryEntry | null>(null);
 
   const results = useMemo(
-    () => searchExerciseLibrary(query, equipment),
-    [query, equipment],
+    () =>
+      filterExerciseLibrary({
+        query,
+        equipment,
+        muscleGroupCategory: muscleGroup,
+        experienceLevel: experience,
+      }),
+    [query, equipment, muscleGroup, experience],
   );
 
   const handleStart = (entry: ExerciseLibraryEntry) => {
@@ -150,7 +161,11 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                 placeholder="Search exercises or muscle groups..."
                 placeholderTextColor={Colors.textMuted}
               />
-              <View style={styles.filterRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
                 {(['ALL', ProgramEquipment.BODYWEIGHT, ProgramEquipment.DUMBBELLS] as const).map(
                   (eq) => {
                     const active = equipment === eq;
@@ -172,7 +187,58 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({
                     );
                   },
                 )}
-              </View>
+                {(
+                  [
+                    ['LEGS_GLUTES', 'Legs & Glutes'],
+                    ['UPPER_BODY', 'Upper Body'],
+                    ['CORE', 'Core'],
+                    ['FULL_BODY', 'Full Body'],
+                  ] as const
+                ).map(([mg, label]) => {
+                  const active = muscleGroup === mg;
+                  return (
+                    <TouchableOpacity
+                      key={mg}
+                      style={[styles.pill, active && styles.pillActive]}
+                      onPress={() =>
+                        setMuscleGroup((prev) => (prev === mg ? 'ALL' : mg))
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.pillText,
+                          active && styles.pillTextActive,
+                        ]}
+                      >
+                        {label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+                {([ProgramDifficulty.BEGINNER, ProgramDifficulty.INTERMEDIATE] as const).map(
+                  (lvl) => {
+                    const active = experience === lvl;
+                    return (
+                      <TouchableOpacity
+                        key={lvl}
+                        style={[styles.pill, active && styles.pillActive]}
+                        onPress={() =>
+                          setExperience((prev) => (prev === lvl ? 'ALL' : lvl))
+                        }
+                      >
+                        <Text
+                          style={[
+                            styles.pillText,
+                            active && styles.pillTextActive,
+                          ]}
+                        >
+                          {lvl}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  },
+                )}
+              </ScrollView>
               <ScrollView contentContainerStyle={styles.listContent}>
                 {results.length === 0 ? (
                   <View style={styles.demoPlaceholder}>

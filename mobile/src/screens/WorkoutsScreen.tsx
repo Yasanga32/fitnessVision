@@ -26,6 +26,16 @@ import { WeeklyPlanCard } from '../components/WeeklyPlanCard';
 import { FVButton, FVEmptyState } from '../components/ui/DesignSystemPrimitives';
 import { searchExerciseLibrary } from '../exercises/exerciseLibraryCatalog';
 import { WORKOUT_PROGRAM_ASSET_MANIFEST } from '../media/demonstrationAssets';
+import {
+  PROGRAM_GOAL_CATEGORIES,
+  filterGoalBasedPrograms,
+} from '../programs/goalBasedPrograms';
+import type {
+  MultiWeekTrainingProgram,
+  ProgramDurationDays,
+  ProgramEnrollment,
+  ProgramGoalCategory,
+} from '../programs/programTypes';
 import { getDefaultEquipmentFilterForProfile } from '../profile/profilePersonalization';
 import {
   INITIAL_WORKOUT_PROGRAMS,
@@ -37,6 +47,9 @@ import type { CreateWorkoutOptions } from '../workouts/workoutSessionManager';
 interface WorkoutsScreenProps {
   profile?: UserProfile | null;
   recommendation?: RecommendationResult | null;
+  activeEnrollment?: ProgramEnrollment | null;
+  onEnrollProgram?: (programId: string) => void;
+  onPreviewMultiWeekProgram?: (program: MultiWeekTrainingProgram) => void;
   onStartProgram: (options: CreateWorkoutOptions) => void;
   onOpenCustomWorkout: () => void;
   onOpenExerciseLibrary: () => void;
@@ -54,6 +67,9 @@ const EQUIPMENT_OPTIONS: readonly (ProgramEquipment | 'ALL')[] = [
 export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
   profile = null,
   recommendation = null,
+  activeEnrollment = null,
+  onEnrollProgram,
+  onPreviewMultiWeekProgram,
   onStartProgram,
   onOpenCustomWorkout,
   onOpenExerciseLibrary,
@@ -64,7 +80,22 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
     getDefaultEquipmentFilterForProfile(profile),
   );
   const [difficulty, setDifficulty] = useState<ProgramDifficulty | 'ALL'>('ALL');
+  const [goalCategory, setGoalCategory] = useState<ProgramGoalCategory | 'ALL'>(
+    'ALL',
+  );
+  const [durationFilter, setDurationFilter] = useState<
+    ProgramDurationDays | 'ALL'
+  >('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const multiWeekPrograms = useMemo(
+    () =>
+      filterGoalBasedPrograms({
+        category: goalCategory,
+        durationDays: durationFilter,
+      }),
+    [goalCategory, durationFilter],
+  );
   const [expandedId, setExpandedId] = useState<string>(
     INITIAL_WORKOUT_PROGRAMS[0].id,
   );
@@ -189,6 +220,97 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({
           ) : null}
         </View>
       ) : null}
+
+      {/* Goal-Based 14-Day & 28-Day Training Programs (STEP 7.10.1) */}
+      <View style={{ gap: Spacing.sm }}>
+        <Text style={styles.cardTitle}>
+          Goal-Based Training Programs (14 &amp; 28 Days)
+        </Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          <TouchableOpacity
+            style={[styles.pill, goalCategory === 'ALL' && styles.pillActive]}
+            onPress={() => setGoalCategory('ALL')}
+          >
+            <Text
+              style={[
+                styles.pillText,
+                goalCategory === 'ALL' && styles.pillTextActive,
+              ]}
+            >
+              All 8 Goals
+            </Text>
+          </TouchableOpacity>
+          {PROGRAM_GOAL_CATEGORIES.map((cat) => {
+            const active = goalCategory === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[styles.pill, active && styles.pillActive]}
+                onPress={() => setGoalCategory(cat.id)}
+              >
+                <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                  {cat.shortLabel}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+          {([14, 28] as const).map((days) => {
+            const active = durationFilter === days;
+            return (
+              <TouchableOpacity
+                key={days}
+                style={[styles.pill, active && styles.pillActive]}
+                onPress={() =>
+                  setDurationFilter((prev) => (prev === days ? 'ALL' : days))
+                }
+              >
+                <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                  {days} Days
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {multiWeekPrograms.map((mp) => {
+          const isEnrolled = activeEnrollment?.programId === mp.id;
+          return (
+            <View key={mp.id} style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.cardTitle}>{mp.name}</Text>
+                <Text style={styles.durationText}>{mp.durationDays}d</Text>
+              </View>
+              <Text style={styles.metaText}>
+                {mp.difficulty} · {mp.equipment} · {mp.workoutsPerWeek}x/wk · ~
+                {mp.estimatedMinutesPerSession} min · Provisional
+              </Text>
+              <Text style={styles.cardSub}>{mp.description}</Text>
+              <View style={styles.actionRow}>
+                {onEnrollProgram ? (
+                  <FVButton
+                    label={isEnrolled ? '✓ Enrolled' : 'Enroll Program'}
+                    variant={isEnrolled ? 'secondary' : 'primary'}
+                    style={{ flex: 1 }}
+                    onPress={() => onEnrollProgram(mp.id)}
+                  />
+                ) : null}
+                {onPreviewMultiWeekProgram ? (
+                  <FVButton
+                    label="Preview Day 1"
+                    variant="secondary"
+                    style={{ flex: 1 }}
+                    onPress={() => onPreviewMultiWeekProgram(mp)}
+                  />
+                ) : null}
+              </View>
+            </View>
+          );
+        })}
+      </View>
 
       {/* Filter pills */}
       <ScrollView
