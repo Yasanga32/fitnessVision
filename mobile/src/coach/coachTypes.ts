@@ -96,7 +96,7 @@ export interface CoachAction {
 export interface CoachResponse {
   id: string;
   intent: CoachIntent;
-  providerKind: 'LOCAL_RULE_BASED';
+  providerKind: 'LOCAL_RULE_BASED' | 'CLOUD_LLM' | 'HYBRID';
   safetyStatus: CoachSafetyStatus;
   confidence: CoachConfidence;
   headline: string;
@@ -217,12 +217,12 @@ export interface CoachStateEnvelope {
 }
 
 /**
- * Clean optional provider contract for future LLM integration.
- * In STEP 7.6, only `LocalRuleBasedCoachProvider` is implemented (100% offline).
+ * Clean provider contract supporting local deterministic coaching, cloud LLM
+ * coaching, and hybrid coaching orchestration via dependency injection.
  */
 export interface ICoachProvider {
   readonly providerName: string;
-  readonly providerKind: 'LOCAL_RULE_BASED';
+  readonly providerKind: 'LOCAL_RULE_BASED' | 'CLOUD_LLM' | 'HYBRID';
   readonly isOffline: boolean;
   respond(query: string, context: CoachContext): Promise<CoachResponse>;
 }

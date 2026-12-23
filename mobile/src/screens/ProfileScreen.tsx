@@ -72,6 +72,9 @@ interface ProfileScreenProps {
   onSendTestNotification?: () => Promise<void>;
   onOpenSubscriptionModal?: () => void;
   onRestorePurchases?: () => Promise<void>;
+  personalizedCoachName?: string;
+  personalizedCoachStyle?: string;
+  onOpenCoachPreferences?: () => void;
   onOpenAuthModal: (initialView: 'SIGN_IN' | 'REGISTER' | 'DELETE_ACCOUNT') => void;
   onSignOut: () => Promise<void>;
   onManualSync: () => Promise<void>;
@@ -119,6 +122,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onSendTestNotification,
   onOpenSubscriptionModal,
   onRestorePurchases,
+  personalizedCoachName,
+  personalizedCoachStyle,
+  onOpenCoachPreferences,
   onOpenAuthModal,
   onSignOut,
   onManualSync,
@@ -772,6 +778,36 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             strength, health, or medical readiness. Safety and recovery always
             override streaks and challenges.
           </Text>
+        </View>
+      ) : null}
+
+      {/* Personal AI Coach Preferences (Alex / Maya & Coaching Style) */}
+      {activeCategory === 'TRAINING' && onOpenCoachPreferences ? (
+        <View style={styles.card}>
+          <Text style={styles.cardHeading}>Personal AI Coach</Text>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>
+                Coach {personalizedCoachName ?? 'Maya'}
+              </Text>
+              <Text style={styles.rowSub}>
+                Style:{' '}
+                {personalizedCoachStyle
+                  ? personalizedCoachStyle.charAt(0).toUpperCase() +
+                    personalizedCoachStyle.slice(1)
+                  : 'Balanced'}{' '}
+                · Switch voice, speed & feedback frequency anytime
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.miniActionBtn}
+              onPress={onOpenCoachPreferences}
+              accessibilityRole="button"
+              accessibilityLabel="Customize personal AI coach"
+            >
+              <Text style={styles.miniActionText}>Customize</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       ) : null}
 

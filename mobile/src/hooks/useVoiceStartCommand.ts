@@ -41,7 +41,7 @@ function tryLoadSpeechRecognitionModule(): SpeechRecognitionModuleLike | null {
   }
 }
 
-const START_COMMAND_REGEX = /\b(start|begin|go|ready|let'?s go)\b/i;
+const START_COMMAND_REGEX = /\b(start|starts|started|star|begin|go|ready|let'?s go|play)\b/i;
 
 export interface UseVoiceStartCommandOptions {
   /** True when waiting for user to tap or say Start on AI Trainer. */

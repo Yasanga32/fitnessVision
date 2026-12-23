@@ -77,7 +77,10 @@ import { WorkoutHistoryModal } from './src/components/WorkoutHistoryModal';
 import { VoiceSettingsModal } from './src/components/VoiceSettingsModal';
 import { DatasetCollectionModal } from './src/components/DatasetCollectionModal';
 import { AuthModal, type AuthModalView } from './src/components/AuthModal';
-import { SubscriptionModal } from './src/components/SubscriptionModal';
+import { PremiumCoachOnboardingModal } from './src/components/PremiumCoachOnboardingModal';
+import { CoachPreferencesModal } from './src/components/CoachPreferencesModal';
+import { usePersonalizedCoach } from './src/hooks/usePersonalizedCoach';
+import { buildBetweenSetSummaryPayload } from './src/coach/cloudCoachClient';
 import { CoachModal } from './src/components/CoachModal';
 import { LiveCoachingCueBanner } from './src/components/LiveCoachingCueBanner';
 import { MilestoneCelebrationBanner } from './src/components/MilestoneCelebrationBanner';
@@ -129,6 +132,8 @@ export default function App() {
   const [authModalView, setAuthModalView] = useState<AuthModalView>('SIGN_IN');
   const [showCoachModal, setShowCoachModal] = useState<boolean>(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState<boolean>(false);
+  const [showCoachPreferencesModal, setShowCoachPreferencesModal] =
+    useState<boolean>(false);
   const [activeWorkoutPreview, setActiveWorkoutPreview] =
     useState<DailyWorkoutPreview | null>(null);
   const [selectedProgramDetail, setSelectedProgramDetail] =
@@ -525,11 +530,14 @@ export default function App() {
   }, [activeTab, voice.settings.enabled, voice.updateSettings]);
 
   // Pre-start voice positioning coach: guides the user when pose is NOT detected or
-  // incomplete, and announces clearly when pose is locked and ready to start.
+  // incomplete, and announces ONCE when pose is locked and ready to start (never
+  // repeating on brief READY -> STABILIZING -> READY flickers so the mic stays clear).
+  const lastReadyAnnouncedMsRef = useRef<number>(0);
   useEffect(() => {
     if (activeTab !== AppTab.AI_TRAINER) {
       wasPoseReadyRef.current = false;
       lastSpokenReadinessStateRef.current = null;
+      lastReadyAnnouncedMsRef.current = 0;
       setHasUserStartedTracking(false);
       return undefined;
     }
@@ -540,14 +548,25 @@ export default function App() {
     const rState = readiness.snapshot.state;
     const isNowReady = readiness.snapshot.isReady;
 
-    if (isNowReady && !wasPoseReadyRef.current) {
-      wasPoseReadyRef.current = true;
-      lastSpokenReadinessStateRef.current = 'READY';
-      lastPositioningVoiceMsRef.current = Date.now();
-      scheduleVoiceGuidance(
-        'Pose ready. Tap or say Start.',
-        150,
-      );
+    if (isNowReady) {
+      const now = Date.now();
+      const cooldownDone = now - lastReadyAnnouncedMsRef.current >= 15000;
+      if (!wasPoseReadyRef.current && cooldownDone) {
+        wasPoseReadyRef.current = true;
+        lastSpokenReadinessStateRef.current = 'READY';
+        lastPositioningVoiceMsRef.current = now;
+        lastReadyAnnouncedMsRef.current = now;
+        scheduleVoiceGuidance('Pose ready. Tap or say Start.', 150);
+      }
+      return undefined;
+    }
+
+    // Ignore brief STABILIZING / TRACKING_UNSTABLE flickers once already announced ready
+    // so TTS never talks over the microphone while waiting for the user to say "Start".
+    if (
+      wasPoseReadyRef.current &&
+      (rState === 'STABILIZING' || rState === 'TRACKING_UNSTABLE')
+    ) {
       return undefined;
     }
 
@@ -556,7 +575,7 @@ export default function App() {
       const timer = setTimeout(() => {
         const now = Date.now();
         const stateChanged = lastSpokenReadinessStateRef.current !== rState;
-        const cooldownElapsed = now - lastPositioningVoiceMsRef.current >= 5500;
+        const cooldownElapsed = now - lastPositioningVoiceMsRef.current >= 6500;
         if (!stateChanged && !cooldownElapsed) {
           return;
         }
@@ -644,7 +663,7 @@ export default function App() {
     scheduleVoiceGuidance,
   ]);
 
-  // Announce every completed repetition after user starts
+  // Announce every completed repetition (with remaining count) after user starts
   const lastSpokenRepRef = useRef<number>(0);
   useEffect(() => {
     if (activeTab !== AppTab.AI_TRAINER || !hasUserStartedTracking) {
@@ -654,11 +673,130 @@ export default function App() {
     const reps = exerciseOutput.repetition.reps;
     if (reps > lastSpokenRepRef.current) {
       lastSpokenRepRef.current = reps;
-      voice.speakGuidance(`${reps}`);
+      const isPlank = exerciseId === ExerciseId.PLANK;
+      const target =
+        workout.isWorkoutActive && workout.session?.activeSet
+          ? isPlank
+            ? workout.session.activeSet.targetHoldDurationSec ?? freeTargetHoldSec
+            : workout.session.activeSet.targetReps
+          : isPlank
+            ? freeTargetHoldSec
+            : freeTargetReps;
+      const remaining = Math.max(0, target - reps);
+      if (remaining === 0) {
+        // Target completion effect will announce completion
+        return;
+      }
+      if (remaining === 1) {
+        voice.speakGuidance(`${reps}. One more to go!`);
+      } else if (target >= 6 && reps === Math.floor(target / 2)) {
+        voice.speakGuidance(`${reps}. Halfway there, ${remaining} left.`);
+      } else {
+        voice.speakGuidance(`${reps}. ${remaining} left.`);
+      }
     } else if (reps < lastSpokenRepRef.current) {
       lastSpokenRepRef.current = reps;
     }
-  }, [activeTab, hasUserStartedTracking, exerciseOutput.repetition.reps, voice.speakGuidance]);
+  }, [
+    activeTab,
+    hasUserStartedTracking,
+    exerciseId,
+    exerciseOutput.repetition.reps,
+    workout.isWorkoutActive,
+    workout.session?.activeSet,
+    freeTargetHoldSec,
+    freeTargetReps,
+    voice.speakGuidance,
+  ]);
+
+  // Active-exercise live voice coaching for reliability issues (e.g. L/R overlap)
+  // and incomplete repetitions (e.g. CURLING -> LOWERING without reaching peak).
+  const prevActiveStageRef = useRef<string>('UNKNOWN');
+  const lastActiveCoachVoiceMsRef = useRef<number>(0);
+  useEffect(() => {
+    if (activeTab !== AppTab.AI_TRAINER || !hasUserStartedTracking) {
+      prevActiveStageRef.current = 'UNKNOWN';
+      return;
+    }
+
+    const currStage = String(exerciseOutput.stage.stage);
+    const prevStage = prevActiveStageRef.current;
+    prevActiveStageRef.current = currStage;
+
+    const now = Date.now();
+    const canSpeak = now - lastActiveCoachVoiceMsRef.current >= 6000;
+
+    // 1. Detect incomplete rep (reversed before reaching peak contraction / bottom)
+    if (canSpeak) {
+      if (
+        exerciseId === ExerciseId.BICEP_CURL &&
+        prevStage === 'CURLING' &&
+        currStage === 'LOWERING'
+      ) {
+        lastActiveCoachVoiceMsRef.current = now;
+        voice.speakGuidance(
+          'Curl all the way up toward your shoulder for the rep to count.',
+        );
+        return;
+      }
+      if (
+        exerciseId === ExerciseId.SQUAT &&
+        prevStage === 'DESCENDING' &&
+        currStage === 'ASCENDING'
+      ) {
+        lastActiveCoachVoiceMsRef.current = now;
+        voice.speakGuidance(
+          'Lower slightly deeper before standing up for the rep to count.',
+        );
+        return;
+      }
+      if (
+        exerciseId === ExerciseId.PUSH_UP &&
+        prevStage === 'DESCENDING' &&
+        currStage === 'ASCENDING'
+      ) {
+        lastActiveCoachVoiceMsRef.current = now;
+        voice.speakGuidance(
+          'Lower your chest closer to the floor for the rep to count.',
+        );
+        return;
+      }
+    }
+
+    // 2. Guide user immediately when joint reliability drops mid-rep
+    if (
+      canSpeak &&
+      isTracking &&
+      !diagnostics.isStale &&
+      exerciseOutput.reliability.level === 'UNRELIABLE'
+    ) {
+      const reasonsJoined = exerciseOutput.reliability.reasons.join(' ').toLowerCase();
+      lastActiveCoachVoiceMsRef.current = now;
+      if (reasonsJoined.includes('overlap') || reasonsJoined.includes('occluded')) {
+        voice.speakGuidance(
+          'Turn slightly to a 45 degree angle so your arms do not overlap.',
+        );
+      } else if (reasonsJoined.includes('foreshortened')) {
+        voice.speakGuidance(
+          'Turn slightly sideways so your arm moves clearly across the screen.',
+        );
+      } else {
+        voice.speakGuidance(
+          'Keep your selected side clearly visible so every rep counts.',
+        );
+      }
+    }
+  }, [
+    activeTab,
+    hasUserStartedTracking,
+    exerciseId,
+    exerciseOutput.stage.stage,
+    exerciseOutput.reliability.level,
+    exerciseOutput.reliability.reasons,
+    isTracking,
+    diagnostics.isStale,
+    voice.speakGuidance,
+  ]);
 
   // Announce Plank hold duration every 10 seconds while active
   const lastSpokenHoldMilestoneRef = useRef<number>(0);
@@ -781,6 +919,16 @@ export default function App() {
   }, [exerciseOutput.measurements, measurements]);
 
   const activeStepGuideText = useMemo<string>(() => {
+    if (exerciseOutput.reliability.level === 'UNRELIABLE') {
+      const reasonsJoined = exerciseOutput.reliability.reasons.join(' ').toLowerCase();
+      if (reasonsJoined.includes('overlap') || reasonsJoined.includes('occluded')) {
+        return 'Arms overlapping — turn slightly to a 45° angle so your arm stays visible.';
+      }
+      if (reasonsJoined.includes('foreshortened')) {
+        return 'Turn slightly sideways so your joint angle stays clearly visible.';
+      }
+      return 'Keep your selected side clearly visible in good lighting.';
+    }
     if (exerciseId === ExerciseId.BICEP_CURL) {
       if (activeStageStr === 'EXTENDED') return 'Arm straight — curl all the way up toward your shoulder.';
       if (activeStageStr === 'CURLING') return 'Keep curling up until fully bent.';
@@ -807,7 +955,14 @@ export default function App() {
       return 'Get into forearm plank position with full side profile visible.';
     }
     return activeLibraryEntry?.instructions?.[0] ?? 'Follow smooth full range of motion for each rep.';
-  }, [exerciseId, activeStageStr, activeSide, activeLibraryEntry]);
+  }, [
+    exerciseId,
+    activeStageStr,
+    activeSide,
+    activeLibraryEntry,
+    exerciseOutput.reliability.level,
+    exerciseOutput.reliability.reasons,
+  ]);
 
   // Announce once when user finishes all target reps / hold duration
   useEffect(() => {
@@ -903,6 +1058,9 @@ export default function App() {
       canStartNow &&
       !hasUserStartedTracking &&
       !readiness.isSetupOverlayVisible,
+    // Wait briefly for "Pose ready. Tap or say Start." TTS to finish so speaker audio
+    // does not trigger speechstart and drown out the user's voice.
+    startDelayMs: 1400,
     onStartCommand: handleConfirmStartExercise,
   });
 
@@ -935,8 +1093,8 @@ export default function App() {
       console.log(
         `[AI_TRAINER] ex=${exerciseId} tracking=${isTracking} stale=${diagnostics.isStale} ` +
           `readiness=${readiness.snapshot.state}(ready=${readiness.snapshot.isReady}) ` +
-          `msg="${readiness.snapshot.instruction}" ` +
-          `trackerRel=${exerciseOutput.reliability.level} stage=${exerciseOutput.stage.stage} ` +
+          `trackerRel=${exerciseOutput.reliability.level}(${exerciseOutput.reliability.reasons.join(',')}) ` +
+          `stage=${exerciseOutput.stage.stage} angle=${activePrimaryAngleDeg ?? '--'}deg ` +
           `reps=${exerciseOutput.repetition.reps} started=${hasUserStartedTracking} ` +
           `voiceStart(supported=${voiceStart.isSupported},listening=${voiceStart.isListening},denied=${voiceStart.permissionDenied})`,
       );
@@ -969,6 +1127,51 @@ export default function App() {
     isWorkoutActive: workout.isWorkoutActive,
     diagnosticTrackerStage: exerciseOutput.stage.stage,
   });
+
+  const personalizedCoach = usePersonalizedCoach({
+    accountId: auth.authState.user?.id ?? null,
+    entitlement: subscription.entitlement,
+    monetizationEnforcementEnabled:
+      subscription.config.monetizationEnforcementEnabled,
+  });
+
+  // Trigger non-blocking between-set AI coaching when a set completes
+  const lastCoachedSetEventIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const evt = workout.lastWorkoutEvent;
+    if (!evt || evt.type !== 'SET_COMPLETED') return;
+    const eventKey = `${evt.timestampMs}_${evt.setId}`;
+    if (lastCoachedSetEventIdRef.current === eventKey) return;
+    lastCoachedSetEventIdRef.current = eventKey;
+
+    const completedSetNumber =
+      (workout.session?.exercises.find((e) => e.exerciseId === exerciseId)
+        ?.completedSets.length ?? 1);
+    const payload = buildBetweenSetSummaryPayload({
+      exercise: exerciseId,
+      setNumber: completedSetNumber,
+      targetReps: evt.targetReps,
+      completedReps: evt.actualReps,
+      trackingConfidence:
+        isTracking && !diagnostics.isStale ? 'high' : 'moderate',
+      coachId: personalizedCoach.preferences.coachId,
+      style: personalizedCoach.preferences.coachingStyle,
+      language: personalizedCoach.preferences.language,
+    });
+    void personalizedCoach.requestBetweenSetCoaching(
+      payload,
+      workout.session?.id ?? null,
+      true,
+    );
+  }, [
+    workout.lastWorkoutEvent,
+    workout.session?.id,
+    workout.session?.exercises,
+    exerciseId,
+    isTracking,
+    diagnostics.isStale,
+    personalizedCoach,
+  ]);
 
   // Real-Time Generic Exercise Feedback Engine Hook (STEP 6.1.6)
   const feedback = useExerciseFeedback({
@@ -1952,6 +2155,9 @@ export default function App() {
             onRestorePurchases={async () => {
               await subscription.restorePurchases();
             }}
+            personalizedCoachName={personalizedCoach.activeCoachName}
+            personalizedCoachStyle={personalizedCoach.preferences.coachingStyle}
+            onOpenCoachPreferences={() => setShowCoachPreferencesModal(true)}
             onOpenAuthModal={(initialView) => {
               setAuthModalView(initialView);
               setShowAuthModal(true);
@@ -2080,8 +2286,8 @@ export default function App() {
         }}
       />
 
-      {/* Subscription & PRO Membership Modal (STEP 7.9 — blocked during active workouts) */}
-      <SubscriptionModal
+      {/* Premium Personalized AI Coach Onboarding & Checkout Modal (blocked during active workouts) */}
+      <PremiumCoachOnboardingModal
         visible={showSubscriptionModal && subscription.canShowPaywall}
         isAuthenticated={auth.authState.mode === 'AUTHENTICATED'}
         config={subscription.config}
@@ -2089,13 +2295,42 @@ export default function App() {
         products={subscription.products}
         isLoading={subscription.isLoading}
         lastError={subscription.lastError}
+        currentPreferences={personalizedCoach.preferences}
+        savedDraft={personalizedCoach.onboardingDraft}
+        activePreviewCoachId={personalizedCoach.activePreviewCoachId}
+        lastPreviewUsedFallback={personalizedCoach.lastPreviewUsedFallback}
         onClose={() => setShowSubscriptionModal(false)}
+        onSaveDraft={personalizedCoach.saveOnboardingDraft}
+        onClearDraft={personalizedCoach.clearOnboardingDraft}
+        onActivateCoach={async (patch) => {
+          await personalizedCoach.updatePreferences(patch);
+        }}
+        onPlayPreview={personalizedCoach.playCoachPreview}
+        onStopPreview={personalizedCoach.stopCoachPreview}
         onPurchase={subscription.purchase}
         onRestore={subscription.restorePurchases}
         onRequireSignIn={() => {
           setShowSubscriptionModal(false);
           setAuthModalView('SIGN_IN');
           setShowAuthModal(true);
+        }}
+      />
+
+      {/* Personal AI Coach Preferences Modal (switch coach/style/voice without re-checkout) */}
+      <CoachPreferencesModal
+        visible={showCoachPreferencesModal}
+        preferences={personalizedCoach.preferences}
+        hasPersonalizedCoachAccess={personalizedCoach.hasPersonalizedCoachAccess}
+        activePreviewCoachId={personalizedCoach.activePreviewCoachId}
+        lastPreviewUsedFallback={personalizedCoach.lastPreviewUsedFallback}
+        onClose={() => setShowCoachPreferencesModal(false)}
+        onUpdatePreferences={personalizedCoach.updatePreferences}
+        onPlayPreview={personalizedCoach.playCoachPreview}
+        onStopPreview={personalizedCoach.stopCoachPreview}
+        onOpenUpgrade={() => {
+          if (subscription.canShowPaywall) {
+            setShowSubscriptionModal(true);
+          }
         }}
       />
 

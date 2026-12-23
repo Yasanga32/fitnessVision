@@ -118,6 +118,22 @@ export const FEATURE_ACCESS_REGISTRY: Readonly<
     neverRestrictable: false,
     description: 'Per-exercise historical charts, consistency metrics, and plan adherence.',
   },
+  [FeatureKey.PERSONALIZED_AI_COACH]: {
+    key: FeatureKey.PERSONALIZED_AI_COACH,
+    label: 'Personalized AI Fitness Coach (Alex & Maya)',
+    tier: 'PREMIUM',
+    neverRestrictable: false,
+    description:
+      'Choose your AI coach, customize coaching style, and get tailored between-set and post-workout insights.',
+  },
+  [FeatureKey.PREMIUM_VOICE_COACH]: {
+    key: FeatureKey.PREMIUM_VOICE_COACH,
+    label: 'Premium Dynamic Voice Coaching',
+    tier: 'PREMIUM',
+    neverRestrictable: false,
+    description:
+      'Natural studio-quality voice feedback with configurable speed, style, and feedback frequency.',
+  },
 };
 
 export function getPremiumFeatureDefinitions(): FeaturePolicyDefinition[] {
