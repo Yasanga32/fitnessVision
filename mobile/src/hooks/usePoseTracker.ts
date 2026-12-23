@@ -98,6 +98,7 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
   const lastDimsRef = useRef<Dims | null>(null);
   const isStaleRef = useRef<boolean>(false);
   const isTrackingRef = useRef<boolean>(false);
+  const consecutiveEmptyFramesRef = useRef<number>(0);
   const timestampsRef = useRef<number[]>([]);
   const lossWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -108,6 +109,7 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
     setIsTracking(false);
     isStaleRef.current = true;
     setIsStale(true);
+    consecutiveEmptyFramesRef.current = 0;
     timestampsRef.current.length = 0;
     lastNativeTimestampRef.current = -1;
     if (lossWatchdogRef.current) {
@@ -223,6 +225,8 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
       null;
 
     if (detectedLandmarks && detectedLandmarks.length >= 33) {
+      consecutiveEmptyFramesRef.current = 0;
+
       // Reset loss watchdog
       if (lossWatchdogRef.current) {
         clearTimeout(lossWatchdogRef.current);
@@ -238,7 +242,8 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
       }
       setError((prev) => (prev !== null ? null : prev));
 
-      // If no new pose frame arrives within 600ms, mark as lost
+      // If no new pose frame arrives within 1500ms, mark as lost
+      // (avoids false "Tracking Lost" flashes during Android GC / TTS / mic init pauses)
       lossWatchdogRef.current = setTimeout(() => {
         lossWatchdogRef.current = null;
         devPerformanceDiagnostics.adjustActiveTimers(-1);
@@ -248,14 +253,18 @@ export function usePoseTracker(options: UsePoseTrackerOptions = {}): UsePoseTrac
         setIsTracking(false);
         setIsStale(true);
         setLandmarks(null);
-      }, 600);
+      }, 1500);
     } else {
-      // No person found in this frame
-      if (isTrackingRef.current) {
-        isTrackingRef.current = false;
-        setIsTracking(false);
+      // Require 4 consecutive empty frames before dropping tracking so a single noisy
+      // MediaPipe frame never flashes "Tracking Lost" or cancels voice Start.
+      consecutiveEmptyFramesRef.current += 1;
+      if (consecutiveEmptyFramesRef.current >= 4) {
+        if (isTrackingRef.current) {
+          isTrackingRef.current = false;
+          setIsTracking(false);
+        }
+        setLandmarks((prev) => (prev !== null ? null : prev));
       }
-      setLandmarks((prev) => (prev !== null ? null : prev));
     }
 
     // 5. Measure JS dispatch execution time and throttle HUD diagnostic state commits (4 Hz)

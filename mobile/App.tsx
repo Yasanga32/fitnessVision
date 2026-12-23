@@ -211,6 +211,9 @@ export default function App() {
   const [showTrainerDetails, setShowTrainerDetails] = useState<boolean>(false);
   // Explicit user-confirmed Start state (via tap or spoken "Start")
   const [hasUserStartedTracking, setHasUserStartedTracking] = useState<boolean>(false);
+  const [freeTargetReps] = useState<number>(10);
+  const [freeTargetHoldSec] = useState<number>(30);
+  const announcedTargetCompleteRef = useRef<boolean>(false);
 
   // Record squat torso telemetry frame only when Squat is the active exercise
   useEffect(() => {
@@ -274,6 +277,7 @@ export default function App() {
       }
       wasPoseReadyRef.current = false;
       setHasUserStartedTracking(false);
+      announcedTargetCompleteRef.current = false;
       selectExercise(nextExerciseId);
       const nextProfile = getCameraSetupProfile(nextExerciseId);
       if (nextProfile) {
@@ -541,7 +545,7 @@ export default function App() {
       lastSpokenReadinessStateRef.current = 'READY';
       lastPositioningVoiceMsRef.current = Date.now();
       scheduleVoiceGuidance(
-        'Pose detected clearly. Say Start or tap Start to begin.',
+        'Pose ready. Tap or say Start.',
         150,
       );
       return undefined;
@@ -552,37 +556,35 @@ export default function App() {
       const timer = setTimeout(() => {
         const now = Date.now();
         const stateChanged = lastSpokenReadinessStateRef.current !== rState;
-        const cooldownElapsed = now - lastPositioningVoiceMsRef.current >= 6500;
+        const cooldownElapsed = now - lastPositioningVoiceMsRef.current >= 5500;
         if (!stateChanged && !cooldownElapsed) {
           return;
         }
         lastSpokenReadinessStateRef.current = rState;
         lastPositioningVoiceMsRef.current = now;
 
-        let guidanceText = activeCameraProfile?.viewInstruction ??
-          'Step into the camera frame so your full body is visible.';
+        let guidanceText =
+          'Pose not identified clearly. Please keep your body clearly visible inside the screen until the green ready sign appears.';
         if (rState === 'NO_PERSON_DETECTED') {
           guidanceText =
-            'No person detected. Please step into the camera frame.';
+            'Pose not detected. Please step clearly into the screen until the green ready sign appears.';
         } else if (rState === 'REQUIRED_LANDMARKS_MISSING') {
           guidanceText =
-            'I cannot see your full pose clearly. Step back so your body is inside the frame.';
+            'Pose not identified clearly. Step back so your body is clearly visible until the green ready sign appears.';
         } else if (rState === 'BODY_FRAMING_INSUFFICIENT') {
           guidanceText =
-            'Move slightly further from the camera so your full body fits in view.';
+            'Move slightly further from the camera so your full body is visible until the green ready sign appears.';
         } else if (rState === 'CAMERA_VIEW_UNSUITABLE') {
-          guidanceText =
-            activeCameraProfile?.viewInstruction ??
-            'Adjust your body angle to match the recommended camera view.';
+          guidanceText = `${activeCameraProfile?.viewInstruction ?? 'Adjust your body angle.'} Hold until the green ready sign appears.`;
         } else if (rState === 'TRACKING_UNSTABLE') {
           guidanceText =
-            'Hold steady in clear lighting so I can lock onto your pose.';
+            'Hold steady in clear lighting until the green ready sign appears.';
         } else if (rState === 'STABILIZING') {
-          guidanceText = 'Almost ready. Hold your starting position.';
+          guidanceText = 'Almost ready. Hold steady for the green sign.';
         }
 
         voice.speakGuidance(guidanceText);
-      }, 1200);
+      }, 1000);
       return () => clearTimeout(timer);
     }
 
@@ -602,6 +604,7 @@ export default function App() {
     lastSpokenRepRef.current = 0;
     lastSpokenHoldMilestoneRef.current = 0;
     wasOutOfFrameRef.current = false;
+    announcedTargetCompleteRef.current = false;
     resetReps();
     if (
       workout.isWorkoutActive &&
@@ -614,12 +617,32 @@ export default function App() {
     }
     const libEntry = getExerciseLibraryEntry(exerciseId);
     const howTo = libEntry?.instructions?.[0] ?? '';
+    const isPlank = exerciseId === ExerciseId.PLANK;
+    const targetVal =
+      workout.isWorkoutActive && workout.session?.activeSet
+        ? isPlank
+          ? workout.session.activeSet.targetHoldDurationSec ?? freeTargetHoldSec
+          : workout.session.activeSet.targetReps
+        : isPlank
+          ? freeTargetHoldSec
+          : freeTargetReps;
     const startSpeech = libEntry
-      ? `Starting ${libEntry.name}. ${howTo} Begin now.`
+      ? `Starting ${libEntry.name}. Target ${
+          isPlank ? `${targetVal} seconds` : `${targetVal} reps`
+        }. ${howTo} Begin now.`
       : 'Starting exercise. Begin now.';
-    // Delay 220ms so resetReps() trackerGeneration update does not cancel TTS
-    scheduleVoiceGuidance(startSpeech, 220);
-  }, [resetReps, workout, voice, exerciseId, scheduleVoiceGuidance]);
+    // Delay 450ms so Android SpeechRecognizer releases audio focus and resetReps()
+    // trackerGeneration update does not cancel TTS.
+    scheduleVoiceGuidance(startSpeech, 450);
+  }, [
+    resetReps,
+    workout,
+    voice,
+    exerciseId,
+    freeTargetHoldSec,
+    freeTargetReps,
+    scheduleVoiceGuidance,
+  ]);
 
   // Announce every completed repetition after user starts
   const lastSpokenRepRef = useRef<number>(0);
@@ -706,14 +729,234 @@ export default function App() {
     voice.speakGuidance,
   ]);
 
-  // Listen for spoken "start" / "begin" / "go" / "ready" on AI Trainer before starting
+  // Compute active target & completion state (works in both guided workouts and free AI Trainer)
+  const isPlankExercise = exerciseId === ExerciseId.PLANK;
+  const activeTargetValue = workout.isWorkoutActive && workout.session?.activeSet
+    ? isPlankExercise
+      ? workout.session.activeSet.targetHoldDurationSec ?? freeTargetHoldSec
+      : workout.session.activeSet.targetReps
+    : isPlankExercise
+      ? freeTargetHoldSec
+      : freeTargetReps;
+  const activeCurrentValue =
+    !hasUserStartedTracking && !workout.isWorkoutActive
+      ? 0
+      : isPlankExercise
+        ? (exerciseOutput.measurements as { holdDurationSec?: number })
+            ?.holdDurationSec ?? 0
+        : exerciseOutput.repetition.reps;
+  const isTargetCompleted =
+    (hasUserStartedTracking || workout.isActiveSet) &&
+    activeTargetValue > 0 &&
+    activeCurrentValue >= activeTargetValue;
+
+  const activeRemainingValue = Math.max(0, activeTargetValue - activeCurrentValue);
+  const activeStageStr = String(exerciseOutput.stage.stage);
+  const activeLibraryEntry = useMemo(
+    () => getExerciseLibraryEntry(exerciseId),
+    [exerciseId],
+  );
+  const activePrimaryAngleDeg = useMemo<number | null>(() => {
+    const m = exerciseOutput.measurements as Record<string, unknown> | null | undefined;
+    if (m) {
+      for (const key of [
+        'activeElbowAngle',
+        'activeKneeAngle',
+        'kneeAngle',
+        'elbowAngle',
+        'hipAngle',
+        'shoulderAngle',
+        'armElevationAngle',
+      ]) {
+        const v = m[key];
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          return Math.round(v);
+        }
+      }
+    }
+    const firstValid = measurements.find((item) => item.smoothedAngle !== null);
+    return firstValid && firstValid.smoothedAngle !== null
+      ? Math.round(firstValid.smoothedAngle)
+      : null;
+  }, [exerciseOutput.measurements, measurements]);
+
+  const activeStepGuideText = useMemo<string>(() => {
+    if (exerciseId === ExerciseId.BICEP_CURL) {
+      if (activeStageStr === 'EXTENDED') return 'Arm straight — curl all the way up toward your shoulder.';
+      if (activeStageStr === 'CURLING') return 'Keep curling up until fully bent.';
+      if (activeStageStr === 'CONTRACTED') return 'Top reached! Now lower your arm all the way down.';
+      if (activeStageStr === 'LOWERING') return 'Keep lowering until your arm is fully straight.';
+      return `Keep your ${activeSide === 'RIGHT' ? 'right' : 'left'} arm sideways and clearly visible.`;
+    }
+    if (exerciseId === ExerciseId.SQUAT) {
+      if (activeStageStr === 'STANDING') return 'Stand tall — bend knees and lower into a squat.';
+      if (activeStageStr === 'DESCENDING') return 'Keep lowering smoothly.';
+      if (activeStageStr === 'BOTTOM') return 'Good depth! Push back up to standing.';
+      if (activeStageStr === 'ASCENDING') return 'Stand all the way back up to count the rep.';
+      return 'Keep your full body visible in frame.';
+    }
+    if (exerciseId === ExerciseId.PUSH_UP) {
+      if (activeStageStr === 'TOP') return 'Plank straight — lower your chest toward the floor.';
+      if (activeStageStr === 'DESCENDING') return 'Keep lowering with control.';
+      if (activeStageStr === 'BOTTOM') return 'Push all the way back up.';
+      if (activeStageStr === 'ASCENDING') return 'Extend your arms fully to count the rep.';
+      return 'Keep your full side profile visible on the floor.';
+    }
+    if (exerciseId === ExerciseId.PLANK) {
+      if (activeStageStr === 'HOLDING') return 'Great hold — keep your body straight and steady.';
+      return 'Get into forearm plank position with full side profile visible.';
+    }
+    return activeLibraryEntry?.instructions?.[0] ?? 'Follow smooth full range of motion for each rep.';
+  }, [exerciseId, activeStageStr, activeSide, activeLibraryEntry]);
+
+  // Announce once when user finishes all target reps / hold duration
+  useEffect(() => {
+    if (activeTab !== AppTab.AI_TRAINER) {
+      announcedTargetCompleteRef.current = false;
+      return;
+    }
+    if (isTargetCompleted && !announcedTargetCompleteRef.current) {
+      announcedTargetCompleteRef.current = true;
+      scheduleVoiceGuidance(
+        'Target completed! Great job. Tap Completed or Next to continue.',
+        300,
+      );
+    } else if (!isTargetCompleted) {
+      announcedTargetCompleteRef.current = false;
+    }
+  }, [activeTab, isTargetCompleted, scheduleVoiceGuidance]);
+
+  const handleCompleteCurrentExercise = useCallback(() => {
+    if (workout.isWorkoutActive && workout.isActiveSet) {
+      workout.completeSet();
+    }
+    setHasUserStartedTracking(false);
+    announcedTargetCompleteRef.current = false;
+    resetReps();
+    voice.speakGuidance('Exercise completed.');
+  }, [workout, resetReps, voice]);
+
+  const handleNextExerciseFromTrainer = useCallback(() => {
+    if (workout.isWorkoutActive) {
+      if (workout.isActiveSet) {
+        workout.completeSet();
+      }
+      workout.moveToNextExercise();
+      setHasUserStartedTracking(false);
+      announcedTargetCompleteRef.current = false;
+      return;
+    }
+    const idx = availableExercises.findIndex((e) => e.id === exerciseId);
+    const nextDef =
+      availableExercises.length > 0
+        ? availableExercises[(idx + 1) % availableExercises.length]
+        : null;
+    if (nextDef) {
+      handleSelectExercise(nextDef.id);
+    }
+  }, [workout, availableExercises, exerciseId, handleSelectExercise]);
+
+  // Keep READY sticky for 2.5s before Start so brief 1-frame STABILIZING flickers
+  // never hide the START button or abort Android SpeechRecognizer mid-sentence.
+  const [isReadySticky, setIsReadySticky] = useState<boolean>(false);
+  const readyStickyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (activeTab !== AppTab.AI_TRAINER || hasUserStartedTracking) {
+      if (readyStickyTimerRef.current) {
+        clearTimeout(readyStickyTimerRef.current);
+        readyStickyTimerRef.current = null;
+      }
+      setIsReadySticky(false);
+      return undefined;
+    }
+    if (readiness.snapshot.isReady) {
+      if (readyStickyTimerRef.current) {
+        clearTimeout(readyStickyTimerRef.current);
+        readyStickyTimerRef.current = null;
+      }
+      setIsReadySticky(true);
+      return undefined;
+    }
+    if (isReadySticky && !readyStickyTimerRef.current) {
+      readyStickyTimerRef.current = setTimeout(() => {
+        readyStickyTimerRef.current = null;
+        setIsReadySticky(false);
+      }, 2500);
+    }
+    return undefined;
+  }, [activeTab, hasUserStartedTracking, readiness.snapshot.isReady, isReadySticky]);
+
+  useEffect(() => {
+    return () => {
+      if (readyStickyTimerRef.current) {
+        clearTimeout(readyStickyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const canStartNow = readiness.snapshot.isReady || isReadySticky;
+
+  // Listen for spoken "start" / "begin" / "go" / "ready" once green READY sign is active
   const voiceStart = useVoiceStartCommand({
     shouldListen:
       activeTab === AppTab.AI_TRAINER &&
+      canStartNow &&
       !hasUserStartedTracking &&
       !readiness.isSetupOverlayVisible,
     onStartCommand: handleConfirmStartExercise,
   });
+
+  // Dev-only Metro terminal diagnostics for live tracking/readiness/voice-start debugging
+  const lastDebugLogMsRef = useRef<number>(0);
+  const lastDebugSignatureRef = useRef<string>('');
+  useEffect(() => {
+    if (!__DEV__ || activeTab !== AppTab.AI_TRAINER) return;
+    const sig = [
+      exerciseId,
+      isTracking,
+      diagnostics.isStale,
+      readiness.snapshot.state,
+      readiness.snapshot.isReady,
+      exerciseOutput.reliability.level,
+      exerciseOutput.stage.stage,
+      exerciseOutput.repetition.reps,
+      hasUserStartedTracking,
+      voiceStart.isSupported,
+      voiceStart.isListening,
+      voiceStart.permissionDenied,
+    ].join('|');
+    const now = Date.now();
+    if (
+      sig !== lastDebugSignatureRef.current ||
+      now - lastDebugLogMsRef.current >= 2500
+    ) {
+      lastDebugSignatureRef.current = sig;
+      lastDebugLogMsRef.current = now;
+      console.log(
+        `[AI_TRAINER] ex=${exerciseId} tracking=${isTracking} stale=${diagnostics.isStale} ` +
+          `readiness=${readiness.snapshot.state}(ready=${readiness.snapshot.isReady}) ` +
+          `msg="${readiness.snapshot.instruction}" ` +
+          `trackerRel=${exerciseOutput.reliability.level} stage=${exerciseOutput.stage.stage} ` +
+          `reps=${exerciseOutput.repetition.reps} started=${hasUserStartedTracking} ` +
+          `voiceStart(supported=${voiceStart.isSupported},listening=${voiceStart.isListening},denied=${voiceStart.permissionDenied})`,
+      );
+    }
+  }, [
+    activeTab,
+    exerciseId,
+    isTracking,
+    diagnostics.isStale,
+    readiness.snapshot.state,
+    readiness.snapshot.isReady,
+    readiness.snapshot.instruction,
+    exerciseOutput.reliability.level,
+    exerciseOutput.stage.stage,
+    exerciseOutput.repetition.reps,
+    hasUserStartedTracking,
+    voiceStart.isSupported,
+    voiceStart.isListening,
+    voiceStart.permissionDenied,
+  ]);
 
   // Opt-in Research Dataset Collector (STEP 6.2.1 — disabled by default)
   const dataset = useDatasetCollector({
@@ -1244,16 +1487,16 @@ export default function App() {
             <View
               style={[
                 styles.viewGuidePill,
-                readiness.snapshot.isReady && styles.viewGuidePillReady,
+                canStartNow && styles.viewGuidePillReady,
               ]}
             >
               <Text
                 style={[
                   styles.viewGuideTag,
-                  readiness.snapshot.isReady && styles.viewGuideTagReady,
+                  canStartNow && styles.viewGuideTagReady,
                 ]}
               >
-                {readiness.snapshot.isReady
+                {canStartNow
                   ? hasUserStartedTracking
                     ? 'ACTIVE'
                     : 'READY'
@@ -1265,7 +1508,7 @@ export default function App() {
                 <FitnessVisionIcon name="mic" size="xs" color="#C4FF2E" />
               ) : null}
               <Text style={styles.viewGuideText} numberOfLines={1}>
-                {readiness.snapshot.isReady
+                {canStartNow
                   ? hasUserStartedTracking
                     ? 'Pose clear — counting reps'
                     : voiceStart.isListening
@@ -1280,12 +1523,9 @@ export default function App() {
                       : activeCameraProfile?.viewInstruction ??
                         'Position yourself clearly in frame.'}
               </Text>
-              {!hasUserStartedTracking ? (
+              {canStartNow && !hasUserStartedTracking ? (
                 <TouchableOpacity
-                  style={[
-                    styles.readyStartBtn,
-                    !readiness.snapshot.isReady && styles.readyStartBtnMuted,
-                  ]}
+                  style={styles.readyStartBtn}
                   onPress={handleConfirmStartExercise}
                   activeOpacity={0.85}
                   accessibilityRole="button"
@@ -1400,24 +1640,80 @@ export default function App() {
               />
             ) : null}
 
+            {/* Active Exercise Live Guide + Rep Progress Pill (visible after Start) */}
+            {hasUserStartedTracking && !isTargetCompleted ? (
+              <View style={styles.activeGuideCard}>
+                <View style={styles.activeGuideHeader}>
+                  <Text style={styles.activeGuideCounter}>
+                    {isPlankExercise
+                      ? `${activeCurrentValue.toFixed(1)}s / ${activeTargetValue}s`
+                      : `${activeCurrentValue} / ${activeTargetValue} REPS`}
+                  </Text>
+                  <Text style={styles.activeGuideRemaining}>
+                    {isPlankExercise
+                      ? `${activeRemainingValue.toFixed(0)}s left`
+                      : `${activeRemainingValue} left`}
+                  </Text>
+                </View>
+                <Text style={styles.activeGuideText} numberOfLines={2}>
+                  {activeStepGuideText}
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Exercise Target Completed Banner with Completed & Next buttons */}
+            {isTargetCompleted ? (
+              <View style={styles.completedBanner}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.completedTitle}>
+                    Target Completed ({isPlankExercise
+                      ? `${activeCurrentValue.toFixed(0)}s / ${activeTargetValue}s`
+                      : `${activeCurrentValue} / ${activeTargetValue} reps`})
+                  </Text>
+                  <Text style={styles.completedSub}>
+                    Great job! Mark completed or move to the next exercise.
+                  </Text>
+                </View>
+                <View style={styles.completedActions}>
+                  <TouchableOpacity
+                    style={styles.completedPrimaryBtn}
+                    onPress={handleCompleteCurrentExercise}
+                    accessibilityRole="button"
+                    accessibilityLabel="Mark exercise completed"
+                  >
+                    <Text style={styles.completedPrimaryText}>Completed</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.completedNextBtn}
+                    onPress={handleNextExerciseFromTrainer}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go to next exercise"
+                  >
+                    <Text style={styles.completedNextText}>Next →</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : null}
+
             {/* Compact Live Counter Dock (always visible, ~56px tall) */}
             <View style={styles.compactDock}>
               <View style={styles.dockMetric}>
                 <Text style={styles.dockCount}>
-                  {!hasUserStartedTracking && !workout.isWorkoutActive
-                    ? exerciseId === ExerciseId.PLANK
-                      ? '0.0s'
-                      : '0'
-                    : exerciseId === ExerciseId.PLANK
-                      ? `${((exerciseOutput.measurements as { holdDurationSec?: number })?.holdDurationSec ?? 0).toFixed(1)}s`
-                      : `${exerciseOutput.repetition.reps}`}
+                  {isPlankExercise
+                    ? `${activeCurrentValue.toFixed(1)}s`
+                    : `${activeCurrentValue}`}
                 </Text>
                 <View>
                   <Text style={styles.dockUnit}>
-                    {exerciseId === ExerciseId.PLANK ? 'HOLD' : 'REPS'}
+                    {isPlankExercise
+                      ? `/ ${activeTargetValue}s HOLD`
+                      : `/ ${activeTargetValue} REPS`}
                   </Text>
                   <Text style={styles.dockStage} numberOfLines={1}>
-                    {String(exerciseOutput.stage.stage).replace(/_/g, ' ')}
+                    {activeStageStr.replace(/_/g, ' ')}
+                    {activePrimaryAngleDeg !== null
+                      ? ` · ${activePrimaryAngleDeg}°`
+                      : ''}
                   </Text>
                 </View>
               </View>
@@ -2055,7 +2351,57 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#F5F7FA',
-    maxWidth: 120,
+    maxWidth: 150,
+  },
+  completedBanner: {
+    backgroundColor: 'rgba(13, 15, 18, 0.92)',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1.5,
+    borderColor: '#C4FF2E',
+    gap: 10,
+  },
+  completedTitle: {
+    color: '#C4FF2E',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  completedSub: {
+    color: '#B3BDCB',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  completedActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  completedPrimaryBtn: {
+    flex: 1,
+    minHeight: 44,
+    backgroundColor: '#C4FF2E',
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  completedPrimaryText: {
+    color: '#0C1204',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  completedNextBtn: {
+    flex: 1,
+    minHeight: 44,
+    backgroundColor: '#161A1F',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#C4FF2E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  completedNextText: {
+    color: '#C4FF2E',
+    fontSize: 13,
+    fontWeight: '800',
   },
   dockActions: {
     flexDirection: 'row',
@@ -2300,6 +2646,38 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
+  },
+  activeGuideCard: {
+    backgroundColor: 'rgba(13, 15, 18, 0.86)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(196, 255, 46, 0.45)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 8,
+  },
+  activeGuideHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  activeGuideCounter: {
+    color: '#C4FF2E',
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  activeGuideRemaining: {
+    color: '#D4DCE7',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  activeGuideText: {
+    color: '#F5F7FA',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '500',
   },
   hintText: {
     fontSize: 12,

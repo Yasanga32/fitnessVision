@@ -6,6 +6,8 @@ interface SpeechRecognitionModuleLike {
     lang?: string;
     interimResults?: boolean;
     continuous?: boolean;
+    maxAlternatives?: number;
+    contextualStrings?: string[];
   }) => void;
   stop: () => void;
   abort: () => void;
@@ -64,7 +66,7 @@ export interface UseVoiceStartCommandResult {
 export function useVoiceStartCommand(
   options: UseVoiceStartCommandOptions,
 ): UseVoiceStartCommandResult {
-  const { shouldListen, startDelayMs = 1500, onStartCommand } = options;
+  const { shouldListen, startDelayMs = 250, onStartCommand } = options;
   const moduleRef = useRef<SpeechRecognitionModuleLike | null>(
     tryLoadSpeechRecognitionModule(),
   );
@@ -77,6 +79,7 @@ export function useVoiceStartCommand(
     null,
   );
   const hasTriggeredRef = useRef(false);
+  const permissionGrantedRef = useRef<boolean>(false);
 
   const stopSafely = useCallback(() => {
     try {
@@ -89,6 +92,11 @@ export function useVoiceStartCommand(
 
   useEffect(() => {
     const mod = moduleRef.current;
+    if (__DEV__) {
+      console.log(
+        `[VOICE_START] shouldListen=${shouldListen} nativeModuleLoaded=${mod !== null}`,
+      );
+    }
     if (!mod || !shouldListen) {
       hasTriggeredRef.current = false;
       stopSafely();
@@ -97,6 +105,8 @@ export function useVoiceStartCommand(
 
     let cancelled = false;
     let restartTimer: ReturnType<typeof setTimeout> | null = null;
+    let startSub: { remove: () => void } | null = null;
+    let speechStartSub: { remove: () => void } | null = null;
     let resultSub: { remove: () => void } | null = null;
     let endSub: { remove: () => void } | null = null;
     let errorSub: { remove: () => void } | null = null;
@@ -104,13 +114,23 @@ export function useVoiceStartCommand(
     const startRecognizer = () => {
       if (cancelled || hasTriggeredRef.current) return;
       try {
+        if (__DEV__) {
+          console.log('[VOICE_START] starting SpeechRecognizer (continuous=false)...');
+        }
         mod.start({
           lang: 'en-US',
           interimResults: true,
-          continuous: true,
+          // continuous: false is required for Android 12 & below and Xiaomi/MIUI;
+          // the `end` listener automatically restarts recognition cleanly.
+          continuous: false,
+          maxAlternatives: 5,
+          contextualStrings: ['start', 'begin', 'go', 'ready'],
         });
         setIsListening(true);
-      } catch {
+      } catch (err) {
+        if (__DEV__) {
+          console.warn('[VOICE_START] start() threw:', err);
+        }
         setIsListening(false);
       }
     };
@@ -127,15 +147,33 @@ export function useVoiceStartCommand(
     const initTimer = setTimeout(async () => {
       if (cancelled) return;
       try {
-        const perm = await mod.requestPermissionsAsync();
-        if (cancelled) return;
-        if (!perm?.granted) {
-          setPermissionDenied(true);
-          return;
+        if (!permissionGrantedRef.current) {
+          const perm = await mod.requestPermissionsAsync();
+          if (__DEV__) {
+            console.log('[VOICE_START] mic permission:', JSON.stringify(perm));
+          }
+          if (cancelled) return;
+          if (!perm?.granted) {
+            setPermissionDenied(true);
+            return;
+          }
+          permissionGrantedRef.current = true;
         }
         setPermissionDenied(false);
 
         if (typeof mod.addListener === 'function') {
+          startSub = mod.addListener('start', () => {
+            if (__DEV__) {
+              console.log('[VOICE_START] native event: start');
+            }
+          });
+
+          speechStartSub = mod.addListener('speechstart', () => {
+            if (__DEV__) {
+              console.log('[VOICE_START] native event: speechstart (audio detected)');
+            }
+          });
+
           resultSub = mod.addListener('result', (ev: any) => {
             if (cancelled || hasTriggeredRef.current) return;
             const results = Array.isArray(ev?.results) ? ev.results : [];
@@ -143,9 +181,15 @@ export function useVoiceStartCommand(
               const transcript =
                 typeof item?.transcript === 'string' ? item.transcript.trim() : '';
               if (transcript) {
+                if (__DEV__) {
+                  console.log(`[VOICE_START] heard="${transcript}"`);
+                }
                 setLastHeardTranscript(transcript);
               }
               if (START_COMMAND_REGEX.test(transcript)) {
+                if (__DEV__) {
+                  console.log('[VOICE_START] matched START command -> triggering!');
+                }
                 hasTriggeredRef.current = true;
                 stopSafely();
                 onStartRef.current();
@@ -156,26 +200,37 @@ export function useVoiceStartCommand(
 
           endSub = mod.addListener('end', () => {
             if (cancelled || hasTriggeredRef.current) return;
+            if (__DEV__) {
+              console.log('[VOICE_START] recognizer ended -> scheduling restart');
+            }
             setIsListening(false);
-            // Android stops SpeechRecognizer after silence; automatically resume
-            scheduleRestart(700);
+            // Android stops SpeechRecognizer after silence; automatically resume quickly
+            scheduleRestart(350);
           });
 
           errorSub = mod.addListener('error', (ev: any) => {
             if (cancelled || hasTriggeredRef.current) return;
-            setIsListening(false);
             const code = typeof ev?.error === 'string' ? ev.error : '';
+            if (__DEV__) {
+              console.warn('[VOICE_START] error:', code, ev?.message ?? '');
+            }
+            setIsListening(false);
             if (code === 'not-allowed' || code === 'service-not-allowed') {
               setPermissionDenied(true);
               return;
             }
             // Recover from no-speech / speech-timeout / network hiccups
-            scheduleRestart(1200);
+            scheduleRestart(500);
           });
+        } else if (__DEV__) {
+          console.warn('[VOICE_START] native module has no addListener()');
         }
 
         startRecognizer();
-      } catch {
+      } catch (err) {
+        if (__DEV__) {
+          console.warn('[VOICE_START] init threw:', err);
+        }
         if (!cancelled) {
           setIsListening(false);
         }
@@ -186,6 +241,8 @@ export function useVoiceStartCommand(
       cancelled = true;
       clearTimeout(initTimer);
       if (restartTimer) clearTimeout(restartTimer);
+      startSub?.remove?.();
+      speechStartSub?.remove?.();
       resultSub?.remove?.();
       endSub?.remove?.();
       errorSub?.remove?.();
